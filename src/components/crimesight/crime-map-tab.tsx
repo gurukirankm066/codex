@@ -205,10 +205,10 @@ export default function CrimeMapTab() {
   const dataStreams = [5, 14, 28, 42]
 
   return (
-    <div className="flex flex-col lg:flex-row gap-3 h-full">
+    <div className="flex flex-col lg:flex-row gap-3">
       {/* ─── MAP AREA ─── */}
       <div className="flex-1 flex flex-col gap-3 min-w-0">
-        <div className="flex-1 min-h-[250px] glow-card hud-corners rounded-xl overflow-hidden relative">
+        <div className="glow-card hud-corners rounded-xl overflow-hidden relative h-[400px] lg:h-[500px]">
           {/* HUD overlay labels */}
           <div className="absolute top-3 left-4 z-10">
             <span className="text-[9px] font-semibold tracking-[0.3em] text-emerald-400/40 uppercase">Geospatial Intelligence</span>
@@ -747,7 +747,7 @@ export default function CrimeMapTab() {
         </AnimatePresence>
 
         {/* Alerts Panel */}
-        <div className="flex-1 min-h-0 glow-card rounded-xl overflow-hidden flex flex-col">
+        <div className="glow-card rounded-xl overflow-hidden flex flex-col max-h-[500px]">
           <div className="flex items-center gap-2 px-4 py-3 border-b border-white/[0.04] shrink-0">
             <div className="relative">
               <div className="w-2 h-2 rounded-full bg-red-500" />

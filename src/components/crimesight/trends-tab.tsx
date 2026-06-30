@@ -982,7 +982,7 @@ export default function TrendsTab() {
   /* ── Error State ── */
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center h-full gap-3 text-slate-400">
+      <div className="flex flex-col items-center justify-center min-h-[200px] gap-3 text-slate-400">
         <BarChart3 className="size-10 text-red-400/60" />
         <p className="text-sm">Failed to load trends data</p>
         <p className="text-xs text-slate-600">{error}</p>
@@ -995,7 +995,7 @@ export default function TrendsTab() {
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="h-full flex flex-col gap-3 overflow-y-auto custom-scrollbar pr-1"
+      className="flex flex-col gap-3 overflow-y-auto custom-scrollbar pr-1"
     >
       {/* ── Header Bar ── */}
       <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">

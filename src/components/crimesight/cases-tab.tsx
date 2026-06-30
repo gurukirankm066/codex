@@ -267,7 +267,7 @@ export default function CasesTab() {
   })()
 
   return (
-    <div className="flex flex-col h-full gap-3">
+    <div className="flex flex-col gap-3">
       {/* ─── FILTER BAR ─── */}
       <div className="glow-card rounded-xl px-4 py-3 shrink-0">
         <div className="flex flex-wrap items-center gap-2">
@@ -362,7 +362,7 @@ export default function CasesTab() {
       </div>
 
       {/* ─── TABLE AREA ─── */}
-      <div className="flex-1 min-h-0 glow-card rounded-xl overflow-hidden flex flex-col">
+      <div className="glow-card rounded-xl overflow-hidden flex flex-col">
         {/* Table top accent line */}
         <div className="h-[2px] bg-gradient-to-r from-emerald-500/40 via-emerald-500/10 to-transparent shrink-0" />
 

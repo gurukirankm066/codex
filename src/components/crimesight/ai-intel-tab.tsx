@@ -82,7 +82,7 @@ function NeuralNetworkViz() {
   }
 
   return (
-    <div className="flex flex-col items-center justify-center h-full">
+    <div className="flex flex-col items-center justify-center min-h-[200px]">
       <svg viewBox="0 0 300 240" className="w-64 h-52 opacity-60">
         {lines.map((l, i) => (
           <line key={`l-${i}`} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2}
@@ -127,7 +127,7 @@ function ProcessingAnimation({ query }: { query: string }) {
   }, [])
 
   return (
-    <div className="flex flex-col items-center justify-center h-full">
+    <div className="flex flex-col items-center justify-center min-h-[200px]">
       <div className="relative mb-8">
         {/* Outer spinning ring */}
         <div className="w-20 h-20 rounded-full border-2 border-emerald-500/20 border-t-emerald-400 animate-spin" />
@@ -217,7 +217,7 @@ function ClassifiedResponse({ response, query }: { response: string; query: stri
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col min-h-[200px]">
       <div className="flex-1 overflow-y-auto custom-scrollbar pr-1">
         {/* Classified document header */}
         <div className="glow-card hud-corners rounded-xl p-5 mb-3 relative overflow-hidden">
@@ -301,7 +301,7 @@ function AnalysisOutput({
 }) {
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center h-full gap-3">
+      <div className="flex flex-col items-center justify-center min-h-[200px] gap-3">
         <AlertOctagon className="size-8 text-red-400/40" />
         <p className="text-[11px] text-red-400/70 text-center max-w-[200px]">{error}</p>
         <Button variant="ghost" size="sm" onClick={onRetry}
@@ -855,9 +855,9 @@ export default function AIIntelTab() {
   }
 
   return (
-    <div className="flex flex-col xl:flex-row gap-3 h-full">
+    <div className="flex flex-col xl:flex-row gap-3">
       {/* ═══════ LEFT COLUMN (40%) — Intelligence Feed ═══════ */}
-      <div className="w-full xl:w-[40%] shrink-0 flex flex-col gap-3 min-h-0">
+      <div className="w-full xl:w-[40%] shrink-0 flex flex-col gap-3">
         {/* Morning Brief Terminal */}
         <BriefTerminal
           brief={brief}
@@ -895,7 +895,7 @@ export default function AIIntelTab() {
         </div>
 
         {/* Intelligence Module Cards */}
-        <div className="flex-1 min-h-0">
+        <div className="flex-1">
           <div className="flex items-center gap-2 mb-2 px-1">
             <Wifi className="size-3 text-emerald-500/30" />
             <span className="text-[9px] tracking-[0.2em] text-slate-600 uppercase font-semibold">Intelligence Modules</span>
@@ -906,7 +906,7 @@ export default function AIIntelTab() {
 
       {/* ═══════ CENTER COLUMN (35%) — Analysis Output ═══════ */}
       <div className="w-full xl:w-[35%] shrink-0">
-        <div className="glow-card hud-corners rounded-xl h-full overflow-hidden flex flex-col">
+        <div className="glow-card hud-corners rounded-xl min-h-[300px] overflow-hidden flex flex-col">
           <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/[0.04] shrink-0">
             <div className="flex items-center gap-2">
               <Brain className="size-3.5 text-emerald-400" />

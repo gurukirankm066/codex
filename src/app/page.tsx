@@ -426,7 +426,7 @@ export default function Home() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.6, ease: 'easeOut' }}
-          className="h-screen flex flex-col bg-[#030712] text-white overflow-hidden cmd-grid-bg particle-field relative"
+          className="h-screen flex flex-col bg-[#030712] text-white cmd-grid-bg particle-field relative"
         >
           {/* Scanline overlay */}
           <div className="scanlines absolute inset-0 pointer-events-none z-50" />
@@ -554,7 +554,7 @@ export default function Home() {
           <DataTicker />
 
           {/* ═══ MAIN CONTENT ═══ */}
-          <main className="flex-1 overflow-hidden relative z-10 radar-sweep">
+          <main className="flex-1 min-h-0 overflow-y-auto relative z-10 radar-sweep custom-scrollbar">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}
@@ -562,7 +562,7 @@ export default function Home() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.25, ease: 'easeOut' }}
-                className="h-full px-4 lg:px-6 py-3"
+                className="px-4 lg:px-6 py-3"
               >
                 <ActiveComponent />
               </motion.div>

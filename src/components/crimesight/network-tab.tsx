@@ -496,12 +496,12 @@ export default function NetworkTab() {
   }, { name: '-', count: 0 })
 
   return (
-    <div className="flex flex-col lg:flex-row gap-3 h-full">
+    <div className="flex flex-col lg:flex-row gap-3">
       {/* ─── GRAPH CANVAS ─── */}
       <div className="flex-1 min-w-0">
         <div
           ref={containerRef}
-          className="glow-card hud-corners rounded-xl overflow-hidden relative h-full"
+          className="glow-card hud-corners rounded-xl overflow-hidden relative h-[400px] lg:h-[500px]"
           style={{ background: '#050a12' }}
         >
           {/* HUD Overlays */}
@@ -673,7 +673,7 @@ export default function NetworkTab() {
         </AnimatePresence>
 
         {/* Repeat Offenders List */}
-        <div className="flex-1 min-h-0 glow-card rounded-xl overflow-hidden flex flex-col">
+        <div className="glow-card rounded-xl overflow-hidden flex flex-col max-h-[400px]">
           <div className="flex items-center gap-2 px-4 py-3 border-b border-white/[0.04] shrink-0">
             <div className="relative">
               <div className="w-2 h-2 rounded-full bg-amber-400" />
