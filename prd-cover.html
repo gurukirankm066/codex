@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+  @page { size: 794px 1123px; margin: 0; }
+  html, body { margin: 0; padding: 0; width: 794px; height: 1123px; background: #f4f5f5; font-family: 'Inter', sans-serif; }
+
+  .cover-page {
+    position: relative;
+    width: 794px;
+    height: 1123px;
+    border: none;
+    outline: none;
+    box-shadow: none;
+    background: #f4f5f5;
+    overflow: hidden;
+  }
+
+  /* Layer 0: Base background */
+  .layer-0 {
+    position: absolute;
+    inset: 0;
+    background: #f4f5f5;
+    z-index: 0;
+  }
+
+  /* Layer 1: Background decorative */
+  .layer-1 {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: 1;
+  }
+
+  .grid-pattern {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(50,69,78,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(50,69,78,0.03) 1px, transparent 1px);
+    background-size: 50px 50px;
+  }
+
+  .block-accent {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 220px;
+    height: 220px;
+    background: rgba(86,106,116,0.08);
+  }
+
+  /* Layer 2: Structure lines */
+  .layer-2 {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+  }
+
+  .anchor-line {
+    position: absolute;
+    left: 95px;
+    top: 112px;
+    width: 6px;
+    height: 899px;
+    background: #32454e;
+  }
+
+  .divider-line {
+    position: absolute;
+    left: 140px;
+    top: 710px;
+    width: 520px;
+    height: 1px;
+    background: #acbdc5;
+    opacity: 0.5;
+  }
+
+  /* Layer 3: Content */
+  .layer-3 {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+  }
+
+  .kicker {
+    position: absolute;
+    left: 140px;
+    top: 168px;
+    font-size: 14pt;
+    font-weight: 400;
+    letter-spacing: 3pt;
+    color: #32454e;
+    opacity: 0.6;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+
+  .hero-title {
+    position: absolute;
+    left: 140px;
+    top: 337px;
+    font-size: 52pt;
+    font-weight: 900;
+    color: #131515;
+    line-height: 1.1;
+    max-width: 550px;
+  }
+
+  .summary {
+    position: absolute;
+    left: 140px;
+    top: 520px;
+    font-size: 13pt;
+    font-weight: 400;
+    color: #131515;
+    opacity: 0.85;
+    line-height: 1.5;
+    max-width: 480px;
+  }
+
+  .meta {
+    position: absolute;
+    left: 140px;
+    top: 750px;
+    font-size: 13pt;
+    font-weight: 400;
+    color: #747b7e;
+    line-height: 1.5;
+  }
+
+  .meta strong {
+    color: #131515;
+    font-weight: 600;
+  }
+
+  .footer {
+    position: absolute;
+    left: 140px;
+    bottom: 56px;
+    font-size: 10pt;
+    font-weight: 400;
+    letter-spacing: 2pt;
+    color: #32454e;
+    opacity: 0.5;
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+  <div class="cover-page">
+    <!-- Layer 0 -->
+    <div class="layer-0"></div>
+
+    <!-- Layer 1: Background -->
+    <div class="layer-1">
+      <div class="grid-pattern"></div>
+      <div class="block-accent"></div>
+    </div>
+
+    <!-- Layer 2: Structure -->
+    <div class="layer-2">
+      <div class="anchor-line"></div>
+      <div class="divider-line"></div>
+    </div>
+
+    <!-- Layer 3: Content -->
+    <div class="layer-3">
+      <div class="kicker">Product Requirements Document</div>
+      <div class="hero-title">CRIMESIGHT<br>AI</div>
+      <div class="summary">
+        An AI-powered crime analytics and intelligence platform built for the Karnataka State Police Datathon 2026. This document details the complete system architecture, data models, feature specifications, API design, and deployment strategy for the CrimeSight AI platform.
+      </div>
+      <div class="meta">
+        <strong>Competition:</strong> Karnataka State Police Datathon 2026<br>
+        <strong>Version:</strong> 1.0 &nbsp;|&nbsp; <strong>Date:</strong> July 2025<br>
+        <strong>Classification:</strong> Internal Team Document
+      </div>
+      <div class="footer">Karnataka State Police &mdash; Datathon 2026 Submission</div>
+    </div>
+  </div>
+</body>
+</html>
