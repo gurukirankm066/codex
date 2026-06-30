@@ -265,3 +265,65 @@ Stage Summary:
 - AI Chat Bar transformed to minimal terminal-style bar with blinking cursor and left-border message cards
 - Both components: 'use client', export default, no blue/indigo, framer-motion animations
 - Zero lint errors on both files, dev server compiles successfully
+---
+Task ID: 2
+Agent: main
+Task: Create /api/map/district-detail API for district drill-down
+
+Work Log:
+- Created /home/z/my-project/src/app/api/map/district-detail/route.ts
+- GET endpoint with ?district= query param
+- Returns cases with locations, police stations, and location clusters
+- Area extraction from place_of_occurrence (strips pincode)
+- Verified: Bengaluru Urban returns 20 cases, 19 clusters, 2 stations
+
+Stage Summary:
+- New API route created for district-level crime location data
+---
+Task ID: 4
+Agent: sub-agent
+Task: Add missing districts to GeoJSON
+
+Work Log:
+- Added 4 missing district polygons: Chikkaballapur, Ramanagara, Yadgir, Vijayanagara
+- GeoJSON now has 31 features (was 27)
+- Approximate polygon boundaries created from geographic knowledge
+
+Stage Summary:
+- karnataka.geojson updated with 4 new district features
+---
+Task ID: 3
+Agent: main
+Task: Rewrite crime-map-tab.tsx with green/yellow/red colors + drill-down
+
+Work Log:
+- Changed color scheme: green (#22c55e) for low, yellow (#eab308) for moderate, red (#ef4444) for high
+- Color thresholds based on 33rd and 66th percentile of case counts
+- Added district drill-down: click district → zoom in, show case markers, police station markers, location clusters
+- Map zooms into selected district using D3 fitExtent on the district feature
+- Case markers: colored by priority (Critical=red, High=orange, Medium=yellow, Low=green) with pulse animation
+- Police stations shown as blue shield markers
+- Location clusters shown as amber circles, clickable to expand
+- Right panel shows: district stats, crime hotspots list (expandable per area), police stations list
+- Back button to return to full Karnataka view
+- Tooltip on hover shows district name, case count, "Click to explore"
+- Lint passes clean
+
+Stage Summary:
+- Complete map redesign with real colors and interactive drill-down
+---
+Task ID: 5
+Agent: main
+Task: Browser verification of crime map
+
+Work Log:
+- Verified 31 districts render with correct DB-mapped names
+- Verified color coding: 11 green, 10 yellow, 10 red (33rd/66th percentile split)
+- Clicked Bengaluru Urban → drill-down works: map zooms, case markers show, police stations show
+- Location clusters appear on map (amber circles) and in sidebar
+- Clicking a cluster expands to show individual case details (crime type, FIR number, place)
+- Back button returns to full Karnataka view
+- No runtime errors, lint clean
+
+Stage Summary:
+- All features verified working via agent-browser E2E testing
