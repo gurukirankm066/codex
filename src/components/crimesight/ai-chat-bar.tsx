@@ -1,27 +1,115 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
-import { Input } from '@/components/ui/input'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
-import { Send, MessageSquare, ChevronUp, ChevronDown, Minimize2, Maximize2 } from 'lucide-react'
+import { Send, ChevronUp, ChevronDown } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
+
+interface ChatMessage {
+  id: string
+  role: 'user' | 'ai' | 'error'
+  content: string
+  timestamp: Date
+}
+
+function formatTimestamp(date: Date): string {
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+}
+
+const messageVariants = {
+  hidden: { opacity: 0, y: 16 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.25, ease: 'easeOut' } },
+  exit: { opacity: 0, y: -4, transition: { duration: 0.12 } },
+}
 
 export default function AIChatBar() {
   const [isExpanded, setIsExpanded] = useState(false)
   const [message, setMessage] = useState('')
+  const [chatHistory, setChatHistory] = useState<ChatMessage[]>([])
+  const [isTyping, setIsTyping] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [isFocused, setIsFocused] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const hasAutoExpanded = useRef(false)
 
-  const toggleExpand = () => {
-    setIsExpanded((prev) => !prev)
-    setTimeout(() => {
-      inputRef.current?.focus()
-    }, 100)
-  }
+  const scrollToBottom = useCallback(() => {
+    requestAnimationFrame(() => {
+      if (scrollRef.current) {
+        scrollRef.current.scrollTop = scrollRef.current.scrollHeight
+      }
+    })
+  }, [])
+
+  useEffect(() => {
+    scrollToBottom()
+  }, [chatHistory, isTyping, scrollToBottom])
+
+  const sendMessage = useCallback(
+    async (text: string) => {
+      const trimmed = text.trim()
+      if (!trimmed || sending) return
+
+      const userMsg: ChatMessage = {
+        id: `user-${Date.now()}`,
+        role: 'user',
+        content: trimmed,
+        timestamp: new Date(),
+      }
+
+      setChatHistory((prev) => [...prev, userMsg])
+      setMessage('')
+      setSending(true)
+      setIsTyping(true)
+
+      // Auto-expand on first message
+      if (!hasAutoExpanded.current) {
+        hasAutoExpanded.current = true
+        setIsExpanded(true)
+      }
+
+      try {
+        const res = await fetch('/api/ai/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: trimmed }),
+        })
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}))
+          throw new Error(errData.error || `Request failed (${res.status})`)
+        }
+
+        const data = await res.json()
+
+        const aiMsg: ChatMessage = {
+          id: `ai-${Date.now()}`,
+          role: 'ai',
+          content: data.answer || 'No response generated.',
+          timestamp: new Date(),
+        }
+
+        setChatHistory((prev) => [...prev, aiMsg])
+      } catch (err: unknown) {
+        const error = err instanceof Error ? err : new Error('Unknown error')
+        const errMsg: ChatMessage = {
+          id: `error-${Date.now()}`,
+          role: 'error',
+          content: error.message || 'Failed to get response. Please try again.',
+          timestamp: new Date(),
+        }
+        setChatHistory((prev) => [...prev, errMsg])
+      } finally {
+        setIsTyping(false)
+        setSending(false)
+        inputRef.current?.focus()
+      }
+    },
+    [sending],
+  )
 
   const handleSend = () => {
-    if (message.trim()) {
-      setMessage('')
-    }
+    sendMessage(message)
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -31,66 +119,163 @@ export default function AIChatBar() {
     }
   }
 
+  const toggleExpand = () => {
+    setIsExpanded((prev) => !prev)
+    setTimeout(() => {
+      inputRef.current?.focus()
+      scrollToBottom()
+    }, 150)
+  }
+
   return (
-    <div className="border-t border-slate-800/80 bg-slate-950/95 backdrop-blur-sm">
+    <div className="flex flex-col bg-slate-950/95">
+      {/* ============ Expanded Chat Area ============ */}
       <AnimatePresence mode="wait">
         {isExpanded && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
+            animate={{ height: 208, opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25, ease: 'easeInOut' }}
-            className="overflow-hidden"
+            transition={{ duration: 0.2, ease: 'easeInOut' }}
+            className="overflow-hidden shrink-0"
           >
-            <div className="h-40 px-4 pt-3 flex items-start">
-              <div className="w-full h-full rounded-lg border border-slate-700/30 bg-slate-900/50 p-4 flex items-center justify-center">
-                <div className="text-center">
-                  <MessageSquare className="size-6 text-slate-600 mx-auto mb-2" />
-                  <p className="text-sm text-slate-500">Chat history will appear here</p>
-                  <p className="text-xs text-slate-600 mt-1">
-                    Start a conversation with CrimeSight AI
-                  </p>
+            <div className="h-[208px] px-3 pt-2 pb-1 bg-slate-950/80">
+              {chatHistory.length === 0 && !isTyping ? (
+                <div className="w-full h-full flex items-center justify-center">
+                  <p className="text-[10px] font-mono text-slate-700 uppercase tracking-widest">Awaiting query input...</p>
                 </div>
-              </div>
+              ) : (
+                <div ref={scrollRef} className="w-full h-full overflow-y-auto custom-scrollbar px-1">
+                  <div className="space-y-2.5 py-1">
+                    <AnimatePresence initial={false}>
+                      {chatHistory.map((msg) => (
+                        <motion.div
+                          key={msg.id}
+                          variants={messageVariants}
+                          initial="hidden"
+                          animate="visible"
+                          exit="exit"
+                          layout
+                          className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                        >
+                          <div className={`max-w-[80%] ${msg.role === 'error' ? '' : ''}`}>
+                            {/* Timestamp */}
+                            <p className={`text-[9px] font-mono text-slate-600 mb-1 ${msg.role === 'user' ? 'text-right' : 'text-left'}`}>
+                              {formatTimestamp(msg.timestamp)}
+                            </p>
+                            {/* Message card */}
+                            <div
+                              className={`rounded-sm px-3 py-2 ${
+                                msg.role === 'user'
+                                  ? 'bg-slate-900 border-l-[3px] border-l-emerald-500'
+                                  : msg.role === 'error'
+                                    ? 'bg-red-500/10 border-l-[3px] border-l-red-500'
+                                    : 'bg-slate-900 border-l-[3px] border-l-cyan-500'
+                              }`}
+                            >
+                              <p className={`text-xs font-mono leading-relaxed ${
+                                msg.role === 'user'
+                                  ? 'text-slate-300'
+                                  : msg.role === 'error'
+                                    ? 'text-red-400'
+                                    : 'text-slate-300'
+                              }`}>
+                                {msg.content}
+                              </p>
+                            </div>
+                          </div>
+                        </motion.div>
+                      ))}
+                    </AnimatePresence>
+
+                    {/* Typing indicator */}
+                    <AnimatePresence>
+                      {isTyping && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -4 }}
+                          transition={{ duration: 0.2 }}
+                          className="flex justify-start"
+                        >
+                          <div>
+                            <p className="text-[9px] font-mono text-slate-600 mb-1">
+                              {formatTimestamp(new Date())}
+                            </p>
+                            <div className="bg-slate-900 border-l-[3px] border-l-cyan-500 rounded-sm px-3 py-2.5 flex items-center gap-2">
+                              <span className="text-[10px] font-mono text-emerald-500 uppercase tracking-wider">Analyzing</span>
+                              <span className="flex gap-1">
+                                <span className="typing-dot size-1 rounded-full bg-emerald-400 inline-block" />
+                                <span className="typing-dot size-1 rounded-full bg-emerald-400 inline-block" />
+                                <span className="typing-dot size-1 rounded-full bg-emerald-400 inline-block" />
+                              </span>
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </div>
+              )}
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <div className="px-4 py-3">
-        <div className="flex items-center gap-2 max-w-4xl mx-auto">
-          <div className="flex-1 relative">
-            <MessageSquare className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-slate-500" />
-            <Input
-              ref={inputRef}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Ask CrimeSight AI anything..."
-              className="h-10 pl-10 pr-4 bg-slate-900/80 border-slate-700/50 text-slate-200 placeholder:text-slate-500 focus-visible:border-emerald-500/50 focus-visible:ring-emerald-500/20"
-            />
+      {/* ============ Input Bar ============ */}
+      <div className={`h-10 flex items-center gap-2 px-3 shrink-0 ${isExpanded ? 'border-t border-slate-800/50' : ''}`}>
+        {/* Blinking cursor + label (collapsed only) */}
+        {!isExpanded && (
+          <div className="flex items-center gap-1.5 shrink-0 mr-1">
+            <span className="inline-block w-[6px] h-[14px] bg-emerald-400 animate-pulse" />
+            <span className="text-[10px] font-mono text-slate-600 uppercase tracking-wider whitespace-nowrap">
+              Crimesight AI Query &gt;
+            </span>
           </div>
-          <Button
-            size="icon"
-            onClick={handleSend}
-            className="bg-emerald-600 hover:bg-emerald-500 text-white shrink-0"
-          >
-            <Send className="size-4" />
-          </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={toggleExpand}
-            className="text-slate-500 hover:text-slate-300 hover:bg-slate-800 shrink-0"
-          >
-            {isExpanded ? (
-              <ChevronDown className="size-4" />
-            ) : (
-              <ChevronUp className="size-4" />
-            )}
-          </Button>
-        </div>
+        )}
+
+        {/* Input */}
+        <input
+          ref={inputRef}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder={isExpanded ? 'Enter query...' : ''}
+          disabled={sending}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
+          className="flex-1 bg-transparent font-mono text-sm text-slate-200 placeholder:text-slate-700 outline-none disabled:opacity-40"
+        />
+
+        {/* Send button */}
+        <Button
+          size="icon"
+          onClick={handleSend}
+          disabled={sending || !message.trim()}
+          className="h-7 w-7 bg-emerald-600 hover:bg-emerald-500 text-white shrink-0 disabled:opacity-30 rounded-sm"
+        >
+          <Send className="size-3" />
+        </Button>
+
+        {/* Expand button */}
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={toggleExpand}
+          className="h-7 w-7 text-slate-600 hover:text-slate-400 hover:bg-transparent shrink-0"
+        >
+          {isExpanded ? (
+            <ChevronDown className="size-3.5" />
+          ) : (
+            <ChevronUp className="size-3.5" />
+          )}
+        </Button>
       </div>
+
+      {/* Emerald focus glow */}
+      {isFocused && (
+        <div className="absolute inset-0 pointer-events-none rounded-none shadow-[0_0_12px_rgba(16,185,129,0.08)]" />
+      )}
     </div>
   )
 }

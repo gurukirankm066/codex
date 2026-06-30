@@ -1,0 +1,640 @@
+   100→   159→  icon: Icon,
+   101→   160→  title,
+   102→   161→  subtitle,
+   103→   162→  children,
+   104→   163→}: {
+   105→   164→  icon: React.ElementType
+   106→   165→  title: string
+   107→   166→  subtitle: string
+   108→   167→  children: React.ReactNode
+   109→   168→}) {
+   110→   169→  return (
+   111→   170→    <Card className="glow-card hud-corners overflow-hidden">
+   112→   171→      <div className="flex items-center justify-between px-4 pt-3 pb-1">
+   113→   172→        <div className="flex items-center gap-2">
+   114→   173→          <Icon className="size-3.5 text-emerald-400" />
+   115→   174→          <span className="text-[11px] font-semibold tracking-wider text-slate-300 uppercase">{title}</span>
+   116→   175→        </div>
+   117→   176→        <span className="text-[9px] text-slate-600 tracking-widest">{subtitle}</span>
+   118→   177→      </div>
+   119→   178→      <CardContent className="p-4 pt-1">
+   120→   179→        <div className="h-[220px]">
+   121→   180→          {children}
+   122→   181→        </div>
+   123→   182→      </CardContent>
+   124→   183→    </Card>
+   125→   184→  )
+   126→   185→}
+   127→   186→
+   128→   187→/* ═══════════════════ 1. Crime Type Distribution ═══════════════════ */
+   129→   188→
+   130→   189→function CrimeTypeChart({ data }: { data: CrimeTypeData[] }) {
+   131→   190→  const sorted = useMemo(() => [...data].sort((a, b) => b.count - a.count), [data])
+   132→   191→
+   133→   192→  return (
+   134→   193→    <ChartPanel icon={TrendingUp} title="Crime Type Distribution" subtitle="Ranked by volume">
+   135→   194→      <div className="h-full overflow-y-auto custom-scrollbar pr-1">
+   136→   195→        <ResponsiveContainer width="100%" height={Math.max(220, sorted.length * 34)}>
+   137→   196→          <BarChart
+   138→   197→            data={sorted}
+   139→   198→            layout="vertical"
+   140→   199→            margin={{ top: 0, right: 50, left: 0, bottom: 0 }}
+   141→   200→          >
+   142→   201→            <defs>
+   143→   202→              <linearGradient id="crimeBarGrad" x1="0" y1="0" x2="1" y2="0">
+   144→   203→                <stop offset="0%" stopColor="#059669" />
+   145→   204→                <stop offset="100%" stopColor="#34d399" />
+   146→   205→              </linearGradient>
+   147→   206→            </defs>
+   148→   207→            <XAxis
+   149→   208→              type="number"
+   150→   209→              tick={{ fill: '#475569', fontSize: 10 }}
+   151→   210→              axisLine={{ stroke: '#1e293b' }}
+   152→   211→              tickLine={false}
+   153→   212→              hide
+   154→   213→            />
+   155→   214→            <YAxis
+   156→   215→              type="category"
+   157→   216→              dataKey="name"
+   158→   217→              tick={{ fill: '#94a3b8', fontSize: 10 }}
+   159→   218→              axisLine={false}
+   160→   219→              tickLine={false}
+   161→   220→              width={100}
+   162→   221→              tickFormatter={(v: string) => v.toUpperCase()}
+   163→   222→            />
+   164→   223→            <Tooltip
+   165→   224→              content={<DarkTooltip suffix=" cases" />}
+   166→   225→              cursor={{ fill: 'rgba(52,211,153,0.04)' }}
+   167→   226→            />
+   168→   227→            <Bar dataKey="count" radius={[0, 3, 3, 0]} maxBarSize={18} fill="url(#crimeBarGrad)">
+   169→   228→              {sorted.map((_, i) => (
+   170→   229→                <Cell key={`ct-${i}`} fill="url(#crimeBarGrad)" opacity={0.6 + (0.4 * (1 - i / sorted.length))} />
+   171→   230→              ))}
+   172→   231→            </Bar>
+   173→   232→            {/* Render value labels on bars using a hidden bar */}
+   174→   233→            <Bar dataKey="count" radius={0} maxBarSize={0} fill="transparent" isAnimationActive={false}
+   175→   234→              label={{ position: 'right', fill: '#34d399', fontSize: 10, fontFamily: 'monospace', formatter: (v: number) => v.toLocaleString() }}
+   176→   235→            />
+   177→   236→          </BarChart>
+   178→   237→        </ResponsiveContainer>
+   179→   238→      </div>
+   180→   239→    </ChartPanel>
+   181→   240→  )
+   182→   241→}
+   183→   242→
+   184→   243→/* ═══════════════════ 2. District Heatmap ═══════════════════ */
+   185→   244→
+   186→   245→function DistrictHeatmap({ data }: { data: DistrictData[] }) {
+   187→   246→  const top12 = useMemo(() => [...data].sort((a, b) => b.count - a.count).slice(0, 12), [data])
+   188→   247→  const maxCount = useMemo(() => Math.max(...top12.map(d => d.count), 1), [top12])
+   189→   248→  const avgCount = useMemo(() => {
+   190→   249→    if (!top12.length) return 0
+   191→   250→    return top12.reduce((s, d) => s + d.count, 0) / top12.length
+   192→   251→  }, [top12])
+   193→   252→
+   194→   253→  const getColor = useCallback(
+   195→   254→    (count: number) => {
+   196→   255→      const ratio = count / maxCount
+   197→   256→      if (ratio < 0.33) return { bg: 'rgba(16,185,129,0.15)', border: 'rgba(16,185,129,0.3)' }
+   198→   257→      if (ratio < 0.66) return { bg: 'rgba(245,158,11,0.25)', border: 'rgba(245,158,11,0.4)' }
+   199→   258→      return { bg: 'rgba(239,68,68,0.3)', border: 'rgba(239,68,68,0.5)' }
+   200→   259→    },
+   201→   260→    [maxCount],
+   202→   261→  )
+   203→   262→
+   204→   263→  const pct = useCallback((count: number) => Math.max(8, (count / maxCount) * 100), [maxCount])
+   205→   264→
+   206→   265→  return (
+   207→   266→    <ChartPanel icon={MapPin} title="District Threat Matrix" subtitle="Top 12 districts">
+   208→   267→      <div className="h-full overflow-y-auto custom-scrollbar">
+   209→   268→        {/* Legend */}
+   210→   269→        <div className="flex items-center gap-3 mb-2 px-0.5">
+   211→   270→          <div className="flex items-center gap-1.5">
+   212→   271→            <div className="size-2 rounded-sm bg-emerald-500/30" />
+   213→   272→            <span className="text-[8px] tracking-wider text-slate-600 uppercase">Low</span>
+   214→   273→          </div>
+   215→   274→          <div className="flex items-center gap-1.5">
+   216→   275→            <div className="size-2 rounded-sm bg-amber-500/40" />
+   217→   276→            <span className="text-[8px] tracking-wider text-slate-600 uppercase">Medium</span>
+   218→   277→          </div>
+   219→   278→          <div className="flex items-center gap-1.5">
+   220→   279→            <div className="size-2 rounded-sm bg-red-500/50" />
+   221→   280→            <span className="text-[8px] tracking-wider text-slate-600 uppercase">High</span>
+   222→   281→          </div>
+   223→   282→        </div>
+   224→   283→
+   225→   284→        <div className="space-y-[3px] relative">
+   226→   285→          {top12.map((d, i) => {
+   227→   286→            const colors = getColor(d.count)
+   228→   287→            const isAboveAvg = d.count > avgCount
+   229→   288→            const widthPct = pct(d.count)
+   230→   289→            return (
+   231→   290→              <motion.div
+   232→   291→                key={d.name}
+   233→   292→                initial={{ opacity: 0, x: -12 }}
+   234→   293→                animate={{ opacity: 1, x: 0 }}
+   235→   294→                transition={{ delay: 0.4 + i * 0.04, duration: 0.3 }}
+   236→   295→                className="flex items-center gap-2 group"
+   237→   296→              >
+   238→   297→                <span className="text-[10px] tracking-wider text-slate-500 uppercase w-[120px] truncate shrink-0 text-right pr-1">
+   239→   298→                  {d.name.replace(' District', '').replace(' ULB', '')}
+   240→   299→                </span>
+   241→   300→                <div className="flex-1 h-[18px] rounded-sm relative overflow-hidden bg-slate-800/60">
+   242→   301→                  <motion.div
+   243→   302→                    initial={{ width: 0 }}
+   244→   303→                    animate={{ width: `${widthPct}%` }}
+   245→   304→                    transition={{ delay: 0.5 + i * 0.05, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+   246→   305→                    className="h-full rounded-sm"
+   247→   306→                    style={{
+   248→   307→                      background: `linear-gradient(90deg, ${colors.bg}, ${colors.border})`,
+   249→   308→                      borderLeft: `2px solid ${colors.border}`,
+   250→   309→                    }}
+   251→   310→                  />
+   252→   311→                  {isAboveAvg && (
+   253→   312→                    <div className="absolute right-1 top-1/2 -translate-y-1/2">
+   254→   313→                      <AlertTriangle className="size-3 text-red-400/70" />
+   255→   314→                    </div>
+   256→   315→                  )}
+   257→   316→                </div>
+   258→   317→                <span className="text-[10px] font-mono text-slate-400 w-[36px] text-right shrink-0 tabular-nums group-hover:text-emerald-400 transition-colors">
+   259→   318→                  {d.count}
+   260→   319→                </span>
+   261→   320→              </motion.div>
+   262→   321→            )
+   263→   322→          })}
+   264→   323→
+   265→   324→          {/* Danger Zone Marker */}
+   266→   325→          <div className="absolute top-0 bottom-0 pointer-events-none" style={{ left: 'calc(120px + 8px + 30%)' }}>
+   267→   326→            <div className="w-px h-full bg-red-500/20" />
+   268→   327→            <div className="absolute -top-4 left-1/2 -translate-x-1/2 text-[7px] tracking-[0.15em] text-red-400/50 uppercase whitespace-nowrap font-bold">
+   269→   328→              Danger Zone
+   270→   329→            </div>
+   271→   330→          </div>
+   272→   331→        </div>
+   273→   332→      </div>
+   274→   333→    </ChartPanel>
+   275→   334→  )
+   276→   335→}
+   277→   336→
+   278→   337→/* ═══════════════════ 3. Time-of-Day Analysis ═══════════════════ */
+   279→   338→
+   280→   339→function TimeOfDayChart({ data }: { data: TimeOfDayData[] }) {
+   281→   340→  const peakEntry = useMemo(
+   282→   341→    () => data.reduce((max, d) => (d.count > max.count ? d : max), data[0] || { hour: 0, count: 0, label: '00:00' }),
+   283→   342→    [data],
+   284→   343→  )
+   285→   344→  const peakHour = peakEntry.hour
+   286→   345→
+   287→   346→  // Show ticks every 3 hours
+   288→   347→  const tickValues = useMemo(() => data.filter(d => d.hour % 3 === 0).map(d => d.hour), [data])
+   289→   348→
+   290→   349→  return (
+   291→   350→    <ChartPanel icon={Clock} title="Time-of-Day Analysis" subtitle="24-hour crime pulse">
+   292→   351→      <ResponsiveContainer width="100%" height="100%">
+   293→   352→        <AreaChart data={data} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+   294→   353→          <defs>
+   295→   354→            <linearGradient id="todAreaGrad" x1="0" y1="0" x2="0" y2="1">
+   296→   355→              <stop offset="0%" stopColor="#22d3ee" stopOpacity={0.3} />
+   297→   356→              <stop offset="100%" stopColor="#22d3ee" stopOpacity={0} />
+   298→   357→            </linearGradient>
+   299→   358→            <linearGradient id="peakZoneGrad" x1="0" y1="0" x2="0" y2="1">
+   300→   359→              <stop offset="0%" stopColor="#22d3ee" stopOpacity={0.08} />
+   301→   360→              <stop offset="100%" stopColor="#22d3ee" stopOpacity={0.02} />
+   302→   361→            </linearGradient>
+   303→   362→          </defs>
+   304→   363→
+   305→   364→          {/* Peak zone highlight */}
+   306→   365→          <ReferenceArea
+   307→   366→            x1={Math.max(0, peakHour - 2)}
+   308→   367→            x2={Math.min(23, peakHour + 2)}
+   309→   368→            fill="url(#peakZoneGrad)"
+   310→   369→            ifOverflow="extendDomain"
+   311→   370→          />
+   312→   371→          <ReferenceLine
+   313→   372→            x={peakHour}
+   314→   373→            stroke="#22d3ee"
+   315→   374→            strokeWidth={1}
+   316→   375→            strokeDasharray="3 3"
+   317→   376→            opacity={0.5}
+   318→   377→          />
+   319→   378→
+   320→   379→          {/* Subtle grid lines */}
+   321→   380→          {data.filter(d => d.hour % 6 === 0).map(d => (
+   322→   381→            <ReferenceLine key={`grid-${d.hour}`} y={d.count} stroke="#1e293b" strokeDasharray="2 4" ifOverflow="extendDomain" />
+   323→   382→          ))}
+   324→   383→
+   325→   384→          <XAxis
+   326→   385→            dataKey="hour"
+   327→   386→            tick={{ fill: '#64748b', fontSize: 10 }}
+   328→   387→            axisLine={{ stroke: '#1e293b' }}
+   329→   388→            tickLine={false}
+   330→   389→            ticks={tickValues}
+   331→   390→            tickFormatter={(h: number) => `${String(h).padStart(2, '0')}`}
+   332→   391→          />
+   333→   392→          <YAxis
+   334→   393→            tick={{ fill: '#475569', fontSize: 10 }}
+   335→   394→            axisLine={false}
+   336→   395→            tickLine={false}
+   337→   396→            width={32}
+   338→   397→          />
+   339→   398→          <Tooltip
+   340→   399→            content={({ active, payload, label }) => {
+   341→   400→              if (!active || !payload?.length) return null
+   342→   401→              return (
+   343→   402→                <div className="rounded bg-[#0a0f1a] border border-cyan-500/20 px-3 py-2 shadow-xl shadow-black/50">
+   344→   403→                  <p className="text-[10px] tracking-wider text-slate-500 mb-0.5">
+   345→   404→                    {String(label).padStart(2, '0')}:00
+   346→   405→                  </p>
+   347→   406→                  <p className="text-sm font-bold text-cyan-400 tabular-nums">
+   348→   407→                    {payload[0].value.toLocaleString()} incidents
+   349→   408→                  </p>
+   350→   409→                </div>
+   351→   410→              )
+   352→   411→            }}
+   353→   412→            cursor={{ stroke: '#22d3ee', strokeWidth: 1, strokeDasharray: '4 4', opacity: 0.6 }}
+   354→   413→          />
+   355→   414→
+   356→   415→          <Area
+   357→   416→            type="monotone"
+   358→   417→            dataKey="count"
+   359→   418→            stroke="#22d3ee"
+   360→   419→            strokeWidth={2}
+   361→   420→            fill="url(#todAreaGrad)"
+   362→   421→            dot={false}
+   363→   422→            activeDot={{ r: 5, fill: '#22d3ee', stroke: '#0e7490', strokeWidth: 2 }}
+   364→   423→          />
+   365→   424→
+   366→   425→          {/* Peak annotation */}
+   367→   426→          <Tooltip
+   368→   427→            position={{ x: 0, y: -40 }}
+   369→   428→            content={() => (
+   370→   429→              <div className="relative">
+   371→   430→                <div className="bg-cyan-500/10 border border-cyan-500/30 rounded px-2 py-1 flex items-center gap-1.5 shadow-lg shadow-cyan-500/10">
+   372→   431→                  <Zap className="size-3 text-cyan-400" />
+   373→   432→                  <span className="text-[10px] font-bold text-cyan-300 font-mono tracking-wider">
+   374→   433→                    PEAK: {String(peakHour).padStart(2, '0')}:00
+   375→   434→                  </span>
+   376→   435→                </div>
+   377→   436→                <div className="absolute left-1/2 -translate-x-1/2 top-full w-0 h-0 border-l-[4px] border-r-[4px] border-t-[4px] border-l-transparent border-r-transparent border-t-cyan-500/30" />
+   378→   437→              </div>
+   379→   438→            )}
+   380→   439→            active
+   381→   440→            payload={[{ value: peakEntry.count }]}
+   382→   441→            label={String(peakHour).padStart(2, '0')}
+   383→   442→            isAnimationActive={false}
+   384→   443→            allowEscapeViewBox={{ x: true, y: true }}
+   385→   444→            wrapperStyle={{ pointerEvents: 'none', visibility: 'visible' }}
+   386→   445→            coordinate={{ x: (peakHour / 23) * 600, y: 0 }}
+   387→   446→          />
+   388→   447→        </AreaChart>
+   389→   448→      </ResponsiveContainer>
+   390→   449→    </ChartPanel>
+   391→   450→  )
+   392→   451→}
+   393→   452→
+   394→   453→/* ═══════════════════ 4. Monthly Trajectory ═══════════════════ */
+   395→   454→
+   396→   455→function MonthlyTrajectoryChart({ data }: { data: MonthlyData[] }) {
+   397→   456→  const formatted = useMemo(
+   398→   457→    () =>
+   399→   458→      data.map((d, i) => ({
+   400→   459→        ...d,
+   401→   460→        monthLabel: d.month
+   402→   461→          ? new Date(d.month + '-01').toLocaleDateString('en-US', { month: 'short' })
+   403→   462→          : d.month,
+   404→   463→        index: i,
+   405→   464→      })),
+   406→   465→    [data],
+   407→   466→  )
+   408→   467→
+   409→   468→  // Linear regression trend line
+   410→   469→  const trendData = useMemo(() => {
+   411→   470→    if (formatted.length < 2) return []
+   412→   471→    const n = formatted.length
+   413→   472→    let sumX = 0
+   414→   473→    let sumY = 0
+   415→   474→    let sumXY = 0
+   416→   475→    let sumXX = 0
+   417→   476→    formatted.forEach((d, i) => {
+   418→   477→      sumX += i
+   419→   478→      sumY += d.count
+   420→   479→      sumXY += i * d.count
+   421→   480→      sumXX += i * i
+   422→   481→    })
+   423→   482→    const slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX)
+   424→   483→    const intercept = (sumY - slope * sumX) / n
+   425→   484→    return formatted.map((d, i) => ({
+   426→   485→      ...d,
+   427→   486→      trend: Math.max(0, Math.round(intercept + slope * i)),
+   428→   487→    }))
+   429→   488→  }, [formatted])
+   430→   489→
+   431→   490→  const lastPoint = formatted.length > 0 ? formatted[formatted.length - 1] : null
+   432→   491→
+   433→   492→  return (
+   434→   493→    <ChartPanel icon={CalendarDays} title="Monthly Trajectory" subtitle="Trend analysis">
+   435→   494→      <ResponsiveContainer width="100%" height="100%">
+   436→   495→        <AreaChart data={trendData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+   437→   496→          <defs>
+   438→   497→            <linearGradient id="monthlyAreaGrad" x1="0" y1="0" x2="0" y2="1">
+   439→   498→              <stop offset="0%" stopColor="#34d399" stopOpacity={0.25} />
+   440→   499→              <stop offset="100%" stopColor="#34d399" stopOpacity={0} />
+   441→   500→            </linearGradient>
+   442→   501→            <filter id="pulseGlow">
+   443→   502→              <feGaussianBlur stdDeviation="3" result="blur" />
+   444→   503→              <feMerge>
+   445→   504→                <feMergeNode in="blur" />
+   446→   505→                <feMergeNode in="SourceGraphic" />
+   447→   506→              </feMerge>
+   448→   507→            </filter>
+   449→   508→          </defs>
+   450→   509→
+   451→   510→          <XAxis
+   452→   511→            dataKey="monthLabel"
+   453→   512→            tick={{ fill: '#64748b', fontSize: 10 }}
+   454→   513→            axisLine={{ stroke: '#1e293b' }}
+   455→   514→            tickLine={false}
+   456→   515→          />
+   457→   516→          <YAxis
+   458→   517→            tick={{ fill: '#475569', fontSize: 10 }}
+   459→   518→            axisLine={false}
+   460→   519→            tickLine={false}
+   461→   520→            width={32}
+   462→   521→          />
+   463→   522→          <Tooltip
+   464→   523→            content={({ active, payload, label }) => {
+   465→   524→              if (!active || !payload?.length) return null
+   466→   525→              const rawMonth = data[payload[0]?.payload?.index]?.month || label
+   467→   526→              return (
+   468→   527→                <div className="rounded bg-[#0a0f1a] border border-emerald-500/20 px-3 py-2 shadow-xl shadow-black/50">
+   469→   528→                  <p className="text-[10px] tracking-wider text-slate-500 mb-0.5">{rawMonth}</p>
+   470→   529→                  <p className="text-sm font-bold text-emerald-400 tabular-nums">
+   471→   530→                    {payload[0].value.toLocaleString()} cases
+   472→   531→                  </p>
+   473→   532→                </div>
+   474→   533→              )
+   475→   534→            }}
+   476→   535→            cursor={{ stroke: '#34d399', strokeWidth: 1, strokeDasharray: '4 4', opacity: 0.5 }}
+   477→   536→          />
+   478→   537→
+   479→   538→          {/* Trend line (dashed) */}
+   480→   539→          <Line
+   481→   540→            type="linear"
+   482→   541→            dataKey="trend"
+   483→   542→            stroke="#34d399"
+   484→   543→            strokeWidth={1.5}
+   485→   544→            strokeDasharray="6 4"
+   486→   545→            dot={false}
+   487→   546→            activeDot={false}
+   488→   547→            opacity={0.4}
+   489→   548→          />
+   490→   549→
+   491→   550→          <Area
+   492→   551→            type="monotone"
+   493→   552→            dataKey="count"
+   494→   553→            stroke="#34d399"
+   495→   554→            strokeWidth={2.5}
+   496→   555→            fill="url(#monthlyAreaGrad)"
+   497→   556→            dot={(props: any) => {
+   498→   557→              const { cx, cy, index } = props
+   499→   558→              const isLast = index === formatted.length - 1
+   500→   559→              if (isLast) {
+   501→   560→                return (
+   502→   561→                  <g key={`dot-last`}>
+   503→   562→                    <circle cx={cx} cy={cy} r={8} fill="#34d399" opacity={0.15}>
+   504→   563→                      <animate attributeName="r" values="8;14;8" dur="2s" repeatCount="indefinite" />
+   505→   564→                      <animate attributeName="opacity" values="0.15;0.05;0.15" dur="2s" repeatCount="indefinite" />
+   506→   565→                    </circle>
+   507→   566→                    <circle cx={cx} cy={cy} r={4} fill="#34d399" stroke="#0a0f1a" strokeWidth={2} filter="url(#pulseGlow)" />
+   508→   567→                  </g>
+   509→   568→                )
+   510→   569→              }
+   511→   570→              return (
+   512→   571→                <circle
+   513→   572→                  key={`dot-${index}`}
+   514→   573→                  cx={cx}
+   515→   574→                  cy={cy}
+   516→   575→                  r={2.5}
+   517→   576→                  fill="#34d399"
+   518→   577→                  stroke="#0a0f1a"
+   519→   578→                  strokeWidth={1}
+   520→   579→                  opacity={0.7}
+   521→   580→                />
+   522→   581→              )
+   523→   582→            }}
+   524→   583→            activeDot={false}
+   525→   584→          />
+   526→   585→        </AreaChart>
+   527→   586→      </ResponsiveContainer>
+   528→   587→    </ChartPanel>
+   529→   588→  )
+   530→   589→}
+   531→   590→
+   532→   591→/* ═══════════════════ Main Component ═══════════════════ */
+   533→   592→
+   534→   593→export default function TrendsTab() {
+   535→   594→  const [crimeTypes, setCrimeTypes] = useState<CrimeTypeData[]>([])
+   536→   595→  const [districts, setDistricts] = useState<DistrictData[]>([])
+   537→   596→  const [timeOfDay, setTimeOfDay] = useState<TimeOfDayData[]>([])
+   538→   597→  const [monthly, setMonthly] = useState<MonthlyData[]>([])
+   539→   598→  const [loading, setLoading] = useState(true)
+   540→   599→  const [error, setError] = useState<string | null>(null)
+   541→   600→
+   542→   601→  useEffect(() => {
+   543→   602→    let cancelled = false
+   544→   603→
+   545→   604→    async function fetchData() {
+   546→   605→      try {
+   547→   606→        const [ctRes, distRes, todRes, monRes] = await Promise.all([
+   548→   607→          fetch('/api/trends/crime-types'),
+   549→   608→          fetch('/api/trends/district-comparison'),
+   550→   609→          fetch('/api/trends/time-of-day'),
+   551→   610→          fetch('/api/trends/monthly'),
+   552→   611→        ])
+   553→   612→
+   554→   613→        if (!ctRes.ok || !distRes.ok || !todRes.ok || !monRes.ok) {
+   555→   614→          throw new Error('Failed to fetch trends data')
+   556→   615→        }
+   557→   616→
+   558→   617→        const [ctData, distData, todData, monData] = await Promise.all([
+   559→   618→          ctRes.json(),
+   560→   619→          distRes.json(),
+   561→   620→          todRes.json(),
+   562→   621→          monRes.json(),
+   563→   622→        ])
+   564→   623→
+   565→   624→        if (cancelled) return
+   566→   625→
+   567→   626→        setCrimeTypes(Array.isArray(ctData) ? ctData : [])
+   568→   627→        setDistricts(Array.isArray(distData) ? distData : [])
+   569→   628→        setTimeOfDay(Array.isArray(todData) ? todData : [])
+   570→   629→        setMonthly(Array.isArray(monData) ? monData : [])
+   571→   630→      } catch (err: any) {
+   572→   631→        if (!cancelled) setError(err.message || 'Unknown error')
+   573→   632→      } finally {
+   574→   633→        if (!cancelled) setLoading(false)
+   575→   634→      }
+   576→   635→    }
+   577→   636→
+   578→   637→    fetchData()
+   579→   638→    return () => { cancelled = true }
+   580→   639→  }, [])
+   581→   640→
+   582→   641→  /* ── Computed KPIs ── */
+   583→   642→
+   584→   643→  const kpis = useMemo(() => {
+   585→   644→    // Peak hour from time-of-day
+   586→   645→    const peakHourEntry = timeOfDay.reduce(
+   587→   646→      (max, d) => (d.count > max.count ? d : max),
+   588→   647→      timeOfDay[0] || { hour: 0, count: 0, label: '00:00' },
+   589→   648→    )
+   590→   649→
+   591→   650→    // Top crime type
+   592→   651→    const topCrime = crimeTypes.length > 0
+   593→   652→      ? [...crimeTypes].sort((a, b) => b.count - a.count)[0]
+   594→   653→      : null
+   595→   654→
+   596→   655→    // Hot district
+   597→   656→    const hotDistrict = districts.length > 0
+   598→   657→      ? [...districts].sort((a, b) => b.count - a.count)[0]
+   599→   658→      : null
+   600→   659→
+   601→   660→    // Month trend: compare last 2 months
+   602→   661→    let monthTrend = '—'
+   603→   662→    if (monthly.length >= 2) {
+   604→   663→      const last = monthly[monthly.length - 1].count
+   605→   664→      const prev = monthly[monthly.length - 2].count
+   606→   665→      if (prev > 0) {
+   607→   666→        const change = Math.round(((last - prev) / prev) * 100)
+   608→   667→        monthTrend = change >= 0 ? `↑${change}%` : `↓${Math.abs(change)}%`
+   609→   668→      }
+   610→   669→    }
+   611→   670→
+   612→   671→    return {
+   613→   672→      peakHour: `${String(peakHourEntry.hour).padStart(2, '0')}:00`,
+   614→   673→      topCrime: topCrime?.name || '—',
+   615→   674→      hotDistrict: hotDistrict?.name.replace(' District', '').replace(' ULB', '') || '—',
+   616→   675→      monthTrend,
+   617→   676→    }
+   618→   677→  }, [crimeTypes, districts, timeOfDay, monthly])
+   619→   678→
+   620→   679→  /* ── Error State ── */
+   621→   680→
+   622→   681→  if (error) {
+   623→   682→    return (
+   624→   683→      <div className="flex flex-col items-center justify-center h-full gap-3 text-slate-400">
+   625→   684→        <BarChart3 className="size-10 text-red-400/60" />
+   626→   685→        <p className="text-sm">Failed to load trends data</p>
+   627→   686→        <p className="text-xs text-slate-500">{error}</p>
+   628→   687→      </div>
+   629→   688→    )
+   630→   689→  }
+   631→   690→
+   632→   691→  /* ── Render ── */
+   633→   692→
+   634→   693→  return (
+   635→   694→    <motion.div
+   636→   695→      variants={containerVariants}
+   637→   696→      initial="hidden"
+   638→   697→      animate="visible"
+   639→   698→      className="h-full flex flex-col gap-3 overflow-y-auto custom-scrollbar pr-1"
+   640→   699→    >
+   641→   700→      {/* ── Header Bar ── */}
+   642→   701→      <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+   643→   702→        <div className="flex items-center gap-2.5">
+   644→   703→          <div className="flex items-center gap-1.5">
+   645→   704→            <BarChart3 className="size-4 text-emerald-400" />
+   646→   705→            <h3 className="text-[13px] font-bold tracking-wider text-slate-200 uppercase">Trend Analytics</h3>
+   647→   706→          </div>
+   648→   707→          <div className="hidden sm:block h-4 w-px bg-slate-700/60" />
+   649→   708→          <span className="hidden sm:block text-[10px] tracking-widest text-slate-600 uppercase">Real-time pattern intelligence</span>
+   650→   709→        </div>
+   651→   710→
+   652→   711→        {/* Date range selector */}
+   653→   712→        <div className="flex items-center gap-1 bg-slate-800/60 rounded-md px-1 py-0.5 border border-slate-700/40">
+   654→   713→          {['7D', '30D', '90D', '1Y'].map((range) => (
+   655→   714→            <button
+   656→   715→              key={range}
+   657→   716→              className={`px-2 py-0.5 rounded text-[10px] font-mono tracking-wider transition-all ${
+   658→   717→                range === '1Y'
+   659→   718→                  ? 'bg-emerald-500/15 text-emerald-400'
+   660→   719→                  : 'text-slate-500 hover:text-slate-300 hover:bg-slate-700/40'
+   661→   720→              }`}
+   662→   721→            >
+   663→   722→              {range}
+   664→   723→            </button>
+   665→   724→          ))}
+   666→   725→        </div>
+   667→   726→      </motion.div>
+   668→   727→
+   669→   728→      {/* ── KPI Badges ── */}
+   670→   729→      {!loading && (
+   671→   730→        <motion.div variants={itemVariants} className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+   672→   731→          <KpiBadge
+   673→   732→            icon={Clock}
+   674→   733→            label="Peak Hour"
+   675→   734→            value={kpis.peakHour}
+   676→   735→            accent="cyan"
+   677→   736→            index={0}
+   678→   737→          />
+   679→   738→          <KpiBadge
+   680→   739→            icon={Flame}
+   681→   740→            label="Top Crime"
+   682→   741→            value={kpis.topCrime}
+   683→   742→            accent="amber"
+   684→   743→            index={1}
+   685→   744→          />
+   686→   745→          <KpiBadge
+   687→   746→            icon={MapPin}
+   688→   747→            label="Hot District"
+   689→   748→            value={kpis.hotDistrict}
+   690→   749→            accent="red"
+   691→   750→            index={2}
+   692→   751→          />
+   693→   752→          <KpiBadge
+   694→   753→            icon={TrendingUp}
+   695→   754→            label="Month Trend"
+   696→   755→            value={kpis.monthTrend}
+   697→   756→            accent="emerald"
+   698→   757→            index={3}
+   699→   758→          />
+   700→   759→        </motion.div>
+   701→   760→      )}
+   702→   761→
+   703→   762→      {/* ── 2x2 Chart Grid ── */}
+   704→   763→      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 flex-1 min-h-0">
+   705→   764→        {loading ? (
+   706→   765→          <>
+   707→   766→            <motion.div variants={itemVariants}>
+   708→   767→              <ShimmerPanel />
+   709→   768→            </motion.div>
+   710→   769→            <motion.div variants={itemVariants}>
+   711→   770→              <ShimmerPanel />
+   712→   771→            </motion.div>
+   713→   772→            <motion.div variants={itemVariants}>
+   714→   773→              <ShimmerPanel />
+   715→   774→            </motion.div>
+   716→   775→            <motion.div variants={itemVariants}>
+   717→   776→              <ShimmerPanel />
+   718→   777→            </motion.div>
+   719→   778→          </>
+   720→   779→        ) : (
+   721→   780→          <>
+   722→   781→            <motion.div variants={itemVariants} className="min-h-[290px]">
+   723→   782→              <CrimeTypeChart data={crimeTypes} />
+   724→   783→            </motion.div>
+   725→   784→            <motion.div variants={itemVariants} className="min-h-[290px]">
+   726→   785→              <TimeOfDayChart data={timeOfDay} />
+   727→   786→            </motion.div>
+   728→   787→            <motion.div variants={itemVariants} className="min-h-[290px]">
+   729→   788→              <DistrictHeatmap data={districts} />
+   730→   789→            </motion.div>
+   731→   790→            <motion.div variants={itemVariants} className="min-h-[290px]">
+   732→   791→              <MonthlyTrajectoryChart data={monthly} />
+   733→   792→            </motion.div>
+   734→   793→          </>
+   735→   794→        )}
+   736→   795→      </div>
+   737→   796→    </motion.div>
+   738→   797→  )
+   739→   798→}

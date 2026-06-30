@@ -1,5 +1,6 @@
 import { db } from '@/lib/db'
 import { NextResponse } from 'next/server'
+import { randomUUID } from 'crypto'
 
 export async function GET(request: Request) {
   try {
@@ -35,6 +36,54 @@ export async function GET(request: Request) {
       cases: cases.map(c => ({ ...c, district_name: dMap[c.district_rowid] || '', crime_type_name: cMap[c.crime_type_rowid] || '' })),
       pagination: { page, limit, total, pages: Math.ceil(total / limit) },
     })
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 })
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json()
+    const { district_rowid, crime_type_rowid, case_priority, place_of_occurrence, complaint_mode } = body
+
+    if (!district_rowid || !crime_type_rowid || !case_priority) {
+      return NextResponse.json({ error: 'District, crime type, and priority are required' }, { status: 400 })
+    }
+
+    const now = new Date().toISOString().replace('T', ' ').substring(0, 19)
+    const year = new Date().getFullYear()
+    const caseCount = await db.caseMaster.count()
+    const firNumber = `FIR/${year}/KSP/${String(caseCount + 1).padStart(4, '0')}`
+
+    const newCase = await db.caseMaster.create({
+      data: {
+        ROWID: randomUUID(),
+        CREATORID: 'system',
+        CREATEDTIME: now,
+        MODIFIEDTIME: now,
+        fir_number: firNumber,
+        crime_type_rowid,
+        crime_category_rowid: '',
+        act_rowid: '',
+        section_rowid: '',
+        unit_rowid: '',
+        district_rowid,
+        state_rowid: '',
+        occurrence_datetime: now,
+        complaint_datetime: now,
+        latitude: '',
+        longitude: '',
+        place_of_occurrence: place_of_occurrence || '',
+        complaint_mode: complaint_mode || '',
+        case_priority,
+        case_status: 'Under Investigation',
+        investigation_officer_rowid: '',
+        created_by_rowid: '',
+        is_sensitive: false,
+      },
+    })
+
+    return NextResponse.json({ case: newCase, fir_number: firNumber }, { status: 201 })
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }

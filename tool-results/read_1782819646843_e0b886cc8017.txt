@@ -1,0 +1,602 @@
+     1→     1→     1→'use client'
+     2→     2→     2→
+     3→     3→     3→import { useEffect, useRef, useState, useCallback } from 'react'
+     4→     4→     4→import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+     5→     5→     5→import { Badge } from '@/components/ui/badge'
+     6→     6→     6→import { motion } from 'framer-motion'
+     7→     7→     7→import {
+     8→     8→     8→  Network, Users, Link2, AlertTriangle, Loader2,
+     9→     9→     9→  User, FileText, MapPin, Briefcase, Calendar,
+    10→    10→    10→  ZoomIn, ZoomOut, RotateCcw, Maximize2,
+    11→    11→    11→} from 'lucide-react'
+    12→    12→    12→import { forceSimulation, forceLink, forceManyBody, forceCenter, forceCollide, type Simulation, type SimulationNodeDatum, type SimulationLinkDatum } from 'd3-force'
+    13→    13→    13→
+    14→    14→    14→// ─── Types ───────────────────────────────────────────────────────────────────
+    15→    15→    15→
+    16→    16→    16→interface GraphNode extends SimulationNodeDatum {
+    17→    17→    17→  id: string
+    18→    18→    18→  name: string
+    19→    19→    19→  type: 'suspect' | 'case'
+    20→    20→    20→  repeat?: boolean
+    21→    21→    21→  caseCount?: number
+    22→    22→    22→  crimeType?: string
+    23→    23→    23→  x?: number
+    24→    24→    24→  y?: number
+    25→    25→    25→  fx?: number | null
+    26→    26→    26→  fy?: number | null
+    27→    27→    27→}
+    28→    28→    28→
+    29→    29→    29→interface GraphEdge {
+    30→    30→    30→  source: string | GraphNode
+    31→    31→    31→  target: string | GraphNode
+    32→    32→    32→}
+    33→    33→    33→
+    34→    34→    34→interface GraphData {
+    35→    35→    35→  nodes: GraphNode[]
+    36→    36→    36→  edges: GraphEdge[]
+    37→    37→    37→  totalNodes: number
+    38→    38→    38→  totalEdges: number
+    39→    39→    39→}
+    40→    40→    40→
+    41→    41→    41→interface RepeatOffender {
+    42→    42→    42→  name: string
+    43→    43→    43→  gender: string
+    44→    44→    44→  age: string | number
+    45→    45→    45→  occupation: string
+    46→    46→    46→  address: string
+    47→    47→    47→  caseCount: number
+    48→    48→    48→  cases: Array<{
+    49→    49→    49→    fir: string
+    50→    50→    50→    crimeType: string
+    51→    51→    51→    district: string
+    52→    52→    52→    status: string
+    53→    53→    53→  }>
+    54→    54→    54→}
+    55→    55→    55→
+    56→    56→    56→interface RepeatOffendersData {
+    57→    57→    57→  total: number
+    58→    58→    58→  offenders: RepeatOffender[]
+    59→    59→    59→}
+    60→    60→    60→
+    61→    61→    61→// ─── D3 Typed Link ──────────────────────────────────────────────────────────
+    62→    62→    62→
+    63→    63→    63→interface SimLink extends SimulationLinkDatum<GraphNode> {
+    64→    64→    64→  source: GraphNode | string
+    65→    65→    65→  target: GraphNode | string
+    66→    66→    66→}
+    67→    67→    67→
+    68→    68→    68→// ─── Color helpers ──────────────────────────────────────────────────────────
+    69→    69→    69→
+    70→    70→    70→const NODE_COLORS = {
+    71→    71→    71→  suspect: '#22d3ee',       // cyan-400
+    72→    72→    72→  repeat: '#f59e0b',        // amber-500
+    73→    73→    73→  case: '#34d399',          // emerald-400
+    74→    74→    74→} as const
+    75→    75→    75→
+    76→    76→    76→const EDGE_COLOR = '#475569'       // slate-600
+    77→    77→    77→const EDGE_HIGHLIGHT = 'rgba(52, 211, 153, 0.5)' // emerald-400/50
+    78→    78→    78→const DIM_OPACITY = 0.15
+    79→    79→    79→
+    80→    80→    80→function getNodeColor(node: GraphNode): string {
+    81→    81→    81→  if (node.type === 'suspect' && node.repeat) return NODE_COLORS.repeat
+    82→    82→    82→  if (node.type === 'suspect') return NODE_COLORS.suspect
+    83→    83→    83→  return NODE_COLORS.case
+    84→    84→    84→}
+    85→    85→    85→
+    86→    86→    86→function getNodeRadius(node: GraphNode): number {
+    87→    87→    87→  if (node.type === 'suspect' && node.repeat) return 10
+    88→    88→    88→  if (node.type === 'suspect') return 6
+    89→    89→    89→  return 4
+    90→    90→    90→}
+    91→    91→    91→
+    92→    92→    92→// ─── Container variants ─────────────────────────────────────────────────────
+    93→    93→    93→
+    94→    94→    94→const containerVariants = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.06 } } }
+    95→    95→    95→const itemVariants = { hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' } } }
+    96→    96→    96→
+    97→    97→    97→// ═══════════════════════════════════════════════════════════════════════════
+    98→    98→    98→// Force-Directed Graph Canvas Component
+    99→    99→    99→// ═══════════════════════════════════════════════════════════════════════════
+   100→   100→   100→
+   101→   101→   101→function ForceGraph({
+   102→   102→   102→  data,
+   103→   103→   103→  onNodeSelect,
+   104→   104→   104→}: {
+   105→   105→   105→  data: GraphData
+   106→   106→   106→  onNodeSelect: (node: GraphNode | null) => void
+   107→   107→   107→}) {
+   108→   108→   108→  const canvasRef = useRef<HTMLCanvasElement>(null)
+   109→   109→   109→  const containerRef = useRef<HTMLDivElement>(null)
+   110→   110→   110→  const simRef = useRef<Simulation<GraphNode, SimLink> | null>(null)
+   111→   111→   111→  const nodesRef = useRef<GraphNode[]>([])
+   112→   112→   112→  const linksRef = useRef<SimLink[]>([])
+   113→   113→   113→  const transformRef = useRef({ x: 0, y: 0, k: 1 })
+   114→   114→   114→  const hoveredNodeRef = useRef<GraphNode | null>(null)
+   115→   115→   115→  const selectedNodeRef = useRef<GraphNode | null>(null)
+   116→   116→   116→  const isDraggingRef = useRef(false)
+   117→   117→   117→  const dragNodeRef = useRef<GraphNode | null>(null)
+   118→   118→   118→  const lastMouseRef = useRef({ x: 0, y: 0 })
+   119→   119→   119→  const animFrameRef = useRef<number>(0)
+   120→   120→   120→  const drawRef = useRef<() => void>(() => {})
+   121→   121→   121→
+   122→   122→   122→  // Build adjacency map
+   123→   123→   123→  function getAdjacentIds(nodeId: string): Set<string> {
+   124→   124→   124→    const ids = new Set<string>()
+   125→   125→   125→    ids.add(nodeId)
+   126→   126→   126→    linksRef.current.forEach(l => {
+   127→   127→   127→      const s = typeof l.source === 'string' ? l.source : (l.source as GraphNode).id
+   128→   128→   128→      const t = typeof l.target === 'string' ? l.target : (l.target as GraphNode).id
+   129→   129→   129→      if (s === nodeId) ids.add(t)
+   130→   130→   130→      if (t === nodeId) ids.add(s)
+   131→   131→   131→    })
+   132→   132→   132→    return ids
+   133→   133→   133→  }
+   134→   134→   134→
+   135→   135→   135→  // Draw
+   136→   136→   136→  function draw() {
+   137→   137→   137→    const canvas = canvasRef.current
+   138→   138→   138→    const container = containerRef.current
+   139→   139→   139→    if (!canvas || !container) return
+   140→   140→   140→
+   141→   141→   141→    const dpr = window.devicePixelRatio || 1
+   142→   142→   142→    const rect = container.getBoundingClientRect()
+   143→   143→   143→    const w = rect.width
+   144→   144→   144→    const h = rect.height
+   145→   145→   145→
+   146→   146→   146→    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+   147→   147→   147→      canvas.width = w * dpr
+   148→   148→   148→      canvas.height = h * dpr
+   149→   149→   149→      canvas.style.width = `${w}px`
+   150→   150→   150→      canvas.style.height = `${h}px`
+   151→   151→   151→    }
+   152→   152→   152→
+   153→   153→   153→    const ctx = canvas.getContext('2d')
+   154→   154→   154→    if (!ctx) return
+   155→   155→   155→
+   156→   156→   156→    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+   157→   157→   157→    ctx.clearRect(0, 0, w, h)
+   158→   158→   158→
+   159→   159→   159→    const t = transformRef.current
+   160→   160→   160→    ctx.save()
+   161→   161→   161→    ctx.translate(t.x, t.y)
+   162→   162→   162→    ctx.scale(t.k, t.k)
+   163→   163→   163→
+   164→   164→   164→    const hovered = hoveredNodeRef.current
+   165→   165→   165→    const selected = selectedNodeRef.current
+   166→   166→   166→    const activeNode = hovered || selected
+   167→   167→   167→    const adjacentIds = activeNode ? getAdjacentIds(activeNode.id) : null
+   168→   168→   168→
+   169→   169→   169→    // Draw edges
+   170→   170→   170→    linksRef.current.forEach(link => {
+   171→   171→   171→      const s = link.source as GraphNode
+   172→   172→   172→      const tgt = link.target as GraphNode
+   173→   173→   173→      if (!s.x || !tgt.x || !s.y || !tgt.y) return
+   174→   174→   174→
+   175→   175→   175→      let alpha = 0.4
+   176→   176→   176→      let color = EDGE_COLOR
+   177→   177→   177→      let width = 1
+   178→   178→   178→
+   179→   179→   179→      if (activeNode) {
+   180→   180→   180→        if (adjacentIds?.has(s.id) && adjacentIds?.has(tgt.id)) {
+   181→   181→   181→          alpha = 1
+   182→   182→   182→          color = EDGE_HIGHLIGHT
+   183→   183→   183→          width = 2
+   184→   184→   184→        } else {
+   185→   185→   185→          alpha = DIM_OPACITY * 0.4
+   186→   186→   186→        }
+   187→   187→   187→      }
+   188→   188→   188→
+   189→   189→   189→      ctx.beginPath()
+   190→   190→   190→      ctx.moveTo(s.x, s.y)
+   191→   191→   191→      ctx.lineTo(tgt.x, tgt.y)
+   192→   192→   192→      ctx.strokeStyle = color
+   193→   193→   193→      ctx.globalAlpha = alpha
+   194→   194→   194→      ctx.lineWidth = width
+   195→   195→   195→      ctx.stroke()
+   196→   196→   196→      ctx.globalAlpha = 1
+   197→   197→   197→    })
+   198→   198→   198→
+   199→   199→   199→    // Draw nodes
+   200→   200→   200→    nodesRef.current.forEach(node => {
+   201→   201→   201→      if (node.x == null || node.y == null) return
+   202→   202→   202→
+   203→   203→   203→      let alpha = 1
+   204→   204→   204→      let radius = getNodeRadius(node)
+   205→   205→   205→      let color = getNodeColor(node)
+   206→   206→   206→
+   207→   207→   207→      if (activeNode) {
+   208→   208→   208→        if (adjacentIds?.has(node.id)) {
+   209→   209→   209→          alpha = 1
+   210→   210→   210→          if (node.id === activeNode.id) {
+   211→   211→   211→            radius += 3
+   212→   212→   212→          }
+   213→   213→   213→        } else {
+   214→   214→   214→          alpha = DIM_OPACITY
+   215→   215→   215→        }
+   216→   216→   216→      }
+   217→   217→   217→
+   218→   218→   218→      // Glow for repeat offenders and selected
+   219→   219→   219→      if ((node.repeat || node.id === selected?.id) && alpha > 0.5) {
+   220→   220→   220→        ctx.beginPath()
+   221→   221→   221→        ctx.arc(node.x, node.y, radius + 4, 0, Math.PI * 2)
+   222→   222→   222→        ctx.fillStyle = color
+   223→   223→   223→        ctx.globalAlpha = alpha * 0.15
+   224→   224→   224→        ctx.fill()
+   225→   225→   225→        ctx.globalAlpha = 1
+   226→   226→   226→      }
+   227→   227→   227→
+   228→   228→   228→      // Node circle
+   229→   229→   229→      ctx.beginPath()
+   230→   230→   230→      ctx.arc(node.x, node.y, radius, 0, Math.PI * 2)
+   231→   231→   231→      ctx.fillStyle = color
+   232→   232→   232→      ctx.globalAlpha = alpha
+   233→   233→   233→      ctx.fill()
+   234→   234→   234→      ctx.globalAlpha = 1
+   235→   235→   235→
+   236→   236→   236→      // Ring for selected node
+   237→   237→   237→      if (node.id === selected?.id) {
+   238→   238→   238→        ctx.beginPath()
+   239→   239→   239→        ctx.arc(node.x, node.y, radius + 2, 0, Math.PI * 2)
+   240→   240→   240→        ctx.strokeStyle = '#ffffff'
+   241→   241→   241→        ctx.lineWidth = 2
+   242→   242→   242→        ctx.globalAlpha = 0.8
+   243→   243→   243→        ctx.stroke()
+   244→   244→   244→        ctx.globalAlpha = 1
+   245→   245→   245→      }
+   246→   246→   246→
+   247→   247→   247→      // Label for repeat offenders or hovered/selected
+   248→   248→   248→      if ((node.repeat || node.id === hovered?.id || node.id === selected?.id) && alpha > 0.5) {
+   249→   249→   249→        ctx.font = `${node.repeat ? 'bold ' : ''}11px ui-sans-serif, system-ui, sans-serif`
+   250→   250→   250→        ctx.textAlign = 'center'
+   251→   251→   251→        ctx.fillStyle = '#f1f5f9'
+   252→   252→   252→        ctx.globalAlpha = alpha
+   253→   253→   253→        const label = node.name.length > 20 ? node.name.slice(0, 18) + '…' : node.name
+   254→   254→   254→        ctx.fillText(label, node.x, node.y - radius - 6)
+   255→   255→   255→        if (node.type === 'case' && node.crimeType) {
+   256→   256→   256→          ctx.font = '9px ui-sans-serif, system-ui, sans-serif'
+   257→   257→   257→          ctx.fillStyle = '#94a3b8'
+   258→   258→   258→          ctx.fillText(node.crimeType, node.x, node.y - radius - 18)
+   259→   259→   259→        }
+   260→   260→   260→        if (node.type === 'suspect' && node.caseCount && node.caseCount > 1) {
+   261→   261→   261→          ctx.font = '9px ui-sans-serif, system-ui, sans-serif'
+   262→   262→   262→          ctx.fillStyle = '#fbbf24'
+   263→   263→   263→          ctx.fillText(`${node.caseCount} cases`, node.x, node.y - radius - 18)
+   264→   264→   264→        }
+   265→   265→   265→        ctx.globalAlpha = 1
+   266→   266→   266→      }
+   267→   267→   267→    })
+   268→   268→   268→
+   269→   269→   269→    ctx.restore()
+   270→   270→   270→  }
+   271→   271→   271→
+   272→   272→   272→  // Keep drawRef updated
+   273→   273→   273→  useEffect(() => {
+   274→   274→   274→    drawRef.current = draw
+   275→   275→   275→  })
+   276→   276→   276→
+   277→   277→   277→  // Find node at position
+   278→   278→   278→  function findNodeAt(wx: number, wy: number): GraphNode | null {
+   279→   279→   279→    let closest: GraphNode | null = null
+   280→   280→   280→    let minDist = Infinity
+   281→   281→   281→    for (const node of nodesRef.current) {
+   282→   282→   282→      if (node.x == null || node.y == null) continue
+   283→   283→   283→      const r = getNodeRadius(node) + 4
+   284→   284→   284→      const dx = node.x - wx
+   285→   285→   285→      const dy = node.y - wy
+   286→   286→   286→      const dist = Math.sqrt(dx * dx + dy * dy)
+   287→   287→   287→      if (dist < r && dist < minDist) {
+   288→   288→   288→        minDist = dist
+   289→   289→   289→        closest = node
+   290→   290→   290→      }
+   291→   291→   291→    }
+   292→   292→   292→    return closest
+   293→   293→   293→  }
+   294→   294→   294→
+   295→   295→   295→  // Transform helpers
+   296→   296→   296→  function screenToWorld(sx: number, sy: number) {
+   297→   297→   297→    const t = transformRef.current
+   298→   298→   298→    const rect = canvasRef.current?.getBoundingClientRect()
+   299→   299→   299→    if (!rect) return { x: 0, y: 0 }
+   300→   300→   300→    return {
+   301→   301→   301→      x: (sx - rect.left - t.x) / t.k,
+   302→   302→   302→      y: (sy - rect.top - t.y) / t.k,
+   303→   303→   303→    }
+   304→   304→   304→  }
+   305→   305→   305→
+   306→   306→   306→  // Setup simulation and events
+   307→   307→   307→  useEffect(() => {
+   308→   308→   308→    if (!data.nodes.length) return
+   309→   309→   309→
+   310→   310→   310→    const container = containerRef.current
+   311→   311→   311→    const canvas = canvasRef.current
+   312→   312→   312→    if (!container || !canvas) return
+   313→   313→   313→
+   314→   314→   314→    const rect = container.getBoundingClientRect()
+   315→   315→   315→    const w = rect.width
+   316→   316→   316→    const h = rect.height
+   317→   317→   317→
+   318→   318→   318→    // Deep copy nodes and links for simulation
+   319→   319→   319→    const nodes: GraphNode[] = data.nodes.map(n => ({ ...n }))
+   320→   320→   320→    const links: SimLink[] = data.edges.map(e => ({
+   321→   321→   321→      source: e.source,
+   322→   322→   322→      target: e.target,
+   323→   323→   323→    }))
+   324→   324→   324→
+   325→   325→   325→    nodesRef.current = nodes
+   326→   326→   326→    linksRef.current = links
+   327→   327→   327→
+   328→   328→   328→    // Center transform
+   329→   329→   329→    transformRef.current = { x: w / 2, y: h / 2, k: 1 }
+   330→   330→   330→
+   331→   331→   331→    const sim = forceSimulation<GraphNode, SimLink>(nodes)
+   332→   332→   332→      .force('link', forceLink<GraphNode, SimLink>(links).id(d => d.id).distance(60))
+   333→   333→   333→      .force('charge', forceManyBody().strength(-120))
+   334→   334→   334→      .force('center', forceCenter(0, 0))
+   335→   335→   335→      .force('collide', forceCollide<GraphNode>().radius(d => getNodeRadius(d) + 8))
+   336→   336→   336→      .alphaDecay(0.02)
+   337→   337→   337→      .on('tick', drawRef.current)
+   338→   338→   338→
+   339→   339→   339→    simRef.current = sim
+   340→   340→   340→
+   341→   341→   341→    // Start render loop using ref-based tick to avoid dependency issues
+   342→   342→   342→    const loop = () => {
+   343→   343→   343→      drawRef.current()
+   344→   344→   344→      animFrameRef.current = requestAnimationFrame(loop)
+   345→   345→   345→    }
+   346→   346→   346→    animFrameRef.current = requestAnimationFrame(loop)
+   347→   347→   347→
+   348→   348→   348→    // ─── Mouse Events ─────────────────────────────────────────────
+   349→   349→   349→
+   350→   350→   350→    const onMouseMove = (e: MouseEvent) => {
+   351→   351→   351→      const world = screenToWorld(e.clientX, e.clientY)
+   352→   352→   352→
+   353→   353→   353→      if (isDraggingRef.current && dragNodeRef.current) {
+   354→   354→   354→        dragNodeRef.current.fx = world.x
+   355→   355→   355→        dragNodeRef.current.fy = world.y
+   356→   356→   356→        sim.alpha(0.3).restart()
+   357→   357→   357→        return
+   358→   358→   358→      }
+   359→   359→   359→
+   360→   360→   360→      if (isDraggingRef.current) {
+   361→   361→   361→        const dx = e.clientX - lastMouseRef.current.x
+   362→   362→   362→        const dy = e.clientY - lastMouseRef.current.y
+   363→   363→   363→        transformRef.current.x += dx
+   364→   364→   364→        transformRef.current.y += dy
+   365→   365→   365→        lastMouseRef.current = { x: e.clientX, y: e.clientY }
+   366→   366→   366→        draw()
+   367→   367→   367→        return
+   368→   368→   368→      }
+   369→   369→   369→
+   370→   370→   370→      const node = findNodeAt(world.x, world.y)
+   371→   371→   371→      if (node !== hoveredNodeRef.current) {
+   372→   372→   372→        hoveredNodeRef.current = node
+   373→   373→   373→        canvas.style.cursor = node ? 'pointer' : 'grab'
+   374→   374→   374→        draw()
+   375→   375→   375→      }
+   376→   376→   376→    }
+   377→   377→   377→
+   378→   378→   378→    const onMouseDown = (e: MouseEvent) => {
+   379→   379→   379→      const world = screenToWorld(e.clientX, e.clientY)
+   380→   380→   380→      const node = findNodeAt(world.x, world.y)
+   381→   381→   381→
+   382→   382→   382→      lastMouseRef.current = { x: e.clientX, y: e.clientY }
+   383→   383→   383→
+   384→   384→   384→      if (node) {
+   385→   385→   385→        isDraggingRef.current = true
+   386→   386→   386→        dragNodeRef.current = node
+   387→   387→   387→        canvas.style.cursor = 'grabbing'
+   388→   388→   388→      } else {
+   389→   389→   389→        isDraggingRef.current = true
+   390→   390→   390→        canvas.style.cursor = 'grabbing'
+   391→   391→   391→      }
+   392→   392→   392→    }
+   393→   393→   393→
+   394→   394→   394→    const onMouseUp = (e: MouseEvent) => {
+   395→   395→   395→      if (dragNodeRef.current) {
+   396→   396→   396→        // If barely moved, treat as click
+   397→   397→   397→        const dx = e.clientX - lastMouseRef.current.x
+   398→   398→   398→        const dy = e.clientY - lastMouseRef.current.y
+   399→   399→   399→        if (Math.abs(dx) < 3 && Math.abs(dy) < 3) {
+   400→   400→   400→          const node = dragNodeRef.current
+   401→   401→   401→          if (selectedNodeRef.current?.id === node.id) {
+   402→   402→   402→            selectedNodeRef.current = null
+   403→   403→   403→            onNodeSelect(null)
+   404→   404→   404→          } else {
+   405→   405→   405→            selectedNodeRef.current = node
+   406→   406→   406→            onNodeSelect(node)
+   407→   407→   407→          }
+   408→   408→   408→          draw()
+   409→   409→   409→        }
+   410→   410→   410→        dragNodeRef.current.fx = null
+   411→   411→   411→        dragNodeRef.current.fy = null
+   412→   412→   412→        dragNodeRef.current = null
+   413→   413→   413→        sim.alpha(0.3).restart()
+   414→   414→   414→      }
+   415→   415→   415→      isDraggingRef.current = false
+   416→   416→   416→      canvas.style.cursor = 'grab'
+   417→   417→   417→    }
+   418→   418→   418→
+   419→   419→   419→    const onWheel = (e: WheelEvent) => {
+   420→   420→   420→      e.preventDefault()
+   421→   421→   421→      const rect = canvas.getBoundingClientRect()
+   422→   422→   422→      const mx = e.clientX - rect.left
+   423→   423→   423→      const my = e.clientY - rect.top
+   424→   424→   424→      const t = transformRef.current
+   425→   425→   425→      const delta = e.deltaY > 0 ? 0.9 : 1.1
+   426→   426→   426→      const newK = Math.min(5, Math.max(0.2, t.k * delta))
+   427→   427→   427→      const ratio = newK / t.k
+   428→   428→   428→      t.x = mx - (mx - t.x) * ratio
+   429→   429→   429→      t.y = my - (my - t.y) * ratio
+   430→   430→   430→      t.k = newK
+   431→   431→   431→      draw()
+   432→   432→   432→    }
+   433→   433→   433→
+   434→   434→   434→    canvas.addEventListener('mousemove', onMouseMove)
+   435→   435→   435→    canvas.addEventListener('mousedown', onMouseDown)
+   436→   436→   436→    window.addEventListener('mouseup', onMouseUp)
+   437→   437→   437→    canvas.addEventListener('wheel', onWheel, { passive: false })
+   438→   438→   438→
+   439→   439→   439→    // Touch support
+   440→   440→   440→    let lastTouchDist = 0
+   441→   441→   441→    let lastTouchCenter = { x: 0, y: 0 }
+   442→   442→   442→
+   443→   443→   443→    const onTouchStart = (e: TouchEvent) => {
+   444→   444→   444→      if (e.touches.length === 1) {
+   445→   445→   445→        const touch = e.touches[0]
+   446→   446→   446→        lastMouseRef.current = { x: touch.clientX, y: touch.clientY }
+   447→   447→   447→        const world = screenToWorld(touch.clientX, touch.clientY)
+   448→   448→   448→        const node = findNodeAt(world.x, world.y)
+   449→   449→   449→        if (node) {
+   450→   450→   450→          isDraggingRef.current = true
+   451→   451→   451→          dragNodeRef.current = node
+   452→   452→   452→        } else {
+   453→   453→   453→          isDraggingRef.current = true
+   454→   454→   454→        }
+   455→   455→   455→      } else if (e.touches.length === 2) {
+   456→   456→   456→        const dx = e.touches[0].clientX - e.touches[1].clientX
+   457→   457→   457→        const dy = e.touches[0].clientY - e.touches[1].clientY
+   458→   458→   458→        lastTouchDist = Math.sqrt(dx * dx + dy * dy)
+   459→   459→   459→        lastTouchCenter = {
+   460→   460→   460→          x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+   461→   461→   461→          y: (e.touches[0].clientY + e.touches[1].clientY) / 2,
+   462→   462→   462→        }
+   463→   463→   463→      }
+   464→   464→   464→    }
+   465→   465→   465→
+   466→   466→   466→    const onTouchMove = (e: TouchEvent) => {
+   467→   467→   467→      e.preventDefault()
+   468→   468→   468→      if (e.touches.length === 1 && isDraggingRef.current) {
+   469→   469→   469→        const touch = e.touches[0]
+   470→   470→   470→        if (dragNodeRef.current) {
+   471→   471→   471→          const world = screenToWorld(touch.clientX, touch.clientY)
+   472→   472→   472→          dragNodeRef.current.fx = world.x
+   473→   473→   473→          dragNodeRef.current.fy = world.y
+   474→   474→   474→          sim.alpha(0.3).restart()
+   475→   475→   475→        } else {
+   476→   476→   476→          const dx = touch.clientX - lastMouseRef.current.x
+   477→   477→   477→          const dy = touch.clientY - lastMouseRef.current.y
+   478→   478→   478→          transformRef.current.x += dx
+   479→   479→   479→          transformRef.current.y += dy
+   480→   480→   480→          draw()
+   481→   481→   481→        }
+   482→   482→   482→        lastMouseRef.current = { x: touch.clientX, y: touch.clientY }
+   483→   483→   483→      } else if (e.touches.length === 2) {
+   484→   484→   484→        const dx = e.touches[0].clientX - e.touches[1].clientX
+   485→   485→   485→        const dy = e.touches[0].clientY - e.touches[1].clientY
+   486→   486→   486→        const dist = Math.sqrt(dx * dx + dy * dy)
+   487→   487→   487→        const center = {
+   488→   488→   488→          x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+   489→   489→   489→          y: (e.touches[0].clientY + e.touches[1].clientY) / 2,
+   490→   490→   490→        }
+   491→   491→   491→        if (lastTouchDist > 0) {
+   492→   492→   492→          const delta = dist / lastTouchDist
+   493→   493→   493→          const rect = canvas.getBoundingClientRect()
+   494→   494→   494→          const mx = center.x - rect.left
+   495→   495→   495→          const my = center.y - rect.top
+   496→   496→   496→          const t = transformRef.current
+   497→   497→   497→          const newK = Math.min(5, Math.max(0.2, t.k * delta))
+   498→   498→   498→          const ratio = newK / t.k
+   499→   499→   499→          t.x = mx - (mx - t.x) * ratio
+   500→   500→   500→          t.y = my - (my - t.y) * ratio
+   501→   501→   501→          t.k = newK
+   502→   502→   502→          draw()
+   503→   503→   503→        }
+   504→   504→   504→        lastTouchDist = dist
+   505→   505→   505→        lastTouchCenter = center
+   506→   506→   506→      }
+   507→   507→   507→    }
+   508→   508→   508→
+   509→   509→   509→    const onTouchEnd = (e: TouchEvent) => {
+   510→   510→   510→      if (dragNodeRef.current && e.touches.length === 0) {
+   511→   511→   511→        const node = dragNodeRef.current
+   512→   512→   512→        if (selectedNodeRef.current?.id === node.id) {
+   513→   513→   513→          selectedNodeRef.current = null
+   514→   514→   514→          onNodeSelect(null)
+   515→   515→   515→        } else {
+   516→   516→   516→          selectedNodeRef.current = node
+   517→   517→   517→          onNodeSelect(node)
+   518→   518→   518→        }
+   519→   519→   519→        dragNodeRef.current.fx = null
+   520→   520→   520→        dragNodeRef.current.fy = null
+   521→   521→   521→        dragNodeRef.current = null
+   522→   522→   522→        sim.alpha(0.3).restart()
+   523→   523→   523→        draw()
+   524→   524→   524→      }
+   525→   525→   525→      if (e.touches.length < 2) lastTouchDist = 0
+   526→   526→   526→      if (e.touches.length === 0) isDraggingRef.current = false
+   527→   527→   527→    }
+   528→   528→   528→
+   529→   529→   529→    canvas.addEventListener('touchstart', onTouchStart, { passive: false })
+   530→   530→   530→    canvas.addEventListener('touchmove', onTouchMove, { passive: false })
+   531→   531→   531→    canvas.addEventListener('touchend', onTouchEnd)
+   532→   532→   532→
+   533→   533→   533→    // Resize
+   534→   534→   534→    const onResize = () => {
+   535→   535→   535→      draw()
+   536→   536→   536→    }
+   537→   537→   537→    const observer = new ResizeObserver(onResize)
+   538→   538→   538→    observer.observe(container)
+   539→   539→   539→
+   540→   540→   540→    return () => {
+   541→   541→   541→      sim.stop()
+   542→   542→   542→      cancelAnimationFrame(animFrameRef.current)
+   543→   543→   543→      canvas.removeEventListener('mousemove', onMouseMove)
+   544→   544→   544→      canvas.removeEventListener('mousedown', onMouseDown)
+   545→   545→   545→      window.removeEventListener('mouseup', onMouseUp)
+   546→   546→   546→      canvas.removeEventListener('wheel', onWheel)
+   547→   547→   547→      canvas.removeEventListener('touchstart', onTouchStart)
+   548→   548→   548→      canvas.removeEventListener('touchmove', onTouchMove)
+   549→   549→   549→      canvas.removeEventListener('touchend', onTouchEnd)
+   550→   550→   550→      observer.disconnect()
+   551→   551→   551→    }
+   552→   552→   552→  }, [data])
+   553→   553→   553→
+   554→   554→   554→  const handleZoom = (factor: number) => {
+   555→   555→   555→    const t = transformRef.current
+   556→   556→   556→    const canvas = canvasRef.current
+   557→   557→   557→    if (!canvas) return
+   558→   558→   558→    const rect = canvas.getBoundingClientRect()
+   559→   559→   559→    const cx = rect.width / 2
+   560→   560→   560→    const cy = rect.height / 2
+   561→   561→   561→    const newK = Math.min(5, Math.max(0.2, t.k * factor))
+   562→   562→   562→    const ratio = newK / t.k
+   563→   563→   563→    t.x = cx - (cx - t.x) * ratio
+   564→   564→   564→    t.y = cy - (cy - t.y) * ratio
+   565→   565→   565→    t.k = newK
+   566→   566→   566→    draw()
+   567→   567→   567→  }
+   568→   568→   568→
+   569→   569→   569→  const handleReset = () => {
+   570→   570→   570→    const container = containerRef.current
+   571→   571→   571→    if (!container) return
+   572→   572→   572→    const rect = container.getBoundingClientRect()
+   573→   573→   573→    transformRef.current = { x: rect.width / 2, y: rect.height / 2, k: 1 }
+   574→   574→   574→    selectedNodeRef.current = null
+   575→   575→   575→    hoveredNodeRef.current = null
+   576→   576→   576→    onNodeSelect(null)
+   577→   577→   577→    draw()
+   578→   578→   578→  }
+   579→   579→   579→
+   580→   580→   580→  const handleFit = () => {
+   581→   581→   581→    const nodes = nodesRef.current
+   582→   582→   582→    if (!nodes.length || !canvasRef.current) return
+   583→   583→   583→    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+   584→   584→   584→    nodes.forEach(n => {
+   585→   585→   585→      if (n.x != null && n.y != null) {
+   586→   586→   586→        minX = Math.min(minX, n.x)
+   587→   587→   587→        maxX = Math.max(maxX, n.x)
+   588→   588→   588→        minY = Math.min(minY, n.y)
+   589→   589→   589→        maxY = Math.max(maxY, n.y)
+   590→   590→   590→      }
+   591→   591→   591→    })
+   592→   592→   592→    const padding = 60
+   593→   593→   593→    const dataW = maxX - minX + padding * 2
+   594→   594→   594→    const dataH = maxY - minY + padding * 2
+   595→   595→   595→    const canvas = canvasRef.current
+   596→   596→   596→    const rect = canvas.getBoundingClientRect()
+   597→   597→   597→    const k = Math.min(rect.width / dataW, rect.height / dataH, 2)
+   598→   598→   598→    const centerX = (minX + maxX) / 2
+   599→   599→   599→    const centerY = (minY + maxY) / 2
+   600→   600→   600→    transformRef.current = {
+
+[showing lines 1-600 of 938; use offset=601 with limit to continue reading]
