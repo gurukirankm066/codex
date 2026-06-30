@@ -1,0 +1,1135 @@
+     1→@import "tailwindcss";
+     2→@import "tw-animate-css";
+     3→
+     4→@custom-variant dark (&:is(.dark *));
+     5→
+     6→@theme inline {
+     7→  --color-background: var(--background);
+     8→  --color-foreground: var(--foreground);
+     9→  --font-sans: var(--font-geist-sans);
+    10→  --font-mono: var(--font-geist-mono);
+    11→  --color-sidebar-ring: var(--sidebar-ring);
+    12→  --color-sidebar-border: var(--sidebar-border);
+    13→  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    14→  --color-sidebar-accent: var(--sidebar-accent);
+    15→  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    16→  --color-sidebar-primary: var(--sidebar-primary);
+    17→  --color-sidebar-foreground: var(--sidebar-foreground);
+    18→  --color-sidebar: var(--sidebar);
+    19→  --color-chart-5: var(--chart-5);
+    20→  --color-chart-4: var(--chart-4);
+    21→  --color-chart-3: var(--chart-3);
+    22→  --color-chart-2: var(--chart-2);
+    23→  --color-chart-1: var(--chart-1);
+    24→  --color-ring: var(--ring);
+    25→  --color-input: var(--input);
+    26→  --color-border: var(--border);
+    27→  --color-destructive: var(--destructive);
+    28→  --color-accent-foreground: var(--accent-foreground);
+    29→  --color-accent: var(--accent);
+    30→  --color-muted-foreground: var(--muted-foreground);
+    31→  --color-muted: var(--muted);
+    32→  --color-secondary-foreground: var(--secondary-foreground);
+    33→  --color-secondary: var(--secondary);
+    34→  --color-primary-foreground: var(--primary-foreground);
+    35→  --color-primary: var(--primary);
+    36→  --color-popover-foreground: var(--popover-foreground);
+    37→  --color-popover: var(--popover);
+    38→  --color-card-foreground: var(--card-foreground);
+    39→  --color-card: var(--card);
+    40→  --radius-sm: calc(var(--radius) - 4px);
+    41→  --radius-md: calc(var(--radius) - 2px);
+    42→  --radius-lg: var(--radius);
+    43→  --radius-xl: calc(var(--radius) + 4px);
+    44→}
+    45→
+    46→:root {
+    47→  --radius: 0.625rem;
+    48→  --background: #030712;
+    49→  --foreground: #f9fafb;
+    50→  --card: #0a0f1a;
+    51→  --card-foreground: #f9fafb;
+    52→  --popover: #0a0f1a;
+    53→  --popover-foreground: #f9fafb;
+    54→  --primary: #10b981;
+    55→  --primary-foreground: #030712;
+    56→  --secondary: #111827;
+    57→  --secondary-foreground: #f9fafb;
+    58→  --muted: #1f2937;
+    59→  --muted-foreground: #6b7280;
+    60→  --accent: #111827;
+    61→  --accent-foreground: #f9fafb;
+    62→  --destructive: #ef4444;
+    63→  --border: rgba(255,255,255,0.06);
+    64→  --input: rgba(255,255,255,0.08);
+    65→  --ring: #10b981;
+    66→  --chart-1: #10b981;
+    67→  --chart-2: #22d3ee;
+    68→  --chart-3: #f59e0b;
+    69→  --chart-4: #ef4444;
+    70→  --chart-5: #8b5cf6;
+    71→}
+    72→
+    73→.dark {
+    74→  --background: #030712;
+    75→  --foreground: #f9fafb;
+    76→  --card: #0a0f1a;
+    77→  --card-foreground: #f9fafb;
+    78→  --popover: #0a0f1a;
+    79→  --popover-foreground: #f9fafb;
+    80→  --primary: #10b981;
+    81→  --primary-foreground: #030712;
+    82→  --secondary: #111827;
+    83→  --secondary-foreground: #f9fafb;
+    84→  --muted: #1f2937;
+    85→  --muted-foreground: #6b7280;
+    86→  --accent: #111827;
+    87→  --accent-foreground: #f9fafb;
+    88→  --destructive: #ef4444;
+    89→  --border: rgba(255,255,255,0.06);
+    90→  --input: rgba(255,255,255,0.08);
+    91→  --ring: #10b981;
+    92→}
+    93→
+    94→@layer base {
+    95→  * {
+    96→    @apply border-border outline-ring/50;
+    97→  }
+    98→  body {
+    99→    @apply bg-background text-foreground;
+   100→  }
+   101→}
+   102→
+   103→/* ═══════════════════════════════════════════════════════════════════
+   104→   CRIMESIGHT AI — FLAGSHIP COMMAND CENTER VISUAL SYSTEM v2.0
+   105→   Palantir Gotham / CyCraft / Sci-Fi Command Center
+   106→   ═══════════════════════════════════════════════════════════════════ */
+   107→
+   108→/* ── @property Declarations for Animated Gradients ── */
+   109→@property --border-angle {
+   110→  syntax: "<angle>";
+   111→  initial-value: 0deg;
+   112→  inherits: false;
+   113→}
+   114→
+   115→@property --glow-angle {
+   116→  syntax: "<angle>";
+   117→  initial-value: 0deg;
+   118→  inherits: false;
+   119→}
+   120→
+   121→/* ═══════════════════════════════════════════════
+   122→   1. BOOT SEQUENCE KEYFRAMES
+   123→   ═══════════════════════════════════════════════ */
+   124→
+   125→@keyframes bootSequence {
+   126→  0% {
+   127→    opacity: 0;
+   128→    filter: blur(10px);
+   129→    transform: scale(1.02);
+   130→  }
+   131→  100% {
+   132→    opacity: 1;
+   133→    filter: blur(0);
+   134→    transform: scale(1);
+   135→  }
+   136→}
+   137→
+   138→@keyframes bootTextReveal {
+   139→  0% {
+   140→    opacity: 0;
+   141→    transform: translateY(8px);
+   142→    filter: blur(4px);
+   143→  }
+   144→  100% {
+   145→    opacity: 1;
+   146→    transform: translateY(0);
+   147→    filter: blur(0);
+   148→  }
+   149→}
+   150→
+   151→@keyframes bootScan {
+   152→  0% {
+   153→    top: 0%;
+   154→    opacity: 0;
+   155→  }
+   156→  5% {
+   157→    opacity: 1;
+   158→  }
+   159→  95% {
+   160→    opacity: 1;
+   161→  }
+   162→  100% {
+   163→    top: 100%;
+   164→    opacity: 0;
+   165→  }
+   166→}
+   167→
+   168→@keyframes bootFlicker {
+   169→  0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
+   170→    opacity: 1;
+   171→  }
+   172→  20%, 24%, 55% {
+   173→    opacity: 0.4;
+   174→  }
+   175→}
+   176→
+   177→@keyframes bootGlitch {
+   178→  0% { transform: translate(0); }
+   179→  20% { transform: translate(-2px, 2px); }
+   180→  40% { transform: translate(-2px, -2px); }
+   181→  60% { transform: translate(2px, 2px); }
+   182→  80% { transform: translate(2px, -2px); }
+   183→  100% { transform: translate(0); }
+   184→}
+   185→
+   186→/* ═══════════════════════════════════════════════
+   187→   2. HEXAGONAL GRID BACKGROUND
+   188→   ═══════════════════════════════════════════════ */
+   189→
+   190→.cmd-grid-bg {
+   191→  background-color: #030712;
+   192→  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100' fill='none' stroke='rgba(16,185,129,0.04)' stroke-width='0.5'/%3E%3Cpath d='M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34' fill='none' stroke='rgba(16,185,129,0.025)' stroke-width='0.5'/%3E%3C/svg%3E");
+   193→  background-size: 56px 100px;
+   194→  animation: gridPulse 8s ease-in-out infinite;
+   195→}
+   196→
+   197→@keyframes gridPulse {
+   198→  0%, 100% {
+   199→    background-size: 56px 100px;
+   200→    opacity: 1;
+   201→  }
+   202→  50% {
+   203→    background-size: 58px 102px;
+   204→    opacity: 0.85;
+   205→  }
+   206→}
+   207→
+   208→/* ═══════════════════════════════════════════════
+   209→   3. RADAR SWEEP
+   210→   ═══════════════════════════════════════════════ */
+   211→
+   212→.radar-sweep {
+   213→  position: relative;
+   214→  overflow: hidden;
+   215→}
+   216→
+   217→.radar-sweep::after {
+   218→  content: '';
+   219→  position: absolute;
+   220→  top: 0;
+   221→  left: 0;
+   222→  right: 0;
+   223→  height: 2px;
+   224→  background: linear-gradient(
+   225→    90deg,
+   226→    transparent 0%,
+   227→    rgba(16, 185, 129, 0.05) 15%,
+   228→    rgba(16, 185, 129, 0.4) 40%,
+   229→    rgba(16, 185, 129, 0.8) 50%,
+   230→    rgba(16, 185, 129, 0.4) 60%,
+   231→    rgba(16, 185, 129, 0.05) 85%,
+   232→    transparent 100%
+   233→  );
+   234→  box-shadow:
+   235→    0 0 12px rgba(16, 185, 129, 0.3),
+   236→    0 0 30px rgba(16, 185, 129, 0.1);
+   237→  animation: radarSweep 5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+   238→  pointer-events: none;
+   239→  z-index: 5;
+   240→}
+   241→
+   242→@keyframes radarSweep {
+   243→  0% { top: -2px; opacity: 0; }
+   244→  8% { opacity: 1; }
+   245→  92% { opacity: 1; }
+   246→  100% { top: calc(100% + 2px); opacity: 0; }
+   247→}
+   248→
+   249→/* ═══════════════════════════════════════════════
+   250→   4. GLOW BORDER — Animated Rotating Gradient
+   251→   ═══════════════════════════════════════════════ */
+   252→
+   253→.glow-border {
+   254→  position: relative;
+   255→  border-radius: 0.75rem;
+   256→}
+   257→
+   258→.glow-border::before {
+   259→  content: '';
+   260→  position: absolute;
+   261→  inset: -1.5px;
+   262→  border-radius: inherit;
+   263→  padding: 1.5px;
+   264→  background: conic-gradient(
+   265→    from var(--border-angle, 0deg),
+   266→    rgba(16, 185, 129, 0.5),
+   267→    transparent 20%,
+   268→    transparent 40%,
+   269→    rgba(34, 211, 238, 0.35),
+   270→    transparent 60%,
+   271→    transparent 80%,
+   272→    rgba(16, 185, 129, 0.5)
+   273→  );
+   274→  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+   275→  -webkit-mask-composite: xor;
+   276→  mask-composite: exclude;
+   277→  animation: glowBorderRotate 6s linear infinite;
+   278→  pointer-events: none;
+   279→  z-index: 1;
+   280→}
+   281→
+   282→@keyframes glowBorderRotate {
+   283→  to { --border-angle: 360deg; }
+   284→}
+   285→
+   286→/* ═══════════════════════════════════════════════
+   287→   5. ANIMATED GLOW CARD — Glassmorphism + Sweep
+   288→   ═══════════════════════════════════════════════ */
+   289→
+   290→.glow-card {
+   291→  position: relative;
+   292→  background: rgba(10, 15, 26, 0.75);
+   293→  backdrop-filter: blur(16px) saturate(180%);
+   294→  -webkit-backdrop-filter: blur(16px) saturate(180%);
+   295→  border: 1px solid rgba(255, 255, 255, 0.06);
+   296→  border-radius: 0.75rem;
+   297→  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+   298→  overflow: hidden;
+   299→}
+   300→
+   301→/* Top-edge light sweep on hover */
+   302→.glow-card::before {
+   303→  content: '';
+   304→  position: absolute;
+   305→  top: 0;
+   306→  left: -100%;
+   307→  width: 60%;
+   308→  height: 1px;
+   309→  background: linear-gradient(
+   310→    90deg,
+   311→    transparent,
+   312→    rgba(16, 185, 129, 0.6),
+   313→    rgba(34, 211, 238, 0.4),
+   314→    transparent
+   315→  );
+   316→  transition: none;
+   317→  z-index: 2;
+   318→}
+   319→
+   320→.glow-card:hover::before {
+   321→  animation: cardLightSweep 1.2s ease-in-out;
+   322→}
+   323→
+   324→.glow-card:hover {
+   325→  border-color: rgba(16, 185, 129, 0.2);
+   326→  box-shadow:
+   327→    0 0 24px rgba(16, 185, 129, 0.06),
+   328→    0 0 48px rgba(16, 185, 129, 0.03),
+   329→    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+   330→  transform: translateY(-1px);
+   331→}
+   332→
+   333→@keyframes cardLightSweep {
+   334→  0% { left: -60%; }
+   335→  100% { left: 100%; }
+   336→}
+   337→
+   338→/* ═══════════════════════════════════════════════
+   339→   6. STAT CARD — Animated Top Border + Lift
+   340→   ═══════════════════════════════════════════════ */
+   341→
+   342→.stat-card {
+   343→  position: relative;
+   344→  background: linear-gradient(
+   345→    160deg,
+   346→    rgba(10, 15, 26, 0.95) 0%,
+   347→    rgba(17, 24, 39, 0.6) 100%
+   348→  );
+   349→  border: 1px solid rgba(255, 255, 255, 0.05);
+   350→  border-radius: 0.75rem;
+   351→  overflow: hidden;
+   352→  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+   353→}
+   354→
+   355→/* Animated glowing top border */
+   356→.stat-card::before {
+   357→  content: '';
+   358→  position: absolute;
+   359→  top: 0;
+   360→  left: 0;
+   361→  right: 0;
+   362→  height: 2px;
+   363→  background: linear-gradient(
+   364→    90deg,
+   365→    transparent 0%,
+   366→    var(--accent-color, #10b981) 50%,
+   367→    transparent 100%
+   368→  );
+   369→  opacity: 0.7;
+   370→  animation: statBorderGlow 3s ease-in-out infinite;
+   371→}
+   372→
+   373→/* Inner subtle glow */
+   374→.stat-card::after {
+   375→  content: '';
+   376→  position: absolute;
+   377→  inset: 0;
+   378→  border-radius: inherit;
+   379→  box-shadow: inset 0 0 40px rgba(16, 185, 129, 0);
+   380→  transition: box-shadow 0.4s ease;
+   381→  pointer-events: none;
+   382→}
+   383→
+   384→.stat-card:hover {
+   385→  transform: translateY(-3px);
+   386→  border-color: rgba(16, 185, 129, 0.15);
+   387→  box-shadow:
+   388→    0 12px 40px rgba(0, 0, 0, 0.4),
+   389→    0 0 24px rgba(16, 185, 129, 0.08),
+   390→    0 0 48px rgba(16, 185, 129, 0.04);
+   391→}
+   392→
+   393→.stat-card:hover::before {
+   394→  opacity: 1;
+   395→}
+   396→
+   397→.stat-card:hover::after {
+   398→  box-shadow: inset 0 0 40px rgba(16, 185, 129, 0.03);
+   399→}
+   400→
+   401→@keyframes statBorderGlow {
+   402→  0%, 100% {
+   403→    opacity: 0.5;
+   404→    filter: brightness(1);
+   405→  }
+   406→  50% {
+   407→    opacity: 1;
+   408→    filter: brightness(1.3);
+   409→  }
+   410→}
+   411→
+   412→/* ═══════════════════════════════════════════════
+   413→   7. HUD CORNERS — 16px Bright Brackets
+   414→   ═══════════════════════════════════════════════ */
+   415→
+   416→.hud-corners {
+   417→  position: relative;
+   418→}
+   419→
+   420→.hud-corners::before {
+   421→  content: '';
+   422→  position: absolute;
+   423→  top: -1px;
+   424→  left: -1px;
+   425→  width: 16px;
+   426→  height: 16px;
+   427→  border-top: 2px solid rgba(16, 185, 129, 0.5);
+   428→  border-left: 2px solid rgba(16, 185, 129, 0.5);
+   429→  pointer-events: none;
+   430→  filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.3));
+   431→}
+   432→
+   433→.hud-corners::after {
+   434→  content: '';
+   435→  position: absolute;
+   436→  bottom: -1px;
+   437→  right: -1px;
+   438→  width: 16px;
+   439→  height: 16px;
+   440→  border-bottom: 2px solid rgba(16, 185, 129, 0.5);
+   441→  border-right: 2px solid rgba(16, 185, 129, 0.5);
+   442→  pointer-events: none;
+   443→  filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.3));
+   444→}
+   445→
+   446→/* ═══════════════════════════════════════════════
+   447→   8. SCANLINE OVERLAY — CRT Effect
+   448→   ═══════════════════════════════════════════════ */
+   449→
+   450→.scanlines {
+   451→  position: relative;
+   452→}
+   453→
+   454→.scanlines::after {
+   455→  content: '';
+   456→  position: absolute;
+   457→  inset: 0;
+   458→  background: repeating-linear-gradient(
+   459→    0deg,
+   460→    transparent 0px,
+   461→    transparent 2px,
+   462→    rgba(0, 0, 0, 0.025) 2px,
+   463→    rgba(0, 0, 0, 0.025) 4px
+   464→  );
+   465→  pointer-events: none;
+   466→  z-index: 1;
+   467→}
+   468→
+   469→/* ═══════════════════════════════════════════════
+   470→   9. CUSTOM SCROLLBAR — Emerald
+   471→   ═══════════════════════════════════════════════ */
+   472→
+   473→.custom-scrollbar {
+   474→  scrollbar-width: thin;
+   475→  scrollbar-color: rgba(16, 185, 129, 0.25) transparent;
+   476→}
+   477→
+   478→.custom-scrollbar::-webkit-scrollbar {
+   479→  width: 4px;
+   480→  height: 4px;
+   481→}
+   482→
+   483→.custom-scrollbar::-webkit-scrollbar-track {
+   484→  background: transparent;
+   485→}
+   486→
+   487→.custom-scrollbar::-webkit-scrollbar-thumb {
+   488→  background: linear-gradient(
+   489→    180deg,
+   490→    rgba(16, 185, 129, 0.15),
+   491→    rgba(16, 185, 129, 0.3),
+   492→    rgba(16, 185, 129, 0.15)
+   493→  );
+   494→  border-radius: 9999px;
+   495→}
+   496→
+   497→.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+   498→  background: linear-gradient(
+   499→    180deg,
+   500→    rgba(16, 185, 129, 0.3),
+   501→    rgba(16, 185, 129, 0.5),
+   502→    rgba(16, 185, 129, 0.3)
+   503→  );
+   504→}
+   505→
+   506→.custom-scrollbar::-webkit-scrollbar-corner {
+   507→  background: transparent;
+   508→}
+   509→
+   510→/* ═══════════════════════════════════════════════
+   511→   10. DATA FLOW LINE — Horizontal Gradient
+   512→   ═══════════════════════════════════════════════ */
+   513→
+   514→.data-flow {
+   515→  background: linear-gradient(
+   516→    90deg,
+   517→    transparent 0%,
+   518→    rgba(16, 185, 129, 0.08) 20%,
+   519→    rgba(16, 185, 129, 0.15) 50%,
+   520→    rgba(34, 211, 238, 0.08) 80%,
+   521→    transparent 100%
+   522→  );
+   523→  background-size: 200% 100%;
+   524→  animation: dataFlow 3s linear infinite;
+   525→}
+   526→
+   527→@keyframes dataFlow {
+   528→  0% { background-position: 200% 0; }
+   529→  100% { background-position: -200% 0; }
+   530→}
+   531→
+   532→/* ═══════════════════════════════════════════════
+   533→   11. TYPING DOTS — Bouncing with Stagger
+   534→   ═══════════════════════════════════════════════ */
+   535→
+   536→.typing-dot {
+   537→  display: inline-block;
+   538→  width: 6px;
+   539→  height: 6px;
+   540→  border-radius: 50%;
+   541→  background: #10b981;
+   542→  animation: typingBounce 1.4s ease-in-out infinite;
+   543→}
+   544→
+   545→.typing-dot:nth-child(1) {
+   546→  animation-delay: 0s;
+   547→}
+   548→
+   549→.typing-dot:nth-child(2) {
+   550→  animation-delay: 0.2s;
+   551→  background: rgba(16, 185, 129, 0.7);
+   552→}
+   553→
+   554→.typing-dot:nth-child(3) {
+   555→  animation-delay: 0.4s;
+   556→  background: rgba(16, 185, 129, 0.5);
+   557→}
+   558→
+   559→@keyframes typingBounce {
+   560→  0%, 60%, 100% {
+   561→    transform: translateY(0) scale(1);
+   562→    opacity: 0.4;
+   563→  }
+   564→  30% {
+   565→    transform: translateY(-8px) scale(1.1);
+   566→    opacity: 1;
+   567→  }
+   568→}
+   569→
+   570→/* ═══════════════════════════════════════════════
+   571→   12. COUNTER GLOW — Emerald Text Shadow
+   572→   ═══════════════════════════════════════════════ */
+   573→
+   574→.counter-glow {
+   575→  text-shadow:
+   576→    0 0 10px rgba(16, 185, 129, 0.4),
+   577→    0 0 30px rgba(16, 185, 129, 0.15),
+   578→    0 0 60px rgba(16, 185, 129, 0.05);
+   579→}
+   580→
+   581→/* ═══════════════════════════════════════════════
+   582→   13. ALERT FLASH — Critical Border Flash
+   583→   ═══════════════════════════════════════════════ */
+   584→
+   585→.alert-flash {
+   586→  border-left: 3px solid rgba(239, 68, 68, 0.6);
+   587→  animation: alertFlash 2.5s ease-in-out infinite;
+   588→}
+   589→
+   590→@keyframes alertFlash {
+   591→  0%, 100% {
+   592→    border-left-color: rgba(239, 68, 68, 0.4);
+   593→    box-shadow: inset 3px 0 8px rgba(239, 68, 68, 0.05);
+   594→  }
+   595→  50% {
+   596→    border-left-color: rgba(239, 68, 68, 1);
+   597→    box-shadow: inset 3px 0 16px rgba(239, 68, 68, 0.12);
+   598→  }
+   599→}
+   600→
+   601→/* ═══════════════════════════════════════════════
+   602→   14. PARTICLE FIELD — Floating Particles
+   603→   ═══════════════════════════════════════════════ */
+   604→
+   605→.particle-field {
+   606→  position: relative;
+   607→  overflow: hidden;
+   608→}
+   609→
+   610→.particle-field::before {
+   611→  content: '';
+   612→  position: absolute;
+   613→  inset: 0;
+   614→  background-image:
+   615→    radial-gradient(1px 1px at 10% 20%, rgba(16, 185, 129, 0.15) 50%, transparent 50%),
+   616→    radial-gradient(1px 1px at 30% 65%, rgba(16, 185, 129, 0.1) 50%, transparent 50%),
+   617→    radial-gradient(1px 1px at 55% 15%, rgba(34, 211, 238, 0.12) 50%, transparent 50%),
+   618→    radial-gradient(1px 1px at 75% 45%, rgba(16, 185, 129, 0.08) 50%, transparent 50%),
+   619→    radial-gradient(1px 1px at 90% 80%, rgba(16, 185, 129, 0.1) 50%, transparent 50%),
+   620→    radial-gradient(1.5px 1.5px at 20% 85%, rgba(16, 185, 129, 0.12) 50%, transparent 50%),
+   621→    radial-gradient(1px 1px at 45% 40%, rgba(34, 211, 238, 0.08) 50%, transparent 50%),
+   622→    radial-gradient(1px 1px at 65% 70%, rgba(16, 185, 129, 0.06) 50%, transparent 50%),
+   623→    radial-gradient(1.5px 1.5px at 85% 25%, rgba(16, 185, 129, 0.1) 50%, transparent 50%),
+   624→    radial-gradient(1px 1px at 5% 50%, rgba(34, 211, 238, 0.08) 50%, transparent 50%),
+   625→    radial-gradient(1px 1px at 40% 90%, rgba(16, 185, 129, 0.07) 50%, transparent 50%),
+   626→    radial-gradient(1px 1px at 95% 55%, rgba(16, 185, 129, 0.09) 50%, transparent 50%);
+   627→  animation: particleFloat 20s ease-in-out infinite;
+   628→  pointer-events: none;
+   629→  z-index: 0;
+   630→}
+   631→
+   632→@keyframes particleFloat {
+   633→  0%, 100% {
+   634→    transform: translateY(0) translateX(0);
+   635→    opacity: 1;
+   636→  }
+   637→  25% {
+   638→    transform: translateY(-8px) translateX(4px);
+   639→    opacity: 0.7;
+   640→  }
+   641→  50% {
+   642→    transform: translateY(-3px) translateX(-3px);
+   643→    opacity: 1;
+   644→  }
+   645→  75% {
+   646→    transform: translateY(-10px) translateX(2px);
+   647→    opacity: 0.8;
+   648→  }
+   649→}
+   650→
+   651→/* ═══════════════════════════════════════════════
+   652→   15. PULSE RING — Expanding Ring Indicator
+   653→   ═══════════════════════════════════════════════ */
+   654→
+   655→.pulse-ring {
+   656→  position: relative;
+   657→  display: inline-flex;
+   658→  align-items: center;
+   659→  justify-content: center;
+   660→}
+   661→
+   662→.pulse-ring::before {
+   663→  content: '';
+   664→  position: absolute;
+   665→  inset: -4px;
+   666→  border-radius: 50%;
+   667→  border: 1.5px solid rgba(16, 185, 129, 0.6);
+   668→  animation: pulseRingExpand 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+   669→  pointer-events: none;
+   670→}
+   671→
+   672→.pulse-ring::after {
+   673→  content: '';
+   674→  position: absolute;
+   675→  inset: -4px;
+   676→  border-radius: 50%;
+   677→  border: 1px solid rgba(16, 185, 129, 0.3);
+   678→  animation: pulseRingExpand 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+   679→  animation-delay: 0.6s;
+   680→  pointer-events: none;
+   681→}
+   682→
+   683→@keyframes pulseRingExpand {
+   684→  0% {
+   685→    transform: scale(0.8);
+   686→    opacity: 0.8;
+   687→  }
+   688→  100% {
+   689→    transform: scale(2.2);
+   690→    opacity: 0;
+   691→  }
+   692→}
+   693→
+   694→/* ═══════════════════════════════════════════════
+   695→   16. HOLOGRAPHIC SHIMMER — Diagonal Light Sweep
+   696→   ═══════════════════════════════════════════════ */
+   697→
+   698→.holo-shimmer {
+   699→  position: relative;
+   700→  overflow: hidden;
+   701→}
+   702→
+   703→.holo-shimmer::before {
+   704→  content: '';
+   705→  position: absolute;
+   706→  top: -50%;
+   707→  left: -50%;
+   708→  width: 200%;
+   709→  height: 200%;
+   710→  background: linear-gradient(
+   711→    135deg,
+   712→    transparent 30%,
+   713→    rgba(16, 185, 129, 0.03) 38%,
+   714→    rgba(34, 211, 238, 0.05) 42%,
+   715→    rgba(255, 255, 255, 0.08) 45%,
+   716→    rgba(34, 211, 238, 0.05) 48%,
+   717→    rgba(16, 185, 129, 0.03) 52%,
+   718→    transparent 60%
+   719→  );
+   720→  animation: holoShimmerSweep 6s ease-in-out infinite;
+   721→  pointer-events: none;
+   722→  z-index: 2;
+   723→}
+   724→
+   725→@keyframes holoShimmerSweep {
+   726→  0% {
+   727→    transform: translateX(-40%) translateY(-40%) rotate(0deg);
+   728→  }
+   729→  100% {
+   730→    transform: translateX(40%) translateY(40%) rotate(0deg);
+   731→  }
+   732→}
+   733→
+   734→/* ═══════════════════════════════════════════════
+   735→   17. DATA STREAM — Vertical Matrix Rain
+   736→   ═══════════════════════════════════════════════ */
+   737→
+   738→.data-stream {
+   739→  position: relative;
+   740→  overflow: hidden;
+   741→  height: 24px;
+   742→}
+   743→
+   744→.data-stream::before {
+   745→  content: '';
+   746→  position: absolute;
+   747→  inset: 0;
+   748→  background: repeating-linear-gradient(
+   749→    90deg,
+   750→    rgba(16, 185, 129, 0.06) 0px,
+   751→    rgba(16, 185, 129, 0.06) 1px,
+   752→    transparent 1px,
+   753→    transparent 60px
+   754→  );
+   755→  animation: dataStreamScroll 20s linear infinite;
+   756→  pointer-events: none;
+   757→  mask-image: linear-gradient(
+   758→    90deg,
+   759→    transparent 0%,
+   760→    rgba(0, 0, 0, 0.6) 10%,
+   761→    rgba(0, 0, 0, 1) 30%,
+   762→    rgba(0, 0, 0, 1) 70%,
+   763→    rgba(0, 0, 0, 0.6) 90%,
+   764→    transparent 100%
+   765→  );
+   766→  -webkit-mask-image: linear-gradient(
+   767→    90deg,
+   768→    transparent 0%,
+   769→    rgba(0, 0, 0, 0.6) 10%,
+   770→    rgba(0, 0, 0, 1) 30%,
+   771→    rgba(0, 0, 0, 1) 70%,
+   772→    rgba(0, 0, 0, 0.6) 90%,
+   773→    transparent 100%
+   774→  );
+   775→}
+   776→
+   777→@keyframes dataStreamScroll {
+   778→  0% {
+   779→    transform: translateX(0);
+   780→  }
+   781→  100% {
+   782→    transform: translateX(-600px);
+   783→  }
+   784→}
+   785→
+   786→/* ═══════════════════════════════════════════════
+   787→   18. ANIMATED BORDER — @property Rotation
+   788→   ═══════════════════════════════════════════════ */
+   789→
+   790→.gradient-border {
+   791→  position: relative;
+   792→  background: rgba(10, 15, 26, 0.9);
+   793→  border-radius: 0.75rem;
+   794→  overflow: hidden;
+   795→}
+   796→
+   797→.gradient-border::before {
+   798→  content: '';
+   799→  position: absolute;
+   800→  inset: 0;
+   801→  border-radius: inherit;
+   802→  padding: 1.5px;
+   803→  background: conic-gradient(
+   804→    from var(--border-angle, 0deg),
+   805→    rgba(16, 185, 129, 0.4),
+   806→    transparent 25%,
+   807→    rgba(34, 211, 238, 0.3) 50%,
+   808→    transparent 75%,
+   809→    rgba(16, 185, 129, 0.4)
+   810→  );
+   811→  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+   812→  -webkit-mask-composite: xor;
+   813→  mask-composite: exclude;
+   814→  animation: borderRotate 6s linear infinite;
+   815→  pointer-events: none;
+   816→}
+   817→
+   818→@keyframes borderRotate {
+   819→  to { --border-angle: 360deg; }
+   820→}
+   821→
+   822→/* ═══════════════════════════════════════════════
+   823→   19. BOOT SCREEN STYLES
+   824→   ═══════════════════════════════════════════════ */
+   825→
+   826→.boot-screen {
+   827→  position: fixed;
+   828→  inset: 0;
+   829→  z-index: 9999;
+   830→  display: flex;
+   831→  flex-direction: column;
+   832→  align-items: center;
+   833→  justify-content: center;
+   834→  background: #020509;
+   835→  overflow: hidden;
+   836→}
+   837→
+   838→/* Scan line that sweeps during boot */
+   839→.boot-screen::before {
+   840→  content: '';
+   841→  position: absolute;
+   842→  left: 0;
+   843→  right: 0;
+   844→  height: 2px;
+   845→  background: linear-gradient(
+   846→    90deg,
+   847→    transparent,
+   848→    rgba(16, 185, 129, 0.5),
+   849→    rgba(16, 185, 129, 0.8),
+   850→    rgba(16, 185, 129, 0.5),
+   851→    transparent
+   852→  );
+   853→  box-shadow: 0 0 20px rgba(16, 185, 129, 0.4), 0 0 40px rgba(16, 185, 129, 0.15);
+   854→  animation: bootScan 2.5s ease-in-out infinite;
+   855→  pointer-events: none;
+   856→}
+   857→
+   858→/* Subtle radial glow at center */
+   859→.boot-screen::after {
+   860→  content: '';
+   861→  position: absolute;
+   862→  top: 50%;
+   863→  left: 50%;
+   864→  transform: translate(-50%, -50%);
+   865→  width: 600px;
+   866→  height: 600px;
+   867→  background: radial-gradient(
+   868→    circle,
+   869→    rgba(16, 185, 129, 0.04) 0%,
+   870→    rgba(16, 185, 129, 0.01) 40%,
+   871→    transparent 70%
+   872→  );
+   873→  pointer-events: none;
+   874→}
+   875→
+   876→.boot-text {
+   877→  font-family: var(--font-mono, 'Courier New', monospace);
+   878→  color: rgba(16, 185, 129, 0.9);
+   879→  font-size: 0.8rem;
+   880→  letter-spacing: 0.05em;
+   881→  line-height: 1.8;
+   882→}
+   883→
+   884→.boot-progress {
+   885→  width: 320px;
+   886→  max-width: 80vw;
+   887→  height: 2px;
+   888→  background: rgba(255, 255, 255, 0.05);
+   889→  border-radius: 2px;
+   890→  overflow: hidden;
+   891→  position: relative;
+   892→}
+   893→
+   894→.boot-progress-fill {
+   895→  height: 100%;
+   896→  background: linear-gradient(
+   897→    90deg,
+   898→    rgba(16, 185, 129, 0.6),
+   899→    rgba(16, 185, 129, 1),
+   900→    rgba(34, 211, 238, 0.8)
+   901→  );
+   902→  box-shadow: 0 0 8px rgba(16, 185, 129, 0.6), 0 0 20px rgba(16, 185, 129, 0.2);
+   903→  border-radius: 2px;
+   904→  transition: width 0.3s ease;
+   905→}
+   906→
+   907→.boot-progress-glow {
+   908→  position: absolute;
+   909→  right: 0;
+   910→  top: -4px;
+   911→  bottom: -4px;
+   912→  width: 20px;
+   913→  background: radial-gradient(
+   914→    ellipse at right center,
+   915→    rgba(16, 185, 129, 0.6) 0%,
+   916→    transparent 80%
+   917→  );
+   918→  pointer-events: none;
+   919→}
+   920→
+   921→/* ═══════════════════════════════════════════════
+   922→   20. GRID GLOW LINE — Section Divider
+   923→   ═══════════════════════════════════════════════ */
+   924→
+   925→.grid-glow-line {
+   926→  height: 1px;
+   927→  background: linear-gradient(
+   928→    90deg,
+   929→    transparent 0%,
+   930→    rgba(16, 185, 129, 0.04) 10%,
+   931→    rgba(16, 185, 129, 0.12) 30%,
+   932→    rgba(16, 185, 129, 0.2) 50%,
+   933→    rgba(16, 185, 129, 0.12) 70%,
+   934→    rgba(16, 185, 129, 0.04) 90%,
+   935→    transparent 100%
+   936→  );
+   937→  box-shadow:
+   938→    0 0 4px rgba(16, 185, 129, 0.15),
+   939→    0 0 12px rgba(16, 185, 129, 0.05);
+   940→  position: relative;
+   941→}
+   942→
+   943→/* ═══════════════════════════════════════════════
+   944→   SUPPLEMENTARY UTILITY CLASSES
+   945→   ═══════════════════════════════════════════════ */
+   946→
+   947→/* Pulsing Dot */
+   948→.pulse-dot {
+   949→  position: relative;
+   950→}
+   951→
+   952→.pulse-dot::after {
+   953→  content: '';
+   954→  position: absolute;
+   955→  inset: -4px;
+   956→  border-radius: 50%;
+   957→  background: inherit;
+   958→  animation: pulseDot 2s ease-in-out infinite;
+   959→  opacity: 0;
+   960→}
+   961→
+   962→@keyframes pulseDot {
+   963→  0%, 100% { transform: scale(0.8); opacity: 0; }
+   964→  50% { transform: scale(1.8); opacity: 0.4; }
+   965→}
+   966→
+   967→/* Tab Glow Indicator */
+   968→.tab-glow {
+   969→  position: relative;
+   970→}
+   971→
+   972→.tab-glow::after {
+   973→  content: '';
+   974→  position: absolute;
+   975→  bottom: -1px;
+   976→  left: 0;
+   977→  right: 0;
+   978→  height: 2px;
+   979→  background: #10b981;
+   980→  box-shadow:
+   981→    0 0 8px rgba(16, 185, 129, 0.6),
+   982→    0 0 20px rgba(16, 185, 129, 0.2),
+   983→    0 0 40px rgba(16, 185, 129, 0.1);
+   984→}
+   985→
+   986→/* Glassmorphism Panel */
+   987→.glass-panel {
+   988→  background: rgba(10, 15, 26, 0.7);
+   989→  backdrop-filter: blur(16px) saturate(180%);
+   990→  -webkit-backdrop-filter: blur(16px) saturate(180%);
+   991→  border: 1px solid rgba(255, 255, 255, 0.06);
+   992→}
+   993→
+   994→/* Data Ticker Scroll */
+   995→.data-ticker-track {
+   996→  display: flex;
+   997→  animation: tickerScroll 40s linear infinite;
+   998→  width: max-content;
+   999→}
+  1000→
+  1001→.data-ticker-track:hover {
+  1002→  animation-play-state: paused;
+  1003→}
+  1004→
+  1005→@keyframes tickerScroll {
+  1006→  0% {
+  1007→    transform: translateX(0);
+  1008→  }
+  1009→  100% {
+  1010→    transform: translateX(-50%);
+  1011→  }
+  1012→}
+  1013→
+  1014→/* Tab Notification Badge */
+  1015→.tab-badge {
+  1016→  position: absolute;
+  1017→  top: 6px;
+  1018→  right: 4px;
+  1019→  min-width: 16px;
+  1020→  height: 16px;
+  1021→  padding: 0 4px;
+  1022→  border-radius: 8px;
+  1023→  background: #ef4444;
+  1024→  color: white;
+  1025→  font-size: 9px;
+  1026→  font-weight: 700;
+  1027→  display: flex;
+  1028→  align-items: center;
+  1029→  justify-content: center;
+  1030→  line-height: 1;
+  1031→  box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+  1032→  animation: badgePulse 2s ease-in-out infinite;
+  1033→}
+  1034→
+  1035→@keyframes badgePulse {
+  1036→  0%, 100% {
+  1037→    box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+  1038→    transform: scale(1);
+  1039→  }
+  1040→  50% {
+  1041→    box-shadow: 0 0 12px rgba(239, 68, 68, 0.6);
+  1042→    transform: scale(1.05);
+  1043→  }
+  1044→}
+  1045→
+  1046→/* Emergent glow for the main logo */
+  1047→.brand-glow {
+  1048→  position: relative;
+  1049→}
+  1050→
+  1051→.brand-glow::before {
+  1052→  content: '';
+  1053→  position: absolute;
+  1054→  inset: -8px;
+  1055→  background: radial-gradient(
+  1056→    circle,
+  1057→    rgba(16, 185, 129, 0.12) 0%,
+  1058→    transparent 70%
+  1059→  );
+  1060→  pointer-events: none;
+  1061→  filter: blur(8px);
+  1062→}
+  1063→
+  1064→/* Ambient corner glows for the whole page */
+  1065→.ambient-glow-tl {
+  1066→  position: fixed;
+  1067→  top: -200px;
+  1068→  left: -200px;
+  1069→  width: 500px;
+  1070→  height: 500px;
+  1071→  background: radial-gradient(
+  1072→    circle,
+  1073→    rgba(16, 185, 129, 0.035) 0%,
+  1074→    transparent 70%
+  1075→  );
+  1076→  pointer-events: none;
+  1077→  z-index: 0;
+  1078→}
+  1079→
+  1080→.ambient-glow-br {
+  1081→  position: fixed;
+  1082→  bottom: -200px;
+  1083→  right: -200px;
+  1084→  width: 500px;
+  1085→  height: 500px;
+  1086→  background: radial-gradient(
+  1087→    circle,
+  1088→    rgba(34, 211, 238, 0.025) 0%,
+  1089→    transparent 70%
+  1090→  );
+  1091→  pointer-events: none;
+  1092→  z-index: 0;
+  1093→}
+  1094→
+  1095→.ambient-glow-tr {
+  1096→  position: fixed;
+  1097→  top: -150px;
+  1098→  right: -150px;
+  1099→  width: 400px;
+  1100→  height: 400px;
+  1101→  background: radial-gradient(
+  1102→    circle,
+  1103→    rgba(16, 185, 129, 0.02) 0%,
+  1104→    transparent 70%
+  1105→  );
+  1106→  pointer-events: none;
+  1107→  z-index: 0;
+  1108→}
+  1109→
+  1110→/* Typewriter cursor blink */
+  1111→.cursor-blink::after {
+  1112→  content: '█';
+  1113→  animation: cursorBlink 0.8s step-end infinite;
+  1114→  color: #10b981;
+  1115→  font-size: 0.9em;
+  1116→  margin-left: 2px;
+  1117→}
+  1118→
+  1119→@keyframes cursorBlink {
+  1120→  0%, 100% { opacity: 1; }
+  1121→  50% { opacity: 0; }
+  1122→}
+  1123→
+  1124→/* Stat counter enhanced — extra glow for large numbers */
+  1125→.counter-glow-lg {
+  1126→  text-shadow:
+  1127→    0 0 15px rgba(16, 185, 129, 0.5),
+  1128→    0 0 40px rgba(16, 185, 129, 0.2),
+  1129→    0 0 80px rgba(16, 185, 129, 0.08);
+  1130→}
+  1131→
+  1132→/* Smooth page entrance after boot */
+  1133→.main-entrance {
+  1134→  animation: bootSequence 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  1135→}
