@@ -160,14 +160,14 @@ export default function CrimeMapTab() {
       fetch('/api/dashboard').then(r => r.json()),
       fetch('/api/map/stats').then(r => r.json()),
     ]).then(([dash, mapData]) => {
-      setStats(dash.stats)
-      setAlerts(dash.alerts || [])
-      setDistricts(mapData || [])
+      setStats(dash?.stats || null)
+      setAlerts(dash?.alerts || [])
+      setDistricts(Array.isArray(mapData) ? mapData : Array.isArray(mapData?.districts) ? mapData.districts : [])
       setLoading(false)
     }).catch(() => setLoading(false))
   }, [])
 
-  const maxCases = Math.max(...districts.map(d => d.totalCases), 1)
+  const maxCases = districts.length > 0 ? Math.max(...districts.map(d => d.totalCases ?? 0), 1) : 1
 
   const getPos = useCallback((name: string) => {
     const p = districtPositions[name]

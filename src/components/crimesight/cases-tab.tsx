@@ -183,8 +183,8 @@ export default function CasesTab() {
       fetch('/api/districts').then(r => r.json()),
       fetch('/api/master/crime-type').then(r => r.json()),
     ]).then(([d, c]) => {
-      setDistricts(d || [])
-      setCrimeTypes(c || [])
+      setDistricts(Array.isArray(d) ? d : Array.isArray(d?.districts) ? d.districts : [])
+      setCrimeTypes(Array.isArray(c) ? c : Array.isArray(c?.crimeTypes) ? c.crimeTypes : [])
     }).catch(() => {})
   }, [])
 
