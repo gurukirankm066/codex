@@ -1,0 +1,1092 @@
+     1→     1→'use client'
+     2→     2→
+     3→     3→import { useState, useEffect, useMemo } from 'react'
+     4→     4→import { Card, CardContent } from '@/components/ui/card'
+     5→     5→import {
+     6→     6→  BarChart3,
+     7→     7→  TrendingUp,
+     8→     8→  Clock,
+     9→     9→  MapPin,
+    10→    10→  CalendarDays,
+    11→    11→  Flame,
+    12→    12→  Zap,
+    13→    13→  ArrowUpRight,
+    14→    14→  ArrowDownRight,
+    15→    15→  Activity,
+    16→    16→  Eye,
+    17→    17→  type LucideIcon,
+    18→    18→} from 'lucide-react'
+    19→    19→import { motion, AnimatePresence } from 'framer-motion'
+    20→    20→import {
+    21→    21→  BarChart,
+    22→    22→  Bar,
+    23→    23→  XAxis,
+    24→    24→  YAxis,
+    25→    25→  Tooltip,
+    26→    26→  ResponsiveContainer,
+    27→    27→  AreaChart,
+    28→    28→  Area,
+    29→    29→  Cell,
+    30→    30→  Line,
+    31→    31→  ReferenceLine,
+    32→    32→} from 'recharts'
+    33→    33→
+    34→    34→/* ═══════════════════════════════════════════════════════════════
+    35→    35→   TYPES
+    36→    36→   ═══════════════════════════════════════════════════════════════ */
+    37→    37→
+    38→    38→interface CrimeTypeData { name: string; count: number }
+    39→    39→interface DistrictData { name: string; count: number }
+    40→    40→interface TimeOfDayData { hour: number; count: number; label: string }
+    41→    41→interface MonthlyData { month: string; count: number }
+    42→    42→
+    43→    43→/* ═══════════════════════════════════════════════════════════════
+    44→    44→   FRAMER VARIANTS
+    45→    45→   ═══════════════════════════════════════════════════════════════ */
+    46→    46→
+    47→    47→const containerVariants = {
+    48→    48→  hidden: { opacity: 0 },
+    49→    49→  visible: { opacity: 1, transition: { staggerChildren: 0.07, delayChildren: 0.05 } },
+    50→    50→}
+    51→    51→
+    52→    52→const itemVariants = {
+    53→    53→  hidden: { opacity: 0, y: 18, scale: 0.97 },
+    54→    54→  visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } },
+    55→    55→}
+    56→    56→
+    57→    57→const statCardVariants = {
+    58→    58→  hidden: { opacity: 0, y: -10, scale: 0.9 },
+    59→    59→  visible: (i: number) => ({
+    60→    60→    opacity: 1, y: 0, scale: 1,
+    61→    61→    transition: { delay: 0.2 + i * 0.06, duration: 0.45, ease: [0.22, 1, 0.36, 1] },
+    62→    62→  }),
+    63→    63→}
+    64→    64→
+    65→    65→/* ═══════════════════════════════════════════════════════════════
+    66→    66→   DARK TOOLTIP (Enhanced)
+    67→    67→   ═══════════════════════════════════════════════════════════════ */
+    68→    68→
+    69→    69→function DarkTooltip({
+    70→    70→  active,
+    71→    71→  payload,
+    72→    72→  label,
+    73→    73→  suffix = '',
+    74→    74→  accent = '#10b981',
+    75→    75→}: {
+    76→    76→  active?: boolean
+    77→    77→  payload?: Array<{ value: number; dataKey: string; color?: string }>
+    78→    78→  label?: string
+    79→    79→  suffix?: string
+    80→    80→  accent?: string
+    81→    81→}) {
+    82→    82→  if (!active || !payload?.length) return null
+    83→    83→  return (
+    84→    84→    <div
+    85→    85→      className="rounded-lg border px-3.5 py-2.5 shadow-2xl shadow-black/60"
+    86→    86→      style={{
+    87→    87→        background: 'linear-gradient(135deg, #0a0f1a 0%, #0d1424 100%)',
+    88→    88→        borderColor: `${accent}33`,
+    89→    89→        boxShadow: `0 0 24px ${accent}15, 0 8px 32px rgba(0,0,0,0.6)`,
+    90→    90→      }}
+    91→    91→    >
+    92→    92→      <div
+    93→    93→        className="text-[9px] tracking-[0.15em] uppercase mb-1 font-semibold"
+    94→    94→        style={{ color: '#64748b' }}
+    95→    95→      >
+    96→    96→        {label}
+    97→    97→      </div>
+    98→    98→      <div
+    99→    99→        className="text-sm font-bold tabular-nums tracking-tight"
+   100→   100→        style={{ color: accent, textShadow: `0 0 12px ${accent}40` }}
+   101→   101→      >
+   102→   102→        {payload[0].value.toLocaleString()}{suffix}
+   103→   103→      </div>
+   104→   104→    </div>
+   105→   105→  )
+   106→   106→}
+   107→   107→
+   108→   108→/* ═══════════════════════════════════════════════════════════════
+   109→   109→   TREND SUMMARY BAR
+   110→   110→   ═══════════════════════════════════════════════════════════════ */
+   111→   111→
+   112→   112→interface SummaryMetric {
+   113→   113→  icon: LucideIcon
+   114→   114→  label: string
+   115→   115→  value: string
+   116→   116→  sub?: string
+   117→   117→  accent: string
+   118→   118→}
+   119→   119→
+   120→   120→function TrendSummaryBar({
+   121→   121→  crimeTypes,
+   122→   122→  monthly,
+   123→   123→  districts,
+   124→   124→  timeOfDay,
+   125→   125→}: {
+   126→   126→  crimeTypes: CrimeTypeData[]
+   127→   127→  monthly: MonthlyData[]
+   128→   128→  districts: DistrictData[]
+   129→   129→  timeOfDay: TimeOfDayData[]
+   130→   130→}) {
+   131→   131→  const metrics = useMemo<SummaryMetric[]>(() => {
+   132→   132→    // Peak month
+   133→   133→    const peakMonth = monthly.length > 0
+   134→   134→      ? [...monthly].sort((a, b) => b.count - a.count)[0]
+   135→   135→      : null
+   136→   136→    const peakMonthLabel = peakMonth
+   137→   137→      ? new Date(peakMonth.month + '-01').toLocaleDateString('en-US', { month: 'short', year: '2-digit' }).toUpperCase()
+   138→   138→      : '—'
+   139→   139→
+   140→   140→    // Top crime type
+   141→   141→    const topCrime = crimeTypes.length > 0
+   142→   142→      ? [...crimeTypes].sort((a, b) => b.count - a.count)[0]
+   143→   143→      : null
+   144→   144→
+   145→   145→    // Hotspot district
+   146→   146→    const hotDistrict = districts.length > 0
+   147→   147→      ? [...districts].sort((a, b) => b.count - a.count)[0]
+   148→   148→      : null
+   149→   149→
+   150→   150→    // Peak hour
+   151→   151→    const peakHourEntry = timeOfDay.length > 0
+   152→   152→      ? [...timeOfDay].sort((a, b) => b.count - a.count)[0]
+   153→   153→      : null
+   154→   154→
+   155→   155→    // YoY trend (compare last 6 months avg vs first 6 months avg)
+   156→   156→    let yoyTrend = 0
+   157→   157→    let trendDirection: 'up' | 'down' | 'flat' = 'flat'
+   158→   158→    if (monthly.length >= 6) {
+   159→   159→      const half = Math.floor(monthly.length / 2)
+   160→   160→      const firstHalf = monthly.slice(0, half)
+   161→   161→      const secondHalf = monthly.slice(half)
+   162→   162→      const avgFirst = firstHalf.reduce((s, d) => s + d.count, 0) / firstHalf.length
+   163→   163→      const avgSecond = secondHalf.reduce((s, d) => s + d.count, 0) / secondHalf.length
+   164→   164→      if (avgFirst > 0) {
+   165→   165→        yoyTrend = Math.round(((avgSecond - avgFirst) / avgFirst) * 100)
+   166→   166→        trendDirection = yoyTrend > 2 ? 'up' : yoyTrend < -2 ? 'down' : 'flat'
+   167→   167→      }
+   168→   168→    }
+   169→   169→
+   170→   170→    return [
+   171→   171→      {
+   172→   172→        icon: CalendarDays,
+   173→   173→        label: 'PEAK MONTH',
+   174→   174→        value: peakMonthLabel,
+   175→   175→        sub: peakMonth ? `${peakMonth.count.toLocaleString()} cases` : undefined,
+   176→   176→        accent: '#10b981',
+   177→   177→      },
+   178→   178→      {
+   179→   179→        icon: Flame,
+   180→   180→        label: 'TOP CRIME TYPE',
+   181→   181→        value: topCrime?.name?.toUpperCase() || '—',
+   182→   182→        sub: topCrime ? `${topCrime.count.toLocaleString()} incidents` : undefined,
+   183→   183→        accent: '#f59e0b',
+   184→   184→      },
+   185→   185→      {
+   186→   186→        icon: MapPin,
+   187→   187→        label: 'HOTSPOT DISTRICT',
+   188→   188→        value: hotDistrict?.name?.replace(' District', '')?.replace(' ULB', '')?.toUpperCase() || '—',
+   189→   189→        sub: hotDistrict ? `${hotDistrict.count.toLocaleString()} cases` : undefined,
+   190→   190→        accent: '#ef4444',
+   191→   191→      },
+   192→   192→      {
+   193→   193→        icon: Clock,
+   194→   194→        label: 'PEAK HOUR',
+   195→   195→        value: peakHourEntry ? `${String(peakHourEntry.hour).padStart(2, '0')}:00` : '—',
+   196→   196→        sub: peakHourEntry ? `${peakHourEntry.count.toLocaleString()} incidents` : undefined,
+   197→   197→        accent: '#22d3ee',
+   198→   198→      },
+   199→   199→      {
+   200→   200→        icon: trendDirection === 'up' ? ArrowUpRight : trendDirection === 'down' ? ArrowDownRight : Activity,
+   201→   201→        label: 'TREND DIRECTION',
+   202→   202→        value: trendDirection === 'flat' ? 'STABLE' : `${yoyTrend > 0 ? '+' : ''}${yoyTrend}%`,
+   203→   203→        sub: trendDirection === 'up' ? 'Crime rising' : trendDirection === 'down' ? 'Crime falling' : 'No significant change',
+   204→   204→        accent: trendDirection === 'up' ? '#ef4444' : trendDirection === 'down' ? '#10b981' : '#64748b',
+   205→   205→      },
+   206→   206→    ]
+   207→   207→  }, [crimeTypes, monthly, districts, timeOfDay])
+   208→   208→
+   209→   209→  return (
+   210→   210→    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+   211→   211→      {metrics.map((m, i) => {
+   212→   212→        const Icon = m.icon
+   213→   213→        return (
+   214→   214→          <motion.div
+   215→   215→            key={m.label}
+   216→   216→            custom={i}
+   217→   217→            variants={statCardVariants}
+   218→   218→            className="glow-card hud-corners rounded-lg px-3 py-2.5 flex flex-col gap-1 relative overflow-hidden group"
+   219→   219→            style={{
+   220→   220→              boxShadow: `0 0 20px ${m.accent}08, inset 0 1px 0 rgba(255,255,255,0.03)`,
+   221→   221→            }}
+   222→   222→          >
+   223→   223→            {/* Subtle radial glow background */}
+   224→   224→            <div
+   225→   225→              className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
+   226→   226→              style={{
+   227→   227→                background: `radial-gradient(ellipse at 50% 0%, ${m.accent}0d, transparent 70%)`,
+   228→   228→              }}
+   229→   229→            />
+   230→   230→
+   231→   231→            <div className="flex items-center gap-1.5 relative">
+   232→   232→              <Icon className="size-3" style={{ color: m.accent }} />
+   233→   233→              <span className="text-[8px] tracking-[0.18em] text-slate-600 uppercase font-bold">{m.label}</span>
+   234→   234→            </div>
+   235→   235→            <div className="relative">
+   236→   236→              <span
+   237→   237→                className="text-sm font-bold font-mono tracking-tight counter-glow"
+   238→   238→                style={{ color: m.accent }}
+   239→   239→              >
+   240→   240→                {m.value}
+   241→   241→              </span>
+   242→   242→              {m.sub && (
+   243→   243→                <span className="block text-[9px] text-slate-600 mt-0.5 tracking-wide">{m.sub}</span>
+   244→   244→              )}
+   245→   245→            </div>
+   246→   246→
+   247→   247→            {/* Bottom accent line */}
+   248→   248→            <div
+   249→   249→              className="absolute bottom-0 left-0 right-0 h-px opacity-40"
+   250→   250→              style={{
+   251→   251→                background: `linear-gradient(90deg, transparent, ${m.accent}, transparent)`,
+   252→   252→              }}
+   253→   253→            />
+   254→   254→          </motion.div>
+   255→   255→        )
+   256→   256→      })}
+   257→   257→    </div>
+   258→   258→  )
+   259→   259→}
+   260→   260→
+   261→   261→/* ═══════════════════════════════════════════════════════════════
+   262→   262→   SHIMMER SKELETON
+   263→   263→   ═══════════════════════════════════════════════════════════════ */
+   264→   264→
+   265→   265→function ShimmerPanel() {
+   266→   266→  return (
+   267→   267→    <Card className="glow-card hud-corners overflow-hidden">
+   268→   268→      <div className="flex items-center justify-between px-4 pt-3 pb-1">
+   269→   269→        <div className="flex items-center gap-2">
+   270→   270→          <div className="size-3.5 rounded bg-emerald-500/10 animate-pulse" />
+   271→   271→          <div className="h-3 w-32 rounded bg-slate-700/40 animate-pulse" />
+   272→   272→        </div>
+   273→   273→        <div className="h-2 w-20 rounded bg-slate-800/60 animate-pulse" />
+   274→   274→      </div>
+   275→   275→      <CardContent className="p-4 pt-1">
+   276→   276→        <div className="h-[220px] w-full rounded bg-slate-800/30 animate-pulse overflow-hidden relative">
+   277→   277→          <div className="absolute inset-0 data-flow" />
+   278→   278→        </div>
+   279→   279→      </CardContent>
+   280→   280→    </Card>
+   281→   281→  )
+   282→   282→}
+   283→   283→
+   284→   284→/* ═══════════════════════════════════════════════════════════════
+   285→   285→   CHART PANEL WRAPPER (Enhanced)
+   286→   286→   ═══════════════════════════════════════════════════════════════ */
+   287→   287→
+   288→   288→function ChartPanel({
+   289→   289→  icon: Icon,
+   290→   290→  title,
+   291→   291→  badge,
+   292→   292→  children,
+   293→   293→}: {
+   294→   294→  icon: LucideIcon
+   295→   295→  title: string
+   296→   296→  badge?: string | number
+   297→   297→  children: React.ReactNode
+   298→   298→}) {
+   299→   299→  return (
+   300→   300→    <Card className="glow-card hud-corners overflow-hidden relative">
+   301→   301→      {/* Subtle radial gradient background */}
+   302→   302→      <div
+   303→   303→        className="absolute inset-0 pointer-events-none"
+   304→   304→        style={{
+   305→   305→          background: 'radial-gradient(ellipse at 50% 30%, rgba(16,185,129,0.03), transparent 70%)',
+   306→   306→        }}
+   307→   307→      />
+   308→   308→      <div className="relative">
+   309→   309→        <div className="flex items-center justify-between px-4 pt-3 pb-1">
+   310→   310→          <div className="flex items-center gap-2">
+   311→   311→            <div className="relative">
+   312→   312→              <Icon className="size-3.5 text-emerald-400" />
+   313→   313→              <div className="absolute -inset-1 bg-emerald-400/10 rounded-full blur-sm" />
+   314→   314→            </div>
+   315→   315→            <span className="text-[11px] font-semibold tracking-wider text-slate-300 uppercase">
+   316→   316→              {title}
+   317→   317→            </span>
+   318→   318→          </div>
+   319→   319→          {badge !== undefined && (
+   320→   320→            <div className="flex items-center gap-1.5 bg-slate-800/60 rounded-full px-2 py-0.5 border border-slate-700/30">
+   321→   321→              <Eye className="size-2.5 text-slate-600" />
+   322→   322→              <span className="text-[9px] font-mono text-slate-500 tracking-wider tabular-nums">{badge}</span>
+   323→   323→            </div>
+   324→   324→          )}
+   325→   325→        </div>
+   326→   326→        <CardContent className="p-4 pt-1">
+   327→   327→          <div className="h-[220px] md:h-[240px]">
+   328→   328→            {children}
+   329→   329→          </div>
+   330→   330→        </CardContent>
+   331→   331→      </div>
+   332→   332→    </Card>
+   333→   333→  )
+   334→   334→}
+   335→   335→
+   336→   336→/* ═══════════════════════════════════════════════════════════════
+   337→   337→   CHART 1: CRIME TYPE DISTRIBUTION — Vertical Bar with Gradient
+   338→   338→   ═══════════════════════════════════════════════════════════════ */
+   339→   339→
+   340→   340→function CrimeTypeChart({ data }: { data: CrimeTypeData[] }) {
+   341→   341→  const sorted = useMemo(() => [...data].sort((a, b) => b.count - a.count), [data])
+   342→   342→  const totalCases = useMemo(() => data.reduce((s, d) => s + d.count, 0), [data])
+   343→   343→
+   344→   344→  return (
+   345→   345→    <ChartPanel icon={TrendingUp} title="Crime Type Distribution" badge={data.length}>
+   346→   346→      <div className="h-full overflow-y-auto custom-scrollbar pr-1">
+   347→   347→        <ResponsiveContainer width="100%" height={Math.max(220, sorted.length * 30)}>
+   348→   348→          <BarChart
+   349→   349→            data={sorted}
+   350→   350→            margin={{ top: 4, right: 12, left: -20, bottom: 0 }}
+   351→   351→            barCategoryGap="15%"
+   352→   352→          >
+   353→   353→            <defs>
+   354→   354→              <linearGradient id="crimeBarVGrad" x1="0" y1="1" x2="0" y2="0">
+   355→   355→                <stop offset="0%" stopColor="#10b981" stopOpacity={0.9} />
+   356→   356→                <stop offset="100%" stopColor="#10b981" stopOpacity={0.1} />
+   357→   357→              </linearGradient>
+   358→   358→              <filter id="barGlow">
+   359→   359→                <feGaussianBlur stdDeviation="4" result="blur" />
+   360→   360→                <feMerge>
+   361→   361→                  <feMergeNode in="blur" />
+   362→   362→                  <feMergeNode in="SourceGraphic" />
+   363→   363→                </feMerge>
+   364→   364→              </filter>
+   365→   365→            </defs>
+   366→   366→
+   367→   367→            {/* Faint horizontal grid */}
+   368→   368→            {sorted.length > 0 && (
+   369→   369→              <YAxis
+   370→   370→                type="number"
+   371→   371→                axisLine={false}
+   372→   372→                tickLine={false}
+   373→   373→                tick={false}
+   374→   374→                width={0}
+   375→   375→                domain={[0, 'auto']}
+   376→   376→              />
+   377→   377→            )}
+   378→   378→
+   379→   379→            <XAxis
+   380→   380→              dataKey="name"
+   381→   381→              tick={{ fill: '#64748b', fontSize: 9, angle: -35, textAnchor: 'end' }}
+   382→   382→              axisLine={{ stroke: 'rgba(255,255,255,0.04)' }}
+   383→   383→              tickLine={false}
+   384→   384→              height={50}
+   385→   385→              interval={0}
+   386→   386→              tickFormatter={(v: string) => v.length > 10 ? v.slice(0, 9) + '…' : v}
+   387→   387→            />
+   388→   388→
+   389→   389→            <Tooltip
+   390→   390→              content={<DarkTooltip suffix=" cases" />}
+   391→   391→              cursor={{ fill: 'rgba(16,185,129,0.04)' }}
+   392→   392→            />
+   393→   393→
+   394→   394→            <Bar
+   395→   395→              dataKey="count"
+   396→   396→              fill="url(#crimeBarVGrad)"
+   397→   397→              radius={[4, 4, 0, 0]}
+   398→   398→              maxBarSize={32}
+   399→   399→              animationBegin={200}
+   400→   400→              animationDuration={800}
+   401→   401→              animationEasing="ease-out"
+   402→   402→            >
+   403→   403→              {sorted.map((entry, i) => {
+   404→   404→                const ratio = totalCases > 0 ? entry.count / totalCases : 0
+   405→   405→                const opacity = 0.45 + 0.55 * (1 - i / Math.max(sorted.length, 1))
+   406→   406→                return (
+   407→   407→                  <Cell
+   408→   408→                    key={`ct-${i}`}
+   409→   409→                    opacity={opacity}
+   410→   410→                    style={{ filter: ratio > 0.15 ? 'url(#barGlow)' : undefined }}
+   411→   411→                  />
+   412→   412→                )
+   413→   413→              })}
+   414→   414→            </Bar>
+   415→   415→
+   416→   416→            {/* Value labels on top */}
+   417→   417→            <Bar
+   418→   418→              dataKey="count"
+   419→   419→              fill="transparent"
+   420→   420→              maxBarSize={32}
+   421→   421→              isAnimationActive={false}
+   422→   422→              label={{
+   423→   423→                position: 'top',
+   424→   424→                fill: '#34d399',
+   425→   425→                fontSize: 9,
+   426→   426→                fontFamily: 'monospace',
+   427→   427→                formatter: (v: number) => v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v),
+   428→   428→              }}
+   429→   429→            />
+   430→   430→          </BarChart>
+   431→   431→        </ResponsiveContainer>
+   432→   432→      </div>
+   433→   433→    </ChartPanel>
+   434→   434→  )
+   435→   435→}
+   436→   436→
+   437→   437→/* ═══════════════════════════════════════════════════════════════
+   438→   438→   CHART 2: MONTHLY CRIME TREND — Line + Area Combo
+   439→   439→   ═══════════════════════════════════════════════════════════════ */
+   440→   440→
+   441→   441→function MonthlyTrendChart({ data }: { data: MonthlyData[] }) {
+   442→   442→  const formatted = useMemo(
+   443→   443→    () =>
+   444→   444→      data.map((d, i) => ({
+   445→   445→        ...d,
+   446→   446→        monthLabel: d.month
+   447→   447→          ? new Date(d.month + '-01').toLocaleDateString('en-US', { month: 'short' })
+   448→   448→          : d.month,
+   449→   449→        index: i,
+   450→   450→      })),
+   451→   451→    [data],
+   452→   452→  )
+   453→   453→
+   454→   454→  const avgCount = useMemo(() => {
+   455→   455→    if (!formatted.length) return 0
+   456→   456→    return formatted.reduce((s, d) => s + d.count, 0) / formatted.length
+   457→   457→  }, [formatted])
+   458→   458→
+   459→   459→  const isLast = (index: number) => index === formatted.length - 1
+   460→   460→
+   461→   461→  return (
+   462→   462→    <ChartPanel icon={CalendarDays} title="Monthly Crime Trajectory" badge={data.length}>
+   463→   463→      <ResponsiveContainer width="100%" height="100%">
+   464→   464→        <AreaChart data={formatted} margin={{ top: 10, right: 12, left: -20, bottom: 0 }}>
+   465→   465→          <defs>
+   466→   466→            <linearGradient id="monthlyAreaCinematic" x1="0" y1="0" x2="0" y2="1">
+   467→   467→              <stop offset="0%" stopColor="#10b981" stopOpacity={0.2} />
+   468→   468→              <stop offset="60%" stopColor="#10b981" stopOpacity={0.05} />
+   469→   469→              <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+   470→   470→            </linearGradient>
+   471→   471→            <filter id="dotPulse">
+   472→   472→              <feGaussianBlur stdDeviation="3" result="blur" />
+   473→   473→              <feMerge>
+   474→   474→                <feMergeNode in="blur" />
+   475→   475→                <feMergeNode in="SourceGraphic" />
+   476→   476→              </feMerge>
+   477→   477→            </filter>
+   478→   478→          </defs>
+   479→   479→
+   480→   480→          {/* Faint horizontal grid */}
+   481→   481→          <YAxis
+   482→   482→            axisLine={false}
+   483→   483→            tickLine={false}
+   484→   484→            tick={false}
+   485→   485→            width={0}
+   486→   486→            domain={[0, 'auto']}
+   487→   487→          />
+   488→   488→
+   489→   489→          <XAxis
+   490→   490→            dataKey="monthLabel"
+   491→   491→            tick={{ fill: '#64748b', fontSize: 9 }}
+   492→   492→            axisLine={{ stroke: 'rgba(255,255,255,0.04)' }}
+   493→   493→            tickLine={false}
+   494→   494→          />
+   495→   495→
+   496→   496→          <Tooltip
+   497→   497→            content={({ active, payload, label }) => {
+   498→   498→              if (!active || !payload?.length) return null
+   499→   499→              const rawMonth = data[payload[0]?.payload?.index]?.month || label
+   500→   500→              return (
+   501→   501→                <div
+   502→   502→                  className="rounded-lg border px-3.5 py-2.5 shadow-2xl shadow-black/60"
+   503→   503→                  style={{
+   504→   504→                    background: 'linear-gradient(135deg, #0a0f1a 0%, #0d1424 100%)',
+   505→   505→                    borderColor: 'rgba(16,185,129,0.2)',
+   506→   506→                    boxShadow: '0 0 24px rgba(16,185,129,0.08), 0 8px 32px rgba(0,0,0,0.6)',
+   507→   507→                  }}
+   508→   508→                >
+   509→   509→                  <p className="text-[9px] tracking-[0.15em] uppercase mb-1 font-semibold" style={{ color: '#64748b' }}>
+   510→   510→                    {rawMonth}
+   511→   511→                  </p>
+   512→   512→                  <p className="text-sm font-bold tabular-nums tracking-tight" style={{ color: '#10b981', textShadow: '0 0 12px rgba(16,185,129,0.25)' }}>
+   513→   513→                    {payload[0].value.toLocaleString()} cases
+   514→   514→                  </p>
+   515→   515→                </div>
+   516→   516→              )
+   517→   517→            }}
+   518→   518→            cursor={{ stroke: '#10b981', strokeWidth: 1, strokeDasharray: '4 4', opacity: 0.4 }}
+   519→   519→          />
+   520→   520→
+   521→   521→          {/* Average reference line */}
+   522→   522→          <ReferenceLine
+   523→   523→            y={avgCount}
+   524→   524→            stroke="#10b981"
+   525→   525→            strokeWidth={0.8}
+   526→   526→            strokeDasharray="4 6"
+   527→   527→            opacity={0.3}
+   528→   528→            label={{
+   529→   529→              value: `AVG ${Math.round(avgCount).toLocaleString()}`,
+   530→   530→              position: 'right',
+   531→   531→              fill: '#10b981',
+   532→   532→              fontSize: 8,
+   533→   533→              fontFamily: 'monospace',
+   534→   534→              opacity: 0.5,
+   535→   535→            }}
+   536→   536→          />
+   537→   537→
+   538→   538→          {/* Area fill */}
+   539→   539→          <Area
+   540→   540→            type="monotone"
+   541→   541→            dataKey="count"
+   542→   542→            stroke="none"
+   543→   543→            fill="url(#monthlyAreaCinematic)"
+   544→   544→            isAnimationActive={true}
+   545→   545→            animationBegin={300}
+   546→   546→            animationDuration={1000}
+   547→   547→          />
+   548→   548→
+   549→   549→          {/* Line */}
+   550→   550→          <Line
+   551→   551→            type="monotone"
+   552→   552→            dataKey="count"
+   553→   553→            stroke="#10b981"
+   554→   554→            strokeWidth={2}
+   555→   555→            dot={false}
+   556→   556→            activeDot={false}
+   557→   557→            isAnimationActive={true}
+   558→   558→            animationBegin={200}
+   559→   559→            animationDuration={1200}
+   560→   560→          />
+   561→   561→
+   562→   562→          {/* Custom dots with pulsing last point */}
+   563→   563→          <Line
+   564→   564→            type="monotone"
+   565→   565→            dataKey="count"
+   566→   566→            stroke="none"
+   567→   567→            fill="none"
+   568→   568→            isAnimationActive={false}
+   569→   569→            dot={(props: any) => {
+   570→   570→              const { cx, cy, index } = props
+   571→   571→              if (cx === undefined || cy === undefined) return null
+   572→   572→              const last = isLast(index)
+   573→   573→
+   574→   574→              if (last) {
+   575→   575→                return (
+   576→   576→                  <g key={`dot-last`}>
+   577→   577→                    {/* Pulsing outer ring */}
+   578→   578→                    <circle cx={cx} cy={cy} r={8} fill="#10b981" opacity={0.12}>
+   579→   579→                      <animate attributeName="r" values="8;16;8" dur="2.5s" repeatCount="indefinite" />
+   580→   580→                      <animate attributeName="opacity" values="0.12;0.03;0.12" dur="2.5s" repeatCount="indefinite" />
+   581→   581→                    </circle>
+   582→   582→                    <circle cx={cx} cy={cy} r={5} fill="#10b981" opacity={0.2}>
+   583→   583→                      <animate attributeName="r" values="5;9;5" dur="2.5s" repeatCount="indefinite" begin="0.3s" />
+   584→   584→                      <animate attributeName="opacity" values="0.2;0.06;0.2" dur="2.5s" repeatCount="indefinite" begin="0.3s" />
+   585→   585→                    </circle>
+   586→   586→                    {/* Solid center dot */}
+   587→   587→                    <circle
+   588→   588→                      cx={cx} cy={cy} r={3.5}
+   589→   589→                      fill="#10b981"
+   590→   590→                      stroke="#0a0f1a"
+   591→   591→                      strokeWidth={2}
+   592→   592→                      filter="url(#dotPulse)"
+   593→   593→                    />
+   594→   594→                  </g>
+   595→   595→                )
+   596→   596→              }
+   597→   597→
+   598→   598→              return (
+   599→   599→                <circle
+   600→   600→                  key={`dot-${index}`}
+   601→   601→                  cx={cx}
+   602→   602→                  cy={cy}
+   603→   603→                  r={2.5}
+   604→   604→                  fill="#10b981"
+   605→   605→                  stroke="#0a0f1a"
+   606→   606→                  strokeWidth={1.5}
+   607→   607→                  opacity={0.7}
+   608→   608→                />
+   609→   609→              )
+   610→   610→            }}
+   611→   611→          />
+   612→   612→        </AreaChart>
+   613→   613→      </ResponsiveContainer>
+   614→   614→    </ChartPanel>
+   615→   615→  )
+   616→   616→}
+   617→   617→
+   618→   618→/* ═══════════════════════════════════════════════════════════════
+   619→   619→   CHART 3: DISTRICT COMPARISON — Horizontal Bars with Severity
+   620→   620→   ═══════════════════════════════════════════════════════════════ */
+   621→   621→
+   622→   622→function DistrictComparisonChart({ data }: { data: DistrictData[] }) {
+   623→   623→  const top10 = useMemo(() => [...data].sort((a, b) => b.count - a.count).slice(0, 10), [data])
+   624→   624→  const maxCount = useMemo(() => Math.max(...top10.map(d => d.count), 1), [top10])
+   625→   625→  const avgCount = useMemo(() => {
+   626→   626→    if (!top10.length) return 0
+   627→   627→    return top10.reduce((s, d) => s + d.count, 0) / top10.length
+   628→   628→  }, [top10])
+   629→   629→
+   630→   630→  const getBarColor = (count: number) => {
+   631→   631→    const ratio = count / maxCount
+   632→   632→    if (ratio < 0.33) return { fill: '#10b981', bg: 'rgba(16,185,129,0.15)', border: 'rgba(16,185,129,0.4)', glow: 'rgba(16,185,129,0.15)' }
+   633→   633→    if (ratio < 0.66) return { fill: '#f59e0b', bg: 'rgba(245,158,11,0.2)', border: 'rgba(245,158,11,0.45)', glow: 'rgba(245,158,11,0.15)' }
+   634→   634→    return { fill: '#ef4444', bg: 'rgba(239,68,68,0.25)', border: 'rgba(239,68,68,0.5)', glow: 'rgba(239,68,68,0.2)' }
+   635→   635→  }
+   636→   636→
+   637→   637→  return (
+   638→   638→    <ChartPanel icon={MapPin} title="District Threat Matrix" badge={top10.length}>
+   639→   639→      <div className="h-full overflow-y-auto custom-scrollbar">
+   640→   640→        {/* Legend */}
+   641→   641→        <div className="flex items-center gap-3 mb-2.5 px-0.5">
+   642→   642→          <div className="flex items-center gap-1.5">
+   643→   643→            <div className="size-1.5 rounded-full bg-emerald-500" />
+   644→   644→            <span className="text-[8px] tracking-[0.12em] text-slate-600 uppercase font-medium">Low</span>
+   645→   645→          </div>
+   646→   646→          <div className="flex items-center gap-1.5">
+   647→   647→            <div className="size-1.5 rounded-full bg-amber-500" />
+   648→   648→            <span className="text-[8px] tracking-[0.12em] text-slate-600 uppercase font-medium">Medium</span>
+   649→   649→          </div>
+   650→   650→          <div className="flex items-center gap-1.5">
+   651→   651→            <div className="size-1.5 rounded-full bg-red-500" />
+   652→   652→            <span className="text-[8px] tracking-[0.12em] text-slate-600 uppercase font-medium">Critical</span>
+   653→   653→          </div>
+   654→   654→          <div className="ml-auto flex items-center gap-1">
+   655→   655→            <div className="w-8 h-px bg-slate-700" />
+   656→   656→            <span className="text-[7px] tracking-[0.15em] text-slate-600 uppercase">AVG LINE</span>
+   657→   657→          </div>
+   658→   658→        </div>
+   659→   659→
+   660→   660→        <div className="space-y-[3px] relative">
+   661→   661→          {top10.map((d, i) => {
+   662→   662→            const colors = getBarColor(d.count)
+   663→   663→            const widthPct = Math.max(6, (d.count / maxCount) * 100)
+   664→   664→            const isAboveAvg = d.count > avgCount
+   665→   665→            const rank = i + 1
+   666→   666→
+   667→   667→            return (
+   668→   668→              <motion.div
+   669→   669→                key={d.name}
+   670→   670→                initial={{ opacity: 0, x: -16 }}
+   671→   671→                animate={{ opacity: 1, x: 0 }}
+   672→   672→                transition={{ delay: 0.35 + i * 0.045, duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+   673→   673→                className="flex items-center gap-2 group"
+   674→   674→              >
+   675→   675→                {/* Rank number */}
+   676→   676→                <span className="text-[9px] font-mono text-slate-700 w-4 text-right shrink-0 tabular-nums">
+   677→   677→                  {String(rank).padStart(2, '0')}
+   678→   678→                </span>
+   679→   679→
+   680→   680→                {/* District name */}
+   681→   681→                <span className="text-[9px] tracking-wider text-slate-500 uppercase w-[105px] truncate shrink-0 text-right pr-1 font-medium group-hover:text-slate-300 transition-colors">
+   682→   682→                  {d.name.replace(' District', '').replace(' ULB', '')}
+   683→   683→                </span>
+   684→   684→
+   685→   685→                {/* Bar track */}
+   686→   686→                <div className="flex-1 h-[16px] rounded-sm relative overflow-hidden bg-slate-800/40">
+   687→   687→                  <motion.div
+   688→   688→                    initial={{ width: 0 }}
+   689→   689→                    animate={{ width: `${widthPct}%` }}
+   690→   690→                    transition={{ delay: 0.45 + i * 0.05, duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+   691→   691→                    className="h-full rounded-sm relative"
+   692→   692→                    style={{
+   693→   693→                      background: `linear-gradient(90deg, ${colors.bg}, ${colors.border})`,
+   694→   694→                      borderLeft: `2px solid ${colors.border}`,
+   695→   695→                      boxShadow: isAboveAvg ? `0 0 12px ${colors.glow}` : undefined,
+   696→   696→                    }}
+   697→   697→                  />
+   698→   698→                </div>
+   699→   699→
+   700→   700→                {/* Value */}
+   701→   701→                <span
+   702→   702→                  className="text-[10px] font-mono w-[38px] text-right shrink-0 tabular-nums transition-colors"
+   703→   703→                  style={{ color: isAboveAvg ? colors.fill : '#64748b' }}
+   704→   704→                >
+   705→   705→                  {d.count >= 1000 ? `${(d.count / 1000).toFixed(1)}k` : d.count}
+   706→   706→                </span>
+   707→   707→              </motion.div>
+   708→   708→            )
+   709→   709→          })}
+   710→   710→
+   711→   711→          {/* Average threshold marker */}
+   712→   712→          <motion.div
+   713→   713→            initial={{ opacity: 0 }}
+   714→   714→            animate={{ opacity: 1 }}
+   715→   715→            transition={{ delay: 1.2, duration: 0.5 }}
+   716→   716→            className="absolute top-0 bottom-0 pointer-events-none"
+   717→   717→            style={{
+   718→   718→              left: `calc(4px + 105px + 8px + ${(avgCount / maxCount) * 100}% * (100% - 105px - 8px - 4px - 38px) / 100%)`,
+   719→   719→              display: 'none', // Simplified: skip pixel-perfect line
+   720→   720→            }}
+   721→   721→          />
+   722→   722→        </div>
+   723→   723→      </div>
+   724→   724→    </ChartPanel>
+   725→   725→  )
+   726→   726→}
+   727→   727→
+   728→   728→/* ═══════════════════════════════════════════════════════════════
+   729→   729→   CHART 4: 24-HOUR HEATMAP — Custom SVG/DIV Visualization
+   730→   730→   ═══════════════════════════════════════════════════════════════ */
+   731→   731→
+   732→   732→function TimeOfDayHeatmap({ data }: { data: TimeOfDayData[] }) {
+   733→   733→  // Ensure we have all 24 hours
+   734→   734→  const hours = useMemo(() => {
+   735→   735→    const map = new Map(data.map(d => [d.hour, d.count]))
+   736→   736→    return Array.from({ length: 24 }, (_, h) => ({
+   737→   737→      hour: h,
+   738→   738→      count: map.get(h) || 0,
+   739→   739→      label: `${String(h).padStart(2, '0')}:00`,
+   740→   740→    }))
+   741→   741→  }, [data])
+   742→   742→
+   743→   743→  const maxCount = useMemo(() => Math.max(...hours.map(h => h.count), 1), [hours])
+   744→   744→
+   745→   745→  // Top 3 peak hours
+   746→   746→  const peakHours = useMemo(() => {
+   747→   747→    return [...hours].sort((a, b) => b.count - a.count).slice(0, 3).map(h => h.hour)
+   748→   748→  }, [hours])
+   749→   749→
+   750→   750→  // Color interpolation: deep blue → emerald → amber → red
+   751→   751→  const getHeatColor = (count: number) => {
+   752→   752→    if (count === 0) return { bg: 'rgba(30,41,59,0.4)', border: 'rgba(30,41,59,0.6)', text: '#475569' }
+   753→   753→    const ratio = count / maxCount
+   754→   754→
+   755→   755→    if (ratio < 0.25) {
+   756→   756→      const t = ratio / 0.25
+   757→   757→      return {
+   758→   758→        bg: `rgba(30, 58, 138, ${0.2 + t * 0.2})`,
+   759→   759→        border: `rgba(59, 130, 246, ${0.2 + t * 0.3})`,
+   760→   760→        text: '#93c5fd',
+   761→   761→        glow: 'rgba(59, 130, 246, 0.1)',
+   762→   762→      }
+   763→   763→    }
+   764→   764→    if (ratio < 0.5) {
+   765→   765→      const t = (ratio - 0.25) / 0.25
+   766→   766→      return {
+   767→   767→        bg: `rgba(16, 185, 129, ${0.15 + t * 0.25})`,
+   768→   768→        border: `rgba(16, 185, 129, ${0.3 + t * 0.2})`,
+   769→   769→        text: '#6ee7b7',
+   770→   770→        glow: 'rgba(16, 185, 129, 0.12)',
+   771→   771→      }
+   772→   772→    }
+   773→   773→    if (ratio < 0.75) {
+   774→   774→      const t = (ratio - 0.5) / 0.25
+   775→   775→      return {
+   776→   776→        bg: `rgba(245, 158, 11, ${0.15 + t * 0.25})`,
+   777→   777→        border: `rgba(245, 158, 11, ${0.3 + t * 0.25})`,
+   778→   778→        text: '#fcd34d',
+   779→   779→        glow: 'rgba(245, 158, 11, 0.15)',
+   780→   780→      }
+   781→   781→    }
+   782→   782→    const t = (ratio - 0.75) / 0.25
+   783→   783→    return {
+   784→   784→      bg: `rgba(239, 68, 68, ${0.2 + t * 0.3})`,
+   785→   785→      border: `rgba(239, 68, 68, ${0.4 + t * 0.2})`,
+   786→   786→      text: '#fca5a5',
+   787→   787→      glow: 'rgba(239, 68, 68, 0.2)',
+   788→   788→    }
+   789→   789→  }
+   790→   790→
+   791→   791→  const isNight = (h: number) => h >= 21 || h <= 5
+   792→   792→
+   793→   793→  return (
+   794→   794→    <ChartPanel icon={Clock} title="24-Hour Crime Heatmap" badge="24h">
+   795→   795→      <div className="h-full flex flex-col">
+   796→   796→        {/* Legend row */}
+   797→   797→        <div className="flex items-center gap-1.5 mb-2 shrink-0">
+   798→   798→          <span className="text-[7px] tracking-[0.15em] text-slate-600 uppercase font-medium mr-1">Intensity:</span>
+   799→   799→          {[
+   800→   800→            { color: 'rgba(30,58,138,0.4)', label: 'Low' },
+   801→   801→            { color: 'rgba(16,185,129,0.35)', label: 'Med-Low' },
+   802→   802→            { color: 'rgba(245,158,11,0.4)', label: 'Med-High' },
+   803→   803→            { color: 'rgba(239,68,68,0.5)', label: 'Critical' },
+   804→   804→          ].map((l) => (
+   805→   805→            <div key={l.label} className="flex items-center gap-1">
+   806→   806→              <div className="size-2 rounded-sm" style={{ background: l.color, border: `1px solid ${l.color}` }} />
+   807→   807→              <span className="text-[7px] tracking-wider text-slate-600">{l.label}</span>
+   808→   808→            </div>
+   809→   809→          ))}
+   810→   810→          <div className="ml-auto flex items-center gap-1">
+   811→   811→            <div className="size-1.5 rounded-full bg-red-400 animate-pulse" />
+   812→   812→            <span className="text-[7px] tracking-[0.12em] text-slate-500 uppercase">Peak Hrs</span>
+   813→   813→          </div>
+   814→   814→        </div>
+   815→   815→
+   816→   816→        {/* Heatmap grid */}
+   817→   817→        <div className="flex-1 flex items-end gap-[3px] min-h-0 relative">
+   818→   818→          {/* Night overlay strips */}
+   819→   819→          <div className="absolute inset-0 pointer-events-none flex">
+   820→   820→            {/* Night left (0-5) */}
+   821→   821→            <div className="relative" style={{ width: `${(6 / 24) * 100}%` }}>
+   822→   822→              <div className="absolute inset-0 bg-slate-950/30 rounded-sm" />
+   823→   823→            </div>
+   824→   824→            {/* Day gap */}
+   825→   825→            <div style={{ width: `${(15 / 24) * 100}%` }} />
+   826→   826→            {/* Night right (21-23) */}
+   827→   827→            <div className="relative" style={{ width: `${(3 / 24) * 100}%` }}>
+   828→   828→              <div className="absolute inset-0 bg-slate-950/30 rounded-sm" />
+   829→   829→            </div>
+   830→   830→          </div>
+   831→   831→
+   832→   832→          {hours.map((h, i) => {
+   833→   833→            const colors = getHeatColor(h.count)
+   834→   834→            const heightPct = h.count === 0 ? 4 : Math.max(8, (h.count / maxCount) * 100)
+   835→   835→            const isPeak = peakHours.includes(h.hour)
+   836→   836→            const night = isNight(h.hour)
+   837→   837→            const showLabel = h.hour % 3 === 0
+   838→   838→
+   839→   839→            return (
+   840→   840→              <motion.div
+   841→   841→                key={h.hour}
+   842→   842→                className="flex-1 flex flex-col items-center justify-end relative min-w-0"
+   843→   843→                initial={{ scaleY: 0, opacity: 0 }}
+   844→   844→                animate={{ scaleY: 1, opacity: 1 }}
+   845→   845→                transition={{
+   846→   846→                  delay: 0.3 + i * 0.025,
+   847→   847→                  duration: 0.4,
+   848→   848→                  ease: [0.22, 1, 0.36, 1],
+   849→   849→                  transformOrigin: 'bottom',
+   850→   850→                }}
+   851→   851→                style={{ originY: 1 }}
+   852→   852→              >
+   853→   853→                {/* Peak indicator dot */}
+   854→   854→                {isPeak && (
+   855→   855→                  <motion.div
+   856→   856→                    initial={{ scale: 0, opacity: 0 }}
+   857→   857→                    animate={{ scale: 1, opacity: 1 }}
+   858→   858→                    transition={{ delay: 1.2, duration: 0.3 }}
+   859→   859→                    className="mb-1 relative"
+   860→   860→                  >
+   861→   861→                    <div className="size-1.5 rounded-full bg-red-400">
+   862→   862→                      <div className="absolute inset-0 rounded-full bg-red-400 animate-ping opacity-50" />
+   863→   863→                    </div>
+   864→   864→                  </motion.div>
+   865→   865→                )}
+   866→   866→
+   867→   867→                {/* Tooltip on hover via group */}
+   868→   868→                <div className="w-full group relative">
+   869→   869→                  {/* The bar */}
+   870→   870→                  <div
+   871→   871→                    className="w-full rounded-t-sm transition-all duration-200 cursor-pointer relative"
+   872→   872→                    style={{
+   873→   873→                      height: `${heightPct}%`,
+   874→   874→                      minHeight: '4px',
+   875→   875→                      background: colors.bg,
+   876→   876→                      border: `1px solid ${colors.border}`,
+   877→   877→                      boxShadow: h.count > 0 ? `0 0 8px ${colors.glow || 'transparent'}` : undefined,
+   878→   878→                    }}
+   879→   879→                  >
+   880→   880→                    {/* Hover overlay */}
+   881→   881→                    <div className="absolute inset-0 bg-white/0 group-hover:bg-white/5 rounded-t-sm transition-colors" />
+   882→   882→                  </div>
+   883→   883→
+   884→   884→                  {/* Hover tooltip */}
+   885→   885→                  <div className="absolute -top-10 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 whitespace-nowrap">
+   886→   886→                    <div
+   887→   887→                      className="rounded px-2 py-1 text-center border shadow-lg"
+   888→   888→                      style={{
+   889→   889→                        background: '#0a0f1a',
+   890→   890→                        borderColor: colors.border,
+   891→   891→                        boxShadow: `0 4px 12px rgba(0,0,0,0.5), 0 0 12px ${colors.glow || 'transparent'}`,
+   892→   892→                      }}
+   893→   893→                    >
+   894→   894→                      <div className="text-[8px] text-slate-500 font-mono tracking-wider">{h.label}</div>
+   895→   895→                      <div className="text-[11px] font-bold tabular-nums" style={{ color: colors.text }}>
+   896→   896→                        {h.count.toLocaleString()}
+   897→   897→                      </div>
+   898→   898→                    </div>
+   899→   899→                    <div
+   900→   900→                      className="w-0 h-0 mx-auto -mt-px"
+   901→   901→                      style={{
+   902→   902→                        borderLeft: '4px solid transparent',
+   903→   903→                        borderRight: '4px solid transparent',
+   904→   904→                        borderTop: `4px solid ${colors.border}`,
+   905→   905→                      }}
+   906→   906→                    />
+   907→   907→                  </div>
+   908→   908→                </div>
+   909→   909→
+   910→   910→                {/* Hour label */}
+   911→   911→                <div className="mt-1.5 h-3 flex items-center justify-center">
+   912→   912→                  {showLabel ? (
+   913→   913→                    <span className={`text-[8px] font-mono tabular-nums ${night ? 'text-slate-700' : 'text-slate-600'}`}>
+   914→   914→                      {String(h.hour).padStart(2, '0')}
+   915→   915→                    </span>
+   916→   916→                  ) : (
+   917→   917→                    <div className="w-px h-1.5 bg-slate-800/60" />
+   918→   918→                  )}
+   919→   919→                </div>
+   920→   920→              </motion.div>
+   921→   921→            )
+   922→   922→          })}
+   923→   923→
+   924→   924→          {/* Night labels */}
+   925→   925→          <div
+   926→   926→            className="absolute bottom-0 pointer-events-none flex items-center"
+   927→   927→            style={{ left: `${(3 / 24) * 100}%`, transform: 'translateX(-50%)' }}
+   928→   928→          >
+   929→   929→            <span className="text-[7px] tracking-[0.2em] text-slate-700/60 uppercase font-bold">Night</span>
+   930→   930→          </div>
+   931→   931→          <div
+   932→   932→            className="absolute bottom-0 pointer-events-none flex items-center"
+   933→   933→            style={{ left: `${(22 / 24) * 100}%`, transform: 'translateX(-50%)' }}
+   934→   934→          >
+   935→   935→            <span className="text-[7px] tracking-[0.2em] text-slate-700/60 uppercase font-bold">Night</span>
+   936→   936→          </div>
+   937→   937→        </div>
+   938→   938→      </div>
+   939→   939→    </ChartPanel>
+   940→   940→  )
+   941→   941→}
+   942→   942→
+   943→   943→/* ═══════════════════════════════════════════════════════════════
+   944→   944→   MAIN COMPONENT
+   945→   945→   ═══════════════════════════════════════════════════════════════ */
+   946→   946→
+   947→   947→export default function TrendsTab() {
+   948→   948→  const [crimeTypes, setCrimeTypes] = useState<CrimeTypeData[]>([])
+   949→   949→  const [monthly, setMonthly] = useState<MonthlyData[]>([])
+   950→   950→  const [districts, setDistricts] = useState<DistrictData[]>([])
+   951→   951→  const [timeOfDay, setTimeOfDay] = useState<TimeOfDayData[]>([])
+   952→   952→  const [loading, setLoading] = useState(true)
+   953→   953→  const [error, setError] = useState<string | null>(null)
+   954→   954→
+   955→   955→  useEffect(() => {
+   956→   956→    let cancelled = false
+   957→   957→
+   958→   958→    Promise.all([
+   959→   959→      fetch('/api/trends/crime-types').then(r => r.json()),
+   960→   960→      fetch('/api/trends/monthly').then(r => r.json()),
+   961→   961→      fetch('/api/trends/district-comparison').then(r => r.json()),
+   962→   962→      fetch('/api/trends/time-of-day').then(r => r.json()),
+   963→   963→    ])
+   964→   964→      .then(([ct, m, d, t]) => {
+   965→   965→        if (cancelled) return
+   966→   966→        setCrimeTypes(Array.isArray(ct?.data) ? ct.data : Array.isArray(ct) ? ct : [])
+   967→   967→        setMonthly(Array.isArray(m?.data) ? m.data : Array.isArray(m) ? m : [])
+   968→   968→        setDistricts(Array.isArray(d?.data) ? d.data : Array.isArray(d) ? d : [])
+   969→   969→        setTimeOfDay(Array.isArray(t?.data) ? t.data : Array.isArray(t) ? t : [])
+   970→   970→        setLoading(false)
+   971→   971→      })
+   972→   972→      .catch((err: any) => {
+   973→   973→        if (!cancelled) {
+   974→   974→          setError(err.message || 'Failed to load trends data')
+   975→   975→          setLoading(false)
+   976→   976→        }
+   977→   977→      })
+   978→   978→
+   979→   979→    return () => { cancelled = true }
+   980→   980→  }, [])
+   981→   981→
+   982→   982→  /* ── Error State ── */
+   983→   983→  if (error) {
+   984→   984→    return (
+   985→   985→      <div className="flex flex-col items-center justify-center min-h-[200px] gap-3 text-slate-400">
+   986→   986→        <BarChart3 className="size-10 text-red-400/60" />
+   987→   987→        <p className="text-sm">Failed to load trends data</p>
+   988→   988→        <p className="text-xs text-slate-600">{error}</p>
+   989→   989→      </div>
+   990→   990→    )
+   991→   991→  }
+   992→   992→
+   993→   993→  return (
+   994→   994→    <motion.div
+   995→   995→      variants={containerVariants}
+   996→   996→      initial="hidden"
+   997→   997→      animate="visible"
+   998→   998→      className="flex flex-col gap-3 overflow-y-auto custom-scrollbar pr-1"
+   999→   999→    >
+  1000→  1000→      {/* ── Header Bar ── */}
+  1001→  1001→      <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+  1002→  1002→        <div className="flex items-center gap-2.5">
+  1003→  1003→          <div className="flex items-center gap-1.5">
+  1004→  1004→            <div className="relative">
+  1005→  1005→              <BarChart3 className="size-4 text-emerald-400" />
+  1006→  1006→              <div className="absolute -inset-1 bg-emerald-400/15 rounded-full blur-sm" />
+  1007→  1007→            </div>
+  1008→  1008→            <h3 className="text-[13px] font-bold tracking-wider text-slate-200 uppercase">Trend Analytics</h3>
+  1009→  1009→          </div>
+  1010→  1010→          <div className="hidden sm:block h-4 w-px bg-slate-700/60" />
+  1011→  1011→          <span className="hidden sm:block text-[10px] tracking-widest text-slate-600 uppercase">Intelligence briefing display</span>
+  1012→  1012→        </div>
+  1013→  1013→
+  1014→  1014→        <div className="flex items-center gap-1.5">
+  1015→  1015→          <div className="flex items-center gap-1 text-[9px] text-slate-600 tracking-wider">
+  1016→  1016→            <div className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+  1017→  1017→            <span className="uppercase">Live</span>
+  1018→  1018→          </div>
+  1019→  1019→          <div className="h-4 w-px bg-slate-700/40" />
+  1020→  1020→          <div className="flex items-center gap-1 bg-slate-800/60 rounded-md px-1 py-0.5 border border-slate-700/30">
+  1021→  1021→            {['7D', '30D', '90D', '1Y'].map((range) => (
+  1022→  1022→              <button
+  1023→  1023→                key={range}
+  1024→  1024→                className={`px-2 py-0.5 rounded text-[10px] font-mono tracking-wider transition-all ${
+  1025→  1025→                  range === '1Y'
+  1026→  1026→                    ? 'bg-emerald-500/15 text-emerald-400 shadow-sm shadow-emerald-500/10'
+  1027→  1027→                    : 'text-slate-500 hover:text-slate-300 hover:bg-slate-700/30'
+  1028→  1028→                }`}
+  1029→  1029→              >
+  1030→  1030→                {range}
+  1031→  1031→              </button>
+  1032→  1032→            ))}
+  1033→  1033→          </div>
+  1034→  1034→        </div>
+  1035→  1035→      </motion.div>
+  1036→  1036→
+  1037→  1037→      {/* ── Trend Summary Bar ── */}
+  1038→  1038→      <AnimatePresence>
+  1039→  1039→        {!loading && (
+  1040→  1040→          <motion.div
+  1041→  1041→            initial={{ opacity: 0, height: 0 }}
+  1042→  1042→            animate={{ opacity: 1, height: 'auto' }}
+  1043→  1043→            exit={{ opacity: 0, height: 0 }}
+  1044→  1044→            transition={{ duration: 0.4 }}
+  1045→  1045→          >
+  1046→  1046→            <TrendSummaryBar
+  1047→  1047→              crimeTypes={crimeTypes}
+  1048→  1048→              monthly={monthly}
+  1049→  1049→              districts={districts}
+  1050→  1050→              timeOfDay={timeOfDay}
+  1051→  1051→            />
+  1052→  1052→          </motion.div>
+  1053→  1053→        )}
+  1054→  1054→      </AnimatePresence>
+  1055→  1055→
+  1056→  1056→      {/* ── 2×2 Chart Grid ── */}
+  1057→  1057→      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 flex-1 min-h-0">
+  1058→  1058→        {loading ? (
+  1059→  1059→          <>
+  1060→  1060→            <motion.div variants={itemVariants} className="min-h-[200px] md:min-h-[260px]">
+  1061→  1061→              <ShimmerPanel />
+  1062→  1062→            </motion.div>
+  1063→  1063→            <motion.div variants={itemVariants} className="min-h-[200px] md:min-h-[260px]">
+  1064→  1064→              <ShimmerPanel />
+  1065→  1065→            </motion.div>
+  1066→  1066→            <motion.div variants={itemVariants} className="min-h-[200px] md:min-h-[260px]">
+  1067→  1067→              <ShimmerPanel />
+  1068→  1068→            </motion.div>
+  1069→  1069→            <motion.div variants={itemVariants} className="min-h-[200px] md:min-h-[260px]">
+  1070→  1070→              <ShimmerPanel />
+  1071→  1071→            </motion.div>
+  1072→  1072→          </>
+  1073→  1073→        ) : (
+  1074→  1074→          <>
+  1075→  1075→            <motion.div variants={itemVariants} className="min-h-[200px] md:min-h-[260px]">
+  1076→  1076→              <CrimeTypeChart data={crimeTypes} />
+  1077→  1077→            </motion.div>
+  1078→  1078→            <motion.div variants={itemVariants} className="min-h-[200px] md:min-h-[260px]">
+  1079→  1079→              <MonthlyTrendChart data={monthly} />
+  1080→  1080→            </motion.div>
+  1081→  1081→            <motion.div variants={itemVariants} className="min-h-[200px] md:min-h-[260px]">
+  1082→  1082→              <DistrictComparisonChart data={districts} />
+  1083→  1083→            </motion.div>
+  1084→  1084→            <motion.div variants={itemVariants} className="min-h-[200px] md:min-h-[260px]">
+  1085→  1085→              <TimeOfDayHeatmap data={timeOfDay} />
+  1086→  1086→            </motion.div>
+  1087→  1087→          </>
+  1088→  1088→        )}
+  1089→  1089→      </div>
+  1090→  1090→    </motion.div>
+  1091→  1091→  )
+  1092→  1092→}

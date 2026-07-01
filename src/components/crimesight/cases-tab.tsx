@@ -165,7 +165,7 @@ export default function CasesTab() {
         const res = await fetch(`/api/cases?${params}`)
         const data = await res.json()
         if (!cancelled) {
-          setCases(data.data || [])
+          setCases(data.cases || [])
           setPagination(data.pagination || null)
         }
       } catch {
@@ -219,9 +219,8 @@ export default function CasesTab() {
           district_rowid: formDistrict,
           crime_type_rowid: formCrimeType,
           complaint_mode: formComplaintMode,
-          description: formDescription,
-          location: formLocation,
-          suspect_name: formSuspectName,
+          case_priority: 'Medium',
+          place_of_occurrence: formLocation,
         }),
       })
       setDialogOpen(false)

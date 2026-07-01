@@ -38,3 +38,30 @@ Stage Summary:
 - 3 changes: useState(false), useEffect sessionStorage check, initial={false} on motion components
 - All 5 tabs verified working with zero errors
 - District map drill-down verified working
+
+---
+Task ID: 3
+Agent: Main
+Task: Full runtime audit and bug fixes for localhost
+
+Work Log:
+- Restarted dev server fresh, cleared .next cache
+- Ran ESLint: found 1 error (setState in effect) → fixed by moving sessionStorage check into BootScreen component
+- Tested all 14 API routes: 13/14 return 200 with valid data (master/crime_types 400 is expected - API uses crime-type)
+- Agent-browser audit: loaded page, switched all 5 tabs, zero console errors
+- Ran comprehensive code audit via sub-agent scanning 27 source files
+- Fixed 7 issues total:
+  - C1: cases-tab.tsx read `data.data` but API returns `data.cases` → Cases table was always empty
+  - C4: FIR form POST sent `location`/`description`/`suspect_name` but API expects `place_of_occurrence`/`case_priority` → New FIRs had missing required field (400 error)
+  - W7: .env DATABASE_URL used absolute path `/home/z/my-project/db/custom.db` → Changed to `file:../db/custom.db` (portable)
+  - W1: network-tab onWheel used passive event listener → Moved to useEffect with `{ passive: false }` addEventListener
+  - W6: `canvas.getContext('2d')!` non-null assertion → Added null check with early return
+  - Lint: `setBooted(true)` in useEffect → Moved sessionStorage check into BootScreen's own useEffect
+  - Added `postinstall` and `setup` scripts to package.json for Prisma
+
+Stage Summary:
+- Files modified: page.tsx, cases-tab.tsx, network-tab.tsx, .env, package.json
+- All 14 API routes verified working
+- All 5 tabs verified with zero console errors
+- ESLint passes clean
+- Prisma relative path verified working

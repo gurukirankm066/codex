@@ -69,11 +69,18 @@ function BootScreen({ onDone }: { onDone: () => void }) {
   const [done, setDone] = useState(false)
   const ref = useRef(false)
 
+  // Skip boot animation if already booted
   useEffect(() => {
+    try {
+      if (sessionStorage.getItem('crimesight-booted')) {
+        onDone()
+        return
+      }
+    } catch {}
     const id = setInterval(() => setPct(p => { const n = p + 4; return n >= 100 ? 100 : n }), 50)
     const t = setTimeout(() => { clearInterval(id); setPct(100); setDone(true) }, 1300)
     return () => { clearInterval(id); clearTimeout(t) }
-  }, [])
+  }, [onDone])
 
   useEffect(() => {
     if (done && !ref.current) { ref.current = true; setTimeout(onDone, 400) }
@@ -101,15 +108,6 @@ export default function Home() {
   const handleBoot = useCallback(() => {
     try { sessionStorage.setItem('crimesight-booted', '1') } catch {}
     setBooted(true)
-  }, [])
-
-  // Skip boot screen if already booted (runs only on client after hydration)
-  useEffect(() => {
-    try {
-      if (sessionStorage.getItem('crimesight-booted')) {
-        setBooted(true)
-      }
-    } catch {}
   }, [])
 
   useEffect(() => {

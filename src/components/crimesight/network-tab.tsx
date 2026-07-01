@@ -78,7 +78,8 @@ export default function NetworkTab() {
       const rect = container.getBoundingClientRect()
       canvas.width = rect.width * dpr
       canvas.height = rect.height * dpr
-      const ctx = canvas.getContext('2d')!
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
       ctx.scale(dpr, dpr)
       ctx.clearRect(0, 0, rect.width, rect.height)
       timeRef.current = Date.now() / 1000
@@ -416,22 +417,26 @@ export default function NetworkTab() {
     dragRef.current = { node: null, startX: 0, startY: 0, dragging: false }
   }, [selectedNode])
 
-  const handleWheel = useCallback((e: React.WheelEvent) => {
-    e.preventDefault()
-    const factor = e.deltaY < 0 ? 1.12 : 0.89
-    setTransform(t => {
-      const newK = Math.max(0.2, Math.min(5, t.k * factor))
-      const canvas = canvasRef.current
-      if (!canvas) return { ...t, k: newK }
-      const rect = canvas.getBoundingClientRect()
-      const mx = e.clientX - rect.left
-      const my = e.clientY - rect.top
-      return {
-        x: mx - (mx - t.x) * (newK / t.k),
-        y: my - (my - t.y) * (newK / t.k),
-        k: newK,
-      }
-    })
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const handler = (e: WheelEvent) => {
+      e.preventDefault()
+      const factor = e.deltaY < 0 ? 1.12 : 0.89
+      setTransform(t => {
+        const newK = Math.max(0.2, Math.min(5, t.k * factor))
+        const rect = canvas.getBoundingClientRect()
+        const mx = e.clientX - rect.left
+        const my = e.clientY - rect.top
+        return {
+          x: mx - (mx - t.x) * (newK / t.k),
+          y: my - (my - t.y) * (newK / t.k),
+          k: newK,
+        }
+      })
+    }
+    canvas.addEventListener('wheel', handler, { passive: false })
+    return () => canvas.removeEventListener('wheel', handler)
   }, [])
 
   const handleDblClick = useCallback((e: React.MouseEvent) => {
@@ -550,7 +555,6 @@ export default function NetworkTab() {
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
             onMouseLeave={handleMouseUp}
-            onWheel={handleWheel}
             onDoubleClick={handleDblClick}
           />
 

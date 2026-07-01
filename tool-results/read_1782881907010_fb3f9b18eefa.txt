@@ -1,0 +1,689 @@
+     1→'use client'
+     2→
+     3→import { useEffect, useState, useRef } from 'react'
+     4→import { Button } from '@/components/ui/button'
+     5→import { Input } from '@/components/ui/input'
+     6→import { Label } from '@/components/ui/label'
+     7→import { Textarea } from '@/components/ui/textarea'
+     8→import {
+     9→  Select,
+    10→  SelectContent,
+    11→  SelectItem,
+    12→  SelectTrigger,
+    13→  SelectValue,
+    14→} from '@/components/ui/select'
+    15→import {
+    16→  Dialog,
+    17→  DialogContent,
+    18→  DialogHeader,
+    19→  DialogTitle,
+    20→} from '@/components/ui/dialog'
+    21→import {
+    22→  Plus,
+    23→  Search,
+    24→  Loader2,
+    25→  ShieldAlert,
+    26→  Eye,
+    27→  ChevronLeft,
+    28→  ChevronRight,
+    29→  X,
+    30→  FileText,
+    31→  Clock,
+    32→  MapPin,
+    33→  AlertTriangle,
+    34→  Filter,
+    35→} from 'lucide-react'
+    36→import { motion, AnimatePresence } from 'framer-motion'
+    37→
+    38→// ===================== Types =====================
+    39→
+    40→interface CaseRow {
+    41→  ROWID: string
+    42→  fir_number: string
+    43→  crime_type_name: string
+    44→  district_name: string
+    45→  case_status: string
+    46→  case_priority: string
+    47→  complaint_datetime: string
+    48→  [key: string]: unknown
+    49→}
+    50→
+    51→interface Pagination {
+    52→  page: number
+    53→  limit: number
+    54→  total: number
+    55→  pages: number
+    56→}
+    57→
+    58→interface DistrictOption {
+    59→  id: string
+    60→  name: string
+    61→}
+    62→
+    63→interface CrimeTypeOption {
+    64→  ROWID: string
+    65→  crime_type_name: string
+    66→}
+    67→
+    68→// ===================== Constants =====================
+    69→
+    70→const STATUS_OPTIONS = [
+    71→  'All',
+    72→  'Open',
+    73→  'Under Investigation',
+    74→  'Charge Sheet Filed',
+    75→  'Closed',
+    76→]
+    77→
+    78→const PRIORITY_OPTIONS = ['All', 'Critical', 'High', 'Medium', 'Low']
+    79→
+    80→const COMPLAINT_MODES = ['Written', 'Oral', 'Online', 'Telephone', 'Email']
+    81→
+    82→const statusStyles: Record<string, string> = {
+    83→  'Open': 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 shadow-[0_0_8px_rgba(16,185,129,0.15)]',
+    84→  'Under Investigation': 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+    85→  'Charge Sheet Filed': 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
+    86→  'Closed': 'bg-slate-500/15 text-slate-400 border-slate-500/30',
+    87→}
+    88→
+    89→const priorityStyles: Record<string, string> = {
+    90→  'Critical': 'bg-red-500/15 text-red-400 border-red-500/30 shadow-[0_0_6px_rgba(239,68,68,0.15)]',
+    91→  'High': 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+    92→  'Medium': 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30',
+    93→  'Low': 'bg-slate-500/15 text-slate-400 border-slate-500/30',
+    94→}
+    95→
+    96→const priorityBorderStyles: Record<string, string> = {
+    97→  'Critical': 'border-l-red-500',
+    98→  'High': 'border-l-amber-500',
+    99→  'Medium': 'border-l-yellow-500',
+   100→  'Low': 'border-l-emerald-500',
+   101→}
+   102→
+   103→function timeAgo(dateStr: string): string {
+   104→  if (!dateStr) return '-'
+   105→  const now = new Date()
+   106→  const date = new Date(dateStr.replace(' ', 'T').substring(0, 19))
+   107→  const seconds = Math.floor((now.getTime() - date.getTime()) / 1000)
+   108→  if (seconds < 0) return 'just now'
+   109→  if (seconds < 60) return 'just now'
+   110→  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`
+   111→  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`
+   112→  if (seconds < 2592000) return `${Math.floor(seconds / 86400)}d ago`
+   113→  return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })
+   114→}
+   115→
+   116→function formatDate(dateStr: string): string {
+   117→  if (!dateStr) return '-'
+   118→  const date = new Date(dateStr.replace(' ', 'T').substring(0, 19))
+   119→  return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+   120→}
+   121→
+   122→// ===================== Component =====================
+   123→
+   124→export default function CasesTab() {
+   125→  const [cases, setCases] = useState<CaseRow[]>([])
+   126→  const [pagination, setPagination] = useState<Pagination | null>(null)
+   127→  const [loading, setLoading] = useState(true)
+   128→  const [search, setSearch] = useState('')
+   129→  const [districtFilter, setDistrictFilter] = useState('all')
+   130→  const [crimeTypeFilter, setCrimeTypeFilter] = useState('all')
+   131→  const [statusFilter, setStatusFilter] = useState('All')
+   132→  const [priorityFilter, setPriorityFilter] = useState('All')
+   133→  const [page, setPage] = useState(1)
+   134→  const [districts, setDistricts] = useState<DistrictOption[]>([])
+   135→  const [crimeTypes, setCrimeTypes] = useState<CrimeTypeOption[]>([])
+   136→  const [dialogOpen, setDialogOpen] = useState(false)
+   137→  const [submitting, setSubmitting] = useState(false)
+   138→  const [selectedCase, setSelectedCase] = useState<CaseRow | null>(null)
+   139→  const [detailOpen, setDetailOpen] = useState(false)
+   140→  const searchTimeout = useRef<ReturnType<typeof setTimeout>>()
+   141→
+   142→  const [refreshKey, setRefreshKey] = useState(0)
+   143→  const [formDistrict, setFormDistrict] = useState('')
+   144→  const [formCrimeType, setFormCrimeType] = useState('')
+   145→  const [formComplaintMode, setFormComplaintMode] = useState('')
+   146→  const [formDescription, setFormDescription] = useState('')
+   147→  const [formLocation, setFormLocation] = useState('')
+   148→  const [formSuspectName, setFormSuspectName] = useState('')
+   149→
+   150→  // Fetch cases
+   151→  useEffect(() => {
+   152→    let cancelled = false
+   153→    const load = async () => {
+   154→      setLoading(true)
+   155→      try {
+   156→        const params = new URLSearchParams({
+   157→          page: String(page),
+   158→          limit: '12',
+   159→          search,
+   160→          district: districtFilter,
+   161→          crimeType: crimeTypeFilter,
+   162→          status: statusFilter === 'All' ? '' : statusFilter,
+   163→          priority: priorityFilter === 'All' ? '' : priorityFilter,
+   164→        })
+   165→        const res = await fetch(`/api/cases?${params}`)
+   166→        const data = await res.json()
+   167→        if (!cancelled) {
+   168→          setCases(data.data || [])
+   169→          setPagination(data.pagination || null)
+   170→        }
+   171→      } catch {
+   172→        if (!cancelled) setCases([])
+   173→      }
+   174→      if (!cancelled) setLoading(false)
+   175→    }
+   176→    load()
+   177→    return () => { cancelled = true }
+   178→  }, [page, search, districtFilter, crimeTypeFilter, statusFilter, priorityFilter, refreshKey])
+   179→
+   180→  // Fetch filter options
+   181→  useEffect(() => {
+   182→    Promise.all([
+   183→      fetch('/api/districts').then(r => r.json()),
+   184→      fetch('/api/master/crime-type').then(r => r.json()),
+   185→    ]).then(([d, c]) => {
+   186→      setDistricts(Array.isArray(d) ? d : Array.isArray(d?.districts) ? d.districts : [])
+   187→      setCrimeTypes(Array.isArray(c) ? c : Array.isArray(c?.crimeTypes) ? c.crimeTypes : [])
+   188→    }).catch(() => {})
+   189→  }, [])
+   190→
+   191→  // Search debounce
+   192→  const handleSearch = (value: string) => {
+   193→    setSearch(value)
+   194→    setPage(1)
+   195→    if (searchTimeout.current) clearTimeout(searchTimeout.current)
+   196→    searchTimeout.current = setTimeout(() => {}, 300)
+   197→  }
+   198→
+   199→  const clearFilters = () => {
+   200→    setSearch('')
+   201→    setDistrictFilter('all')
+   202→    setCrimeTypeFilter('all')
+   203→    setStatusFilter('All')
+   204→    setPriorityFilter('All')
+   205→    setPage(1)
+   206→  }
+   207→
+   208→  const hasActiveFilters = search || districtFilter !== 'all' || crimeTypeFilter !== 'all' || statusFilter !== 'All' || priorityFilter !== 'All'
+   209→
+   210→  // Submit new FIR
+   211→  const handleSubmit = async () => {
+   212→    if (!formDistrict || !formCrimeType) return
+   213→    setSubmitting(true)
+   214→    try {
+   215→      await fetch('/api/cases', {
+   216→        method: 'POST',
+   217→        headers: { 'Content-Type': 'application/json' },
+   218→        body: JSON.stringify({
+   219→          district_rowid: formDistrict,
+   220→          crime_type_rowid: formCrimeType,
+   221→          complaint_mode: formComplaintMode,
+   222→          description: formDescription,
+   223→          location: formLocation,
+   224→          suspect_name: formSuspectName,
+   225→        }),
+   226→      })
+   227→      setDialogOpen(false)
+   228→      resetForm()
+   229→      setPage(1)
+   230→      setRefreshKey(k => k + 1)
+   231→    } catch {
+   232→      // silently fail
+   233→    }
+   234→    setSubmitting(false)
+   235→  }
+   236→
+   237→  const resetForm = () => {
+   238→    setFormDistrict('')
+   239→    setFormCrimeType('')
+   240→    setFormComplaintMode('')
+   241→    setFormDescription('')
+   242→    setFormLocation('')
+   243→    setFormSuspectName('')
+   244→  }
+   245→
+   246→  const openDetail = (c: CaseRow) => {
+   247→    setSelectedCase(c)
+   248→    setDetailOpen(true)
+   249→  }
+   250→
+   251→  // Pagination
+   252→  const pageNumbers = (() => {
+   253→    if (!pagination) return []
+   254→    const total = pagination.pages
+   255→    const current = pagination.page
+   256→    const pages: (number | string)[] = []
+   257→    if (total <= 7) {
+   258→      for (let i = 1; i <= total; i++) pages.push(i)
+   259→    } else {
+   260→      pages.push(1)
+   261→      if (current > 3) pages.push('...')
+   262→      for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) pages.push(i)
+   263→      if (current < total - 2) pages.push('...')
+   264→      pages.push(total)
+   265→    }
+   266→    return pages
+   267→  })()
+   268→
+   269→  return (
+   270→    <div className="flex flex-col gap-3">
+   271→      {/* ─── FILTER BAR ─── */}
+   272→      <div className="glow-card rounded-xl px-4 py-3 shrink-0">
+   273→        <div className="flex flex-wrap items-center gap-2">
+   274→          {/* Search */}
+   275→          <div className="relative flex-1 min-w-[200px]">
+   276→            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-slate-600" />
+   277→            <Input
+   278→              value={search}
+   279→              onChange={e => handleSearch(e.target.value)}
+   280→              placeholder="Search FIR #, district, crime type..."
+   281→              className="h-8 pl-8 bg-black/30 border-white/[0.06] font-mono text-xs text-slate-200 placeholder:text-slate-700 focus-visible:border-emerald-500/30 focus-visible:ring-emerald-500/10 rounded-md"
+   282→            />
+   283→          </div>
+   284→
+   285→          {/* District filter */}
+   286→          <Select value={districtFilter} onValueChange={v => { setDistrictFilter(v); setPage(1) }}>
+   287→            <SelectTrigger className="w-[140px] h-8 bg-black/30 border-white/[0.06] text-[10px] text-slate-400 rounded-md">
+   288→              <MapPin className="size-3 mr-1 text-slate-600" />
+   289→              <SelectValue placeholder="District" />
+   290→            </SelectTrigger>
+   291→            <SelectContent className="bg-[#0a0f1a] border-white/[0.08]">
+   292→              <SelectItem value="all" className="text-xs">All Districts</SelectItem>
+   293→              {districts.map(d => (
+   294→                <SelectItem key={d.id} value={d.id} className="text-xs">{d.name}</SelectItem>
+   295→              ))}
+   296→            </SelectContent>
+   297→          </Select>
+   298→
+   299→          {/* Crime type filter */}
+   300→          <Select value={crimeTypeFilter} onValueChange={v => { setCrimeTypeFilter(v); setPage(1) }}>
+   301→            <SelectTrigger className="w-[140px] h-8 bg-black/30 border-white/[0.06] text-[10px] text-slate-400 rounded-md">
+   302→              <ShieldAlert className="size-3 mr-1 text-slate-600" />
+   303→              <SelectValue placeholder="Crime Type" />
+   304→            </SelectTrigger>
+   305→            <SelectContent className="bg-[#0a0f1a] border-white/[0.08]">
+   306→              <SelectItem value="all" className="text-xs">All Types</SelectItem>
+   307→              {crimeTypes.map(c => (
+   308→                <SelectItem key={c.ROWID} value={c.ROWID} className="text-xs">{c.crime_type_name}</SelectItem>
+   309→              ))}
+   310→            </SelectContent>
+   311→          </Select>
+   312→
+   313→          {/* Status */}
+   314→          <Select value={statusFilter} onValueChange={v => { setStatusFilter(v); setPage(1) }}>
+   315→            <SelectTrigger className="w-[130px] h-8 bg-black/30 border-white/[0.06] text-[10px] text-slate-400 rounded-md">
+   316→              <SelectValue placeholder="Status" />
+   317→            </SelectTrigger>
+   318→            <SelectContent className="bg-[#0a0f1a] border-white/[0.08]">
+   319→              {STATUS_OPTIONS.map(s => (
+   320→                <SelectItem key={s} value={s} className="text-xs">{s}</SelectItem>
+   321→              ))}
+   322→            </SelectContent>
+   323→          </Select>
+   324→
+   325→          {/* Priority */}
+   326→          <Select value={priorityFilter} onValueChange={v => { setPriorityFilter(v); setPage(1) }}>
+   327→            <SelectTrigger className="w-[110px] h-8 bg-black/30 border-white/[0.06] text-[10px] text-slate-400 rounded-md">
+   328→              <SelectValue placeholder="Priority" />
+   329→            </SelectTrigger>
+   330→            <SelectContent className="bg-[#0a0f1a] border-white/[0.08]">
+   331→              {PRIORITY_OPTIONS.map(p => (
+   332→                <SelectItem key={p} value={p} className="text-xs">{p}</SelectItem>
+   333→              ))}
+   334→            </SelectContent>
+   335→          </Select>
+   336→
+   337→          {/* Clear + New FIR */}
+   338→          <div className="flex items-center gap-2 ml-auto">
+   339→            {hasActiveFilters && (
+   340→              <Button variant="ghost" size="sm" onClick={clearFilters} className="h-8 px-2 text-[9px] text-slate-500 hover:text-red-400 hover:bg-red-500/10">
+   341→                <X className="size-3 mr-1" />
+   342→                CLEAR
+   343→              </Button>
+   344→            )}
+   345→            <Button
+   346→              onClick={() => setDialogOpen(true)}
+   347→              className="h-8 px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-semibold tracking-wider rounded-md shadow-[0_0_12px_rgba(16,185,129,0.2)]"
+   348→            >
+   349→              <Plus className="size-3.5 mr-1.5" />
+   350→              NEW FIR
+   351→            </Button>
+   352→          </div>
+   353→        </div>
+   354→
+   355→        {/* Result count */}
+   356→        <div className="flex items-center gap-2 mt-2 px-1">
+   357→          <div className="w-1.5 h-1.5 rounded-full bg-emerald-500/60" />
+   358→          <span className="text-[9px] font-mono text-slate-600 tracking-wider">
+   359→            {loading ? 'SCANNING DATABASE...' : pagination ? `SHOWING ${((pagination.page - 1) * pagination.limit) + 1}–${Math.min(pagination.page * pagination.limit, pagination.total)} OF ${pagination.total} CASES` : 'NO RESULTS'}
+   360→          </span>
+   361→        </div>
+   362→      </div>
+   363→
+   364→      {/* ─── TABLE AREA ─── */}
+   365→      <div className="glow-card rounded-xl overflow-hidden flex flex-col">
+   366→        {/* Table top accent line */}
+   367→        <div className="h-[2px] bg-gradient-to-r from-emerald-500/40 via-emerald-500/10 to-transparent shrink-0" />
+   368→
+   369→        <div className="flex-1 overflow-auto custom-scrollbar">
+   370→          <table className="w-full">
+   371→            <thead className="sticky top-0 z-10">
+   372→              <tr className="bg-[#080d16] border-b border-white/[0.06]">
+   373→                {['FIR NUMBER', 'CRIME TYPE', 'DISTRICT', 'STATUS', 'PRIORITY', 'DATE', ''].map((h) => (
+   374→                  <th
+   375→                    key={h}
+   376→                    className={`text-[9px] font-bold tracking-[0.15em] text-slate-500 uppercase text-left px-3 py-2.5 whitespace-nowrap ${h === '' ? 'w-10' : ''}`}
+   377→                  >
+   378→                    {h}
+   379→                  </th>
+   380→                ))}
+   381→              </tr>
+   382→            </thead>
+   383→            <tbody>
+   384→              {loading ? (
+   385→                // Skeleton rows
+   386→                Array.from({ length: 8 }).map((_, i) => (
+   387→                  <tr key={`skel-${i}`} className="border-b border-white/[0.02]">
+   388→                    {Array.from({ length: 7 }).map((_, j) => (
+   389→                      <td key={j} className="px-3 py-3">
+   390→                        <div className="h-3 bg-white/[0.03] rounded animate-pulse" style={{ width: `${50 + Math.random() * 50}%` }} />
+   391→                      </td>
+   392→                    ))}
+   393→                  </tr>
+   394→                ))
+   395→              ) : cases.length === 0 ? (
+   396→                <tr>
+   397→                  <td colSpan={7}>
+   398→                    <div className="flex flex-col items-center justify-center py-20 gap-3">
+   399→                      <FileText className="size-8 text-slate-800" />
+   400→                      <p className="text-[11px] tracking-[0.2em] text-slate-600 uppercase font-semibold">No Cases Found</p>
+   401→                      <p className="text-[10px] text-slate-700">Adjust filters or file a new FIR</p>
+   402→                    </div>
+   403→                  </td>
+   404→                </tr>
+   405→              ) : (
+   406→                <AnimatePresence>
+   407→                  {cases.map((c, i) => {
+   408→                    const pBorder = priorityBorderStyles[c.case_priority] || 'border-l-transparent'
+   409→                    return (
+   410→                      <motion.tr
+   411→                        key={c.ROWID}
+   412→                        initial={{ opacity: 0, x: -8 }}
+   413→                        animate={{ opacity: 1, x: 0 }}
+   414→                        transition={{ delay: i * 0.02, duration: 0.2 }}
+   415→                        className={`border-b border-white/[0.02] border-l-2 ${pBorder} cursor-pointer transition-colors hover:bg-white/[0.02] group`}
+   416→                        onClick={() => openDetail(c)}
+   417→                      >
+   418→                        <td className="px-3 py-2.5">
+   419→                          <span className="text-[11px] font-mono text-emerald-400/90 tracking-wider">{c.fir_number || '-'}</span>
+   420→                        </td>
+   421→                        <td className="px-3 py-2.5">
+   422→                          <span className="text-[11px] text-slate-300">{c.crime_type_name || '-'}</span>
+   423→                        </td>
+   424→                        <td className="px-3 py-2.5">
+   425→                          <span className="text-[11px] text-slate-400 flex items-center gap-1">
+   426→                            <MapPin className="size-2.5 text-slate-600" />
+   427→                            {c.district_name || '-'}
+   428→                          </span>
+   429→                        </td>
+   430→                        <td className="px-3 py-2.5">
+   431→                          <span className={`inline-flex items-center text-[9px] px-1.5 py-0.5 rounded border font-medium ${statusStyles[c.case_status] || 'bg-slate-500/15 text-slate-400 border-slate-500/30'}`}>
+   432→                            {c.case_status === 'Open' && <span className="w-1 h-1 rounded-full bg-emerald-400 mr-1 animate-pulse" />}
+   433→                            {c.case_status || '-'}
+   434→                          </span>
+   435→                        </td>
+   436→                        <td className="px-3 py-2.5">
+   437→                          <span className={`inline-flex items-center text-[9px] px-1.5 py-0.5 rounded border font-medium ${priorityStyles[c.case_priority] || 'bg-slate-500/15 text-slate-400 border-slate-500/30'}`}>
+   438→                            {c.case_priority === 'Critical' && <AlertTriangle className="size-2.5 mr-0.5" />}
+   439→                            {c.case_priority || '-'}
+   440→                          </span>
+   441→                        </td>
+   442→                        <td className="px-3 py-2.5">
+   443→                          <span className="text-[10px] text-slate-500 font-mono" title={formatDate(c.complaint_datetime)}>
+   444→                            {timeAgo(c.complaint_datetime)}
+   445→                          </span>
+   446→                        </td>
+   447→                        <td className="px-3 py-2.5">
+   448→                          <button
+   449→                            onClick={e => { e.stopPropagation(); openDetail(c) }}
+   450→                            className="w-6 h-6 rounded flex items-center justify-center text-slate-600 hover:text-emerald-400 hover:bg-emerald-500/10 transition-colors"
+   451→                          >
+   452→                            <Eye className="size-3" />
+   453→                          </button>
+   454→                        </td>
+   455→                      </motion.tr>
+   456→                    )
+   457→                  })}
+   458→                </AnimatePresence>
+   459→              )}
+   460→            </tbody>
+   461→          </table>
+   462→        </div>
+   463→
+   464→        {/* Pagination */}
+   465→        {pagination && pagination.pages > 1 && (
+   466→          <div className="flex items-center justify-between px-4 py-2.5 border-t border-white/[0.04] bg-[#080d16]/50 shrink-0">
+   467→            <button
+   468→              onClick={() => setPage(p => Math.max(1, p - 1))}
+   469→              disabled={pagination.page <= 1}
+   470→              className="flex items-center gap-1 px-2.5 py-1 text-[10px] tracking-wider text-slate-500 hover:text-emerald-400 hover:bg-emerald-500/10 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+   471→            >
+   472→              <ChevronLeft className="size-3" />
+   473→              PREV
+   474→            </button>
+   475→
+   476→            <div className="flex items-center gap-1">
+   477→              {pageNumbers.map((p, i) =>
+   478→                typeof p === 'string' ? (
+   479→                  <span key={`dots-${i}`} className="text-[10px] text-slate-600 px-1">...</span>
+   480→                ) : (
+   481→                  <button
+   482→                    key={p}
+   483→                    onClick={() => setPage(p)}
+   484→                    className={`w-7 h-7 rounded text-[10px] font-mono font-medium transition-colors ${
+   485→                      p === pagination.page
+   486→                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shadow-[0_0_8px_rgba(16,185,129,0.15)]'
+   487→                        : 'text-slate-500 hover:text-slate-300 hover:bg-white/[0.04]'
+   488→                    }`}
+   489→                  >
+   490→                    {p}
+   491→                  </button>
+   492→                )
+   493→              )}
+   494→            </div>
+   495→
+   496→            <button
+   497→              onClick={() => setPage(p => Math.min(pagination.pages, p + 1))}
+   498→              disabled={pagination.page >= pagination.pages}
+   499→              className="flex items-center gap-1 px-2.5 py-1 text-[10px] tracking-wider text-slate-500 hover:text-emerald-400 hover:bg-emerald-500/10 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+   500→            >
+   501→              NEXT
+   502→              <ChevronRight className="size-3" />
+   503→            </button>
+   504→          </div>
+   505→        )}
+   506→      </div>
+   507→
+   508→      {/* ═══ NEW FIR DIALOG ═══ */}
+   509→      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+   510→        <DialogContent className="bg-[#0a0f1a] border-white/[0.08] max-w-lg">
+   511→          <div className="h-1 bg-gradient-to-r from-emerald-500 to-cyan-500 rounded-t-lg -mt-6 -mx-6 mb-4" />
+   512→          <DialogHeader>
+   513→            <DialogTitle className="text-xs font-bold tracking-[0.2em] text-emerald-400 uppercase flex items-center gap-2">
+   514→              <FileText className="size-4" />
+   515→              File New FIR — Case Registration
+   516→            </DialogTitle>
+   517→          </DialogHeader>
+   518→
+   519→          <div className="space-y-4 mt-2">
+   520→            {/* Incident Details */}
+   521→            <div>
+   522→              <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase font-semibold mb-2 flex items-center gap-1.5">
+   523→                <div className="w-4 h-px bg-emerald-500/30" />
+   524→                Incident Details
+   525→              </p>
+   526→              <div className="grid grid-cols-2 gap-3">
+   527→                <div>
+   528→                  <Label className="text-[9px] tracking-wider text-slate-500 uppercase mb-1">District *</Label>
+   529→                  <Select value={formDistrict} onValueChange={setFormDistrict}>
+   530→                    <SelectTrigger className="h-8 bg-black/40 border-white/[0.06] text-xs text-slate-300 rounded">
+   531→                      <SelectValue placeholder="Select district" />
+   532→                    </SelectTrigger>
+   533→                    <SelectContent className="bg-[#0a0f1a] border-white/[0.08]">
+   534→                      {districts.map(d => (
+   535→                        <SelectItem key={d.id} value={d.id} className="text-xs">{d.name}</SelectItem>
+   536→                      ))}
+   537→                    </SelectContent>
+   538→                  </Select>
+   539→                </div>
+   540→                <div>
+   541→                  <Label className="text-[9px] tracking-wider text-slate-500 uppercase mb-1">Crime Type *</Label>
+   542→                  <Select value={formCrimeType} onValueChange={setFormCrimeType}>
+   543→                    <SelectTrigger className="h-8 bg-black/40 border-white/[0.06] text-xs text-slate-300 rounded">
+   544→                      <SelectValue placeholder="Select type" />
+   545→                    </SelectTrigger>
+   546→                    <SelectContent className="bg-[#0a0f1a] border-white/[0.08]">
+   547→                      {crimeTypes.map(c => (
+   548→                        <SelectItem key={c.ROWID} value={c.ROWID} className="text-xs">{c.crime_type_name}</SelectItem>
+   549→                      ))}
+   550→                    </SelectContent>
+   551→                  </Select>
+   552→                </div>
+   553→              </div>
+   554→            </div>
+   555→
+   556→            {/* Location */}
+   557→            <div>
+   558→              <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase font-semibold mb-2 flex items-center gap-1.5">
+   559→                <div className="w-4 h-px bg-emerald-500/30" />
+   560→                Location & Suspect
+   561→              </p>
+   562→              <div className="space-y-3">
+   563→                <div>
+   564→                  <Label className="text-[9px] tracking-wider text-slate-500 uppercase mb-1">Location</Label>
+   565→                  <Input
+   566→                    value={formLocation}
+   567→                    onChange={e => setFormLocation(e.target.value)}
+   568→                    placeholder="Incident location..."
+   569→                    className="h-8 bg-black/40 border-white/[0.06] text-xs text-slate-300 font-mono placeholder:text-slate-700 rounded"
+   570→                  />
+   571→                </div>
+   572→                <div>
+   573→                  <Label className="text-[9px] tracking-wider text-slate-500 uppercase mb-1">Suspect Name</Label>
+   574→                  <Input
+   575→                    value={formSuspectName}
+   576→                    onChange={e => setFormSuspectName(e.target.value)}
+   577→                    placeholder="Known suspect..."
+   578→                    className="h-8 bg-black/40 border-white/[0.06] text-xs text-slate-300 font-mono placeholder:text-slate-700 rounded"
+   579→                  />
+   580→                </div>
+   581→              </div>
+   582→            </div>
+   583→
+   584→            {/* Description */}
+   585→            <div>
+   586→              <p className="text-[9px] tracking-[0.2em] text-slate-500 uppercase font-semibold mb-2 flex items-center gap-1.5">
+   587→                <div className="w-4 h-px bg-emerald-500/30" />
+   588→                Description
+   589→              </p>
+   590→              <Textarea
+   591→                value={formDescription}
+   592→                onChange={e => setFormDescription(e.target.value)}
+   593→                placeholder="Incident description..."
+   594→                className="min-h-[60px] bg-black/40 border-white/[0.06] text-xs text-slate-300 font-mono placeholder:text-slate-700 rounded resize-none"
+   595→              />
+   596→            </div>
+   597→
+   598→            {/* Complaint Mode */}
+   599→            <div>
+   600→              <Label className="text-[9px] tracking-wider text-slate-500 uppercase mb-1">Complaint Mode</Label>
+   601→              <Select value={formComplaintMode} onValueChange={setFormComplaintMode}>
+   602→                <SelectTrigger className="h-8 bg-black/40 border-white/[0.06] text-xs text-slate-300 rounded">
+   603→                  <SelectValue placeholder="Select mode" />
+   604→                </SelectTrigger>
+   605→                <SelectContent className="bg-[#0a0f1a] border-white/[0.08]">
+   606→                  {COMPLAINT_MODES.map(m => (
+   607→                    <SelectItem key={m} value={m} className="text-xs">{m}</SelectItem>
+   608→                  ))}
+   609→                </SelectContent>
+   610→              </Select>
+   611→            </div>
+   612→
+   613→            {/* Actions */}
+   614→            <div className="flex items-center justify-end gap-2 pt-2">
+   615→              <Button
+   616→                variant="ghost"
+   617→                onClick={() => { setDialogOpen(false); resetForm() }}
+   618→                className="text-[10px] text-slate-500 hover:text-slate-300"
+   619→              >
+   620→                CANCEL
+   621→              </Button>
+   622→              <Button
+   623→                onClick={handleSubmit}
+   624→                disabled={submitting || !formDistrict || !formCrimeType}
+   625→                className="h-8 px-4 bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-semibold tracking-wider rounded shadow-[0_0_12px_rgba(16,185,129,0.2)]"
+   626→              >
+   627→                {submitting ? <Loader2 className="size-3.5 mr-1.5 animate-spin" /> : <FileText className="size-3.5 mr-1.5" />}
+   628→                SUBMIT FIR
+   629→              </Button>
+   630→            </div>
+   631→          </div>
+   632→        </DialogContent>
+   633→      </Dialog>
+   634→
+   635→      {/* ═══ CASE DETAIL DIALOG ═══ */}
+   636→      <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
+   637→        <DialogContent className="bg-[#0a0f1a] border-white/[0.08] max-w-md">
+   638→          {selectedCase && (
+   639→            <>
+   640→              <div className="h-1 bg-gradient-to-r from-emerald-500 to-cyan-500 rounded-t-lg -mt-6 -mx-6 mb-4" />
+   641→              <DialogHeader>
+   642→                <DialogTitle className="text-xs font-bold tracking-[0.2em] text-emerald-400 uppercase flex items-center gap-2">
+   643→                  <Eye className="size-4" />
+   644→                  Case File — {selectedCase.fir_number}
+   645→                </DialogTitle>
+   646→              </DialogHeader>
+   647→
+   648→              <div className="space-y-3 mt-2">
+   649→                <div className="grid grid-cols-2 gap-3">
+   650→                  {[
+   651→                    { label: 'FIR NUMBER', value: selectedCase.fir_number, icon: FileText },
+   652→                    { label: 'CRIME TYPE', value: selectedCase.crime_type_name, icon: ShieldAlert },
+   653→                    { label: 'DISTRICT', value: selectedCase.district_name, icon: MapPin },
+   654→                    { label: 'DATE', value: formatDate(selectedCase.complaint_datetime), icon: Clock },
+   655→                  ].map(item => (
+   656→                    <div key={item.label} className="bg-white/[0.02] rounded-lg p-2.5">
+   657→                      <p className="text-[8px] tracking-[0.15em] text-slate-600 font-semibold mb-1 flex items-center gap-1">
+   658→                        <item.icon className="size-2.5" />
+   659→                        {item.label}
+   660→                      </p>
+   661→                      <p className="text-xs text-slate-300 font-medium">{item.value || '-'}</p>
+   662→                    </div>
+   663→                  ))}
+   664→                </div>
+   665→
+   666→                <div className="flex gap-2">
+   667→                  <div className="flex-1">
+   668→                    <p className="text-[8px] tracking-[0.15em] text-slate-600 font-semibold mb-1.5">STATUS</p>
+   669→                    <span className={`inline-flex items-center text-[10px] px-2 py-1 rounded border font-medium ${statusStyles[selectedCase.case_status] || ''}`}>
+   670→                      {selectedCase.case_status === 'Open' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse" />}
+   671→                      {selectedCase.case_status || '-'}
+   672→                    </span>
+   673→                  </div>
+   674→                  <div className="flex-1">
+   675→                    <p className="text-[8px] tracking-[0.15em] text-slate-600 font-semibold mb-1.5">PRIORITY</p>
+   676→                    <span className={`inline-flex items-center text-[10px] px-2 py-1 rounded border font-medium ${priorityStyles[selectedCase.case_priority] || ''}`}>
+   677→                      {selectedCase.case_priority === 'Critical' && <AlertTriangle className="size-3 mr-1" />}
+   678→                      {selectedCase.case_priority || '-'}
+   679→                    </span>
+   680→                  </div>
+   681→                </div>
+   682→              </div>
+   683→            </>
+   684→          )}
+   685→        </DialogContent>
+   686→      </Dialog>
+   687→    </div>
+   688→  )
+   689→}
