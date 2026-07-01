@@ -61,6 +61,7 @@ export async function GET() {
       })),
     })
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    console.error('[GET /api/dashboard]', error)
+    return NextResponse.json({ stats: { totalCases: 0, activeInvestigations: 0, arrests: 0, chargesheets: 0, districts: 0, officers: 0 }, alerts: [], hasRepeatAlerts: false, recentCases: [] })
   }
 }

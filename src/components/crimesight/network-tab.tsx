@@ -45,11 +45,13 @@ export default function NetworkTab() {
       fetch('/api/network/graph').then(r => r.json()),
       fetch('/api/network/repeat-offenders').then(r => r.json()),
     ]).then(([graph, offenders]) => {
-      const n: SimNode[] = graph.nodes.map((nd: GraphNode) => ({ ...nd }))
-      const l: SimLink[] = graph.edges.map((e: GraphEdge) => ({ ...e }))
+      const safeGraph = graph && Array.isArray(graph.nodes) ? graph : { nodes: [], edges: [] }
+      const n: SimNode[] = safeGraph.nodes.map((nd: GraphNode) => ({ ...nd }))
+      const l: SimLink[] = safeGraph.edges.map((e: GraphEdge) => ({ ...e }))
       setNodes(n)
       setLinks(l)
-      setRepeatOffenders((offenders as any)?.offenders || offenders || [])
+      const offenderList = (offenders as any)?.offenders || (Array.isArray(offenders) ? offenders : [])
+      setRepeatOffenders(Array.isArray(offenderList) ? offenderList : [])
 
       const sim = forceSimulation<SimNode>(n)
         .force('link', forceLink<SimNode, SimLink>(l).id(d => d.id).distance(60))

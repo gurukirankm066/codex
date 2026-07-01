@@ -30,6 +30,7 @@ export async function GET() {
 
     return NextResponse.json({ summary, scores: riskScores.filter(r => r.level === 'Critical' || r.level === 'High').slice(0, 50) })
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    console.error('[GET /api/ai/risk-scores]', error)
+    return NextResponse.json({ summary: { critical: 0, high: 0, medium: 0, low: 0 }, scores: [] })
   }
 }

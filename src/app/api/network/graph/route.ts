@@ -46,6 +46,7 @@ export async function GET() {
 
     return NextResponse.json({ nodes, edges, totalNodes: nodes.length, totalEdges: edges.length })
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    console.error('[GET /api/network/graph]', error)
+    return NextResponse.json({ nodes: [], edges: [], totalNodes: 0, totalEdges: 0 })
   }
 }

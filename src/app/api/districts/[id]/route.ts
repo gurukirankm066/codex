@@ -29,6 +29,6 @@ export async function GET(
     })
   } catch (error) {
     console.error('[GET /api/districts/[id]]', error)
-    return NextResponse.json({ error: 'Failed to load district detail' }, { status: 500 })
+    return NextResponse.json({ error: 'District not found' }, { status: 404 })
   }
 }

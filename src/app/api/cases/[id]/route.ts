@@ -51,6 +51,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       activities, assignments: assignments.map(a => ({ ...a, assigned_to_name: eMap[a.assigned_to_rowid], assigned_by_name: eMap[a.assigned_by_rowid] })),
     })
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    console.error('[GET /api/cases/[id]]', error)
+    return NextResponse.json({ error: 'Case not found' }, { status: 404 })
   }
 }

@@ -39,6 +39,7 @@ export async function GET() {
 
     return NextResponse.json(stats)
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    console.error('[GET /api/map/stats]', error)
+    return NextResponse.json([])
   }
 }

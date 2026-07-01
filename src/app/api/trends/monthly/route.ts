@@ -15,6 +15,7 @@ export async function GET() {
       Object.entries(months).sort((a, b) => a[0].localeCompare(b[0])).map(([month, count]) => ({ month, count }))
     )
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    console.error('[GET /api/trends/monthly]', error)
+    return NextResponse.json([])
   }
 }

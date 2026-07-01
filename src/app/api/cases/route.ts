@@ -37,7 +37,8 @@ export async function GET(request: Request) {
       pagination: { page, limit, total, pages: Math.ceil(total / limit) },
     })
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    console.error('[GET /api/cases]', error)
+    return NextResponse.json({ cases: [], pagination: { page: 1, limit: 20, total: 0, pages: 0 } })
   }
 }
 
@@ -85,6 +86,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ case: newCase, fir_number: firNumber }, { status: 201 })
   } catch (error: any) {
+    console.error('[POST /api/cases]', error)
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 }

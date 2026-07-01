@@ -22,6 +22,7 @@ export async function GET() {
 
     return NextResponse.json(districtStats)
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    console.error('[GET /api/districts]', error)
+    return NextResponse.json([])
   }
 }

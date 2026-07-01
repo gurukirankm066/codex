@@ -16,6 +16,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ type
     const data = await model.findMany()
     return NextResponse.json(data)
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    console.error('[GET /api/master/[type]]', error)
+    return NextResponse.json([])
   }
 }

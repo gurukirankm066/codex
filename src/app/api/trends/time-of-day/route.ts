@@ -13,6 +13,7 @@ export async function GET() {
     })
     return NextResponse.json(hours)
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    console.error('[GET /api/trends/time-of-day]', error)
+    return NextResponse.json(Array.from({ length: 24 }, (_, i) => ({ hour: i, count: 0, label: `${i.toString().padStart(2, '0')}:00` })))
   }
 }

@@ -50,6 +50,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ answer: response.choices[0]?.message?.content || 'No response generated' })
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    console.error('[POST /api/ai/chat]', error)
+    return NextResponse.json({ answer: 'Unable to process your query. Please ensure the database is configured.' })
   }
 }

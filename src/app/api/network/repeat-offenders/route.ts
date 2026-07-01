@@ -31,6 +31,7 @@ export async function GET() {
 
     return NextResponse.json({ total: offenders.length, offenders })
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    console.error('[GET /api/network/repeat-offenders]', error)
+    return NextResponse.json({ total: 0, offenders: [] })
   }
 }

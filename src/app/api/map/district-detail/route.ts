@@ -138,7 +138,7 @@ export async function GET(req: NextRequest) {
       locationClusters,
     })
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error'
-    return NextResponse.json({ error: message }, { status: 500 })
+    console.error('[GET /api/map/district-detail]', error)
+    return NextResponse.json({ district: districtName || '', totalCases: 0, cases: [], policeStations: [], locationClusters: [] })
   }
 }

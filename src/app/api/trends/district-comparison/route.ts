@@ -12,6 +12,7 @@ export async function GET() {
     cases.forEach(c => { const n = dMap[c.district_rowid] || 'Unknown'; dist[n] = (dist[n] || 0) + 1 })
     return NextResponse.json(Object.entries(dist).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count))
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    console.error('[GET /api/trends/district-comparison]', error)
+    return NextResponse.json([])
   }
 }
