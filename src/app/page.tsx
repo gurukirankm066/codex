@@ -94,15 +94,22 @@ function BootScreen({ onDone }: { onDone: () => void }) {
 
 /* ── Main Page ── */
 export default function Home() {
-  const [booted, setBooted] = useState(() => {
-    try { return !!sessionStorage.getItem('crimesight-booted') } catch { return false }
-  })
+  const [booted, setBooted] = useState(false)
   const [activeTab, setActiveTab] = useState('map')
   const [stats, setStats] = useState<{ totalCases: number; activeInvestigations: number; arrests: number; chargesheets: number } | null>(null)
 
   const handleBoot = useCallback(() => {
     try { sessionStorage.setItem('crimesight-booted', '1') } catch {}
     setBooted(true)
+  }, [])
+
+  // Skip boot screen if already booted (runs only on client after hydration)
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('crimesight-booted')) {
+        setBooted(true)
+      }
+    } catch {}
   }, [])
 
   useEffect(() => {
@@ -120,7 +127,7 @@ export default function Home() {
       {/* Header */}
       {booted && (
         <motion.header
-          initial={{ opacity: 0, y: -8 }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
           className="shrink-0 border-b border-white/[0.06]"
@@ -210,7 +217,7 @@ export default function Home() {
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
-            initial={{ opacity: 0 }}
+            initial={false}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
