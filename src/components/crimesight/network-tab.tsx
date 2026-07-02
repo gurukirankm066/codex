@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { Badge } from '@/components/ui/badge'
-import { Network, Users, Link2, AlertTriangle, User, FileText, X, ZoomIn, ZoomOut, Maximize2, RotateCcw, Crosshair, Activity, Shield, Radio, Target } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Network, Users, Link2, AlertTriangle, User, FileText, X, ZoomIn, ZoomOut, Maximize2, RotateCcw, Crosshair, Activity, Shield, Radio, Target, RefreshCw } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { forceSimulation, forceLink, forceManyBody, forceCenter, forceCollide, type Simulation, type SimulationNodeDatum, type SimulationLinkDatum } from 'd3-force'
 
@@ -31,6 +32,7 @@ export default function NetworkTab() {
   const [selectedNode, setSelectedNode] = useState<SimNode | null>(null)
   const [hoveredNode, setHoveredNode] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [transform, setTransform] = useState({ x: 0, y: 0, k: 1 })
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -61,7 +63,11 @@ export default function NetworkTab() {
         .alphaDecay(0.02)
       simRef.current = sim
       setLoading(false)
-    }).catch(() => setLoading(false))
+    }).catch((err) => {
+      console.error('Network graph load error:', err)
+      setError('Failed to load network data')
+      setLoading(false)
+    })
 
     return () => { simRef.current?.stop(); cancelAnimationFrame(drawRef.current) }
   }, [])
@@ -511,6 +517,26 @@ export default function NetworkTab() {
           className="glow-card hud-corners rounded-xl overflow-hidden relative h-[400px] lg:h-[500px]"
           style={{ background: '#050a12' }}
         >
+          {/* Error state */}
+          {error && !loading && nodes.length === 0 && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center z-20 gap-3">
+              <Network className="size-8 text-slate-600" />
+              <span className="text-slate-500 text-xs">{error}</span>
+              <Button variant="ghost" size="sm" onClick={() => window.location.reload()}
+                className="text-emerald-400 text-[10px] hover:bg-emerald-500/10">
+                <RefreshCw className="size-3 mr-1" /> Retry
+              </Button>
+            </div>
+          )}
+          {/* Loading state */}
+          {loading && !error && (
+            <div className="absolute inset-0 flex items-center justify-center z-20">
+              <div className="flex items-center gap-2 text-slate-500 text-xs">
+                <div className="w-3 h-3 border-2 border-emerald-400/30 border-t-emerald-400 rounded-full animate-spin" />
+                Loading network graph...
+              </div>
+            </div>
+          )}
           {/* HUD Overlays */}
           <div className="absolute top-3 left-4 z-10 pointer-events-none">
             <span className="text-[9px] font-semibold tracking-[0.3em] text-emerald-400/40 uppercase">Network Intelligence</span>

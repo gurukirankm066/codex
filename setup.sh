@@ -1,83 +1,33 @@
 #!/bin/bash
-# ──────────────────────────────────────────
-# CrimeSight AI — Local Setup Script
-# ──────────────────────────────────────────
+# CrimeSight AI - One-click setup script
+# Run this after extracting the zip on your laptop
 
-set -e
+echo "🔧 CrimeSight AI Setup"
+echo "======================"
+
+# Step 1: Install dependencies
 echo ""
-echo "╔══════════════════════════════════════════════╗"
-echo "║       CrimeSight AI — Setup Script          ║"
-echo "║       Karnataka State Police Datathon 2026   ║"
-echo "╚══════════════════════════════════════════════╝"
+echo "📦 Step 1: Installing dependencies..."
+bun install
+
+# Step 2: Generate Prisma client
 echo ""
-
-# Check Node.js
-if ! command -v node &> /dev/null; then
-  echo "❌ Node.js not found. Install Node.js 18+ from https://nodejs.org"
-  echo "   Or install Bun from https://bun.sh"
-  exit 1
-fi
-
-NODE_VERSION=$(node -v | sed 's/v//' | cut -d. -f1)
-if [ "$NODE_VERSION" -lt 18 ]; then
-  echo "❌ Node.js 18+ required. You have $(node -v)"
-  exit 1
-fi
-echo "✅ Node.js $(node -v) detected"
-
-# Check package manager
-if command -v bun &> /dev/null; then
-  PKG="bun"
-  echo "✅ Using Bun"
-elif command -v npm &> /dev/null; then
-  PKG="npm"
-  echo "✅ Using npm"
-else
-  echo "❌ No package manager found. Install npm or bun."
-  exit 1
-fi
-
-# Install dependencies
-echo ""
-echo "📦 Installing dependencies..."
-$PKG install
-
-# Setup .env if missing
-if [ ! -f .env ]; then
-  if [ -f .env.example ]; then
-    cp .env.example .env
-    echo "✅ Created .env from .env.example"
-  else
-    echo "DATABASE_URL=file:../db/custom.db" > .env
-    echo "✅ Created .env"
-  fi
-else
-  echo "✅ .env already exists"
-fi
-
-# Generate Prisma client
-echo ""
-echo "🔧 Generating Prisma client..."
+echo "🗃️  Step 2: Generating database client..."
 npx prisma generate
 
-# Check database
-if [ -f db/custom.db ]; then
-  echo "✅ Database found (db/custom.db) — 8,353 cases ready"
+# Step 3: Verify database
+echo ""
+echo "🔍 Step 3: Verifying database..."
+if [ -f "db/custom.db" ]; then
+  CASES=$(sqlite3 db/custom.db "SELECT COUNT(*) FROM CaseMaster;" 2>/dev/null || echo "unknown")
+  echo "✅ Database found with $CASES cases"
 else
-  echo "⚠️  No database found. Creating schema..."
-  npx prisma db push
-  echo "   Run '$PKG run seed' to import 8,353 sample cases from CSVs"
+  echo "❌ Database not found at db/custom.db"
+  exit 1
 fi
 
 echo ""
-echo "╔══════════════════════════════════════════════╗"
-echo "║              Setup Complete! ✅               ║"
-echo "╠══════════════════════════════════════════════╣"
-echo "║                                              ║"
-echo "║  Run the app:                                ║"
-echo "║    $PKG run dev                              ║"
-echo "║                                              ║"
-echo "║  Then open: http://localhost:3000             ║"
-echo "║                                              ║"
-echo "╚══════════════════════════════════════════════╝"
+echo "✅ Setup complete! Run the app with:"
+echo "   bun run dev"
 echo ""
+echo "Then open http://localhost:3000 in your browser"

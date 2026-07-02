@@ -810,7 +810,7 @@ export default function AIIntelTab() {
       .catch(() => {})
   }, [])
 
-  const fetchBrief = async () => {
+  const fetchBrief = async (retryCount = 0) => {
     setBriefLoading(true)
     try {
       const res = await fetch('/api/ai/chat', {
@@ -821,12 +821,21 @@ export default function AIIntelTab() {
         }),
       })
       const data = await res.json()
-      setBrief(data.answer || '')
-      setBriefTimestamp(new Date().toLocaleTimeString('en-IN', {
-        hour: '2-digit', minute: '2-digit', hour12: true,
-      }))
+      if (data.answer) {
+        setBrief(data.answer)
+        setBriefTimestamp(new Date().toLocaleTimeString('en-IN', {
+          hour: '2-digit', minute: '2-digit', hour12: true,
+        }))
+      } else {
+        throw new Error('No answer')
+      }
     } catch {
-      setBrief('Error generating brief.')
+      // Auto-retry up to 3 times with 2s delay
+      if (retryCount < 3) {
+        setTimeout(() => fetchBrief(retryCount + 1), 2000)
+        return
+      }
+      setBrief('Error generating brief. Click REFRESH to retry.')
     }
     setBriefLoading(false)
   }
