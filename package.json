@@ -13,6 +13,8 @@
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset",
     "setup": "prisma generate && prisma db push",
+    "setup:catalyst": "prisma generate",
+    "setup:sqlite": "cp .env.sqlite .env && prisma generate && prisma db push",
     "seed": "bun run scripts/seed.ts"
   },
   "dependencies": {
@@ -63,6 +65,7 @@
     "framer-motion": "^12.23.2",
     "input-otp": "^1.4.2",
     "lucide-react": "^0.525.0",
+    "mysql2": "^3.22.5",
     "next": "^16.1.1",
     "next-auth": "^4.24.11",
     "next-intl": "^4.3.4",

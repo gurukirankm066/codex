@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider     = "mysql"
+  url          = env("DATABASE_URL")
+  relationMode = "prisma"  // Use this if your Catalyst tables don't have foreign key constraints
 }
 
 // ==================== Master Data ====================
@@ -39,7 +40,7 @@ model Unit {
   unit_code    String 
   district_rowid String 
   unit_type    String 
-  address      String 
+  address      String   @db.Text
   latitude     String 
   longitude    String 
   contact_number String 
@@ -76,7 +77,7 @@ model UserRole {
   MODIFIEDTIME String 
   role_name    String 
   role_code    String 
-  description  String 
+  description  String   @db.Text
   is_active    Boolean
 }
 
@@ -108,7 +109,7 @@ model CrimeType {
   MODIFIEDTIME     String 
   crime_type_name  String 
   crime_type_code  String 
-  description      String 
+  description      String   @db.Text
   is_active        Boolean
 }
 
@@ -119,7 +120,7 @@ model CrimeCategory {
   MODIFIEDTIME         String 
   crime_category_name  String 
   crime_category_code  String 
-  description          String 
+  description          String   @db.Text
   is_active            Boolean
 }
 
@@ -130,7 +131,7 @@ model Act {
   MODIFIEDTIME String 
   act_name     String 
   act_code     String 
-  description  String 
+  description  String   @db.Text
   is_active    Boolean
 }
 
@@ -142,7 +143,7 @@ model Section {
   section_code String 
   section_title String 
   act_rowid    String 
-  description  String 
+  description  String   @db.Text
   is_active    Boolean
 }
 
@@ -153,7 +154,7 @@ model EvidenceType {
   MODIFIEDTIME       String 
   evidence_type_name String 
   evidence_type_code String 
-  description        String 
+  description        String   @db.Text
   is_active          Boolean
 }
 
@@ -164,7 +165,7 @@ model VehicleType {
   MODIFIEDTIME       String 
   vehicle_type_name  String 
   vehicle_type_code  String 
-  description        String 
+  description        String   @db.Text
   is_active          Boolean
 }
 
@@ -187,14 +188,14 @@ model CaseMaster {
   complaint_datetime     String   
   latitude               String   
   longitude              String   
-  place_of_occurrence    String   
+  place_of_occurrence    String   @db.Text
   complaint_mode         String   
   case_priority          String   
   case_status            String   
   investigation_officer_rowid String 
   created_by_rowid       String   
   ai_risk_score          Float?
-  ai_summary             String?
+  ai_summary             String?  @db.Text
   is_sensitive           Boolean
 }
 
@@ -212,11 +213,11 @@ model Suspect {
   phone            String 
   email            String 
   aadhaar_number   String 
-  address          String 
+  address          String   @db.Text
   occupation       String 
   arrest_status    String 
   is_repeat_offender Boolean
-  remarks          String 
+  remarks          String   @db.Text
 }
 
 model Victim {
@@ -231,10 +232,10 @@ model Victim {
   phone            String 
   email            String 
   aadhaar_number   String 
-  address          String 
+  address          String   @db.Text
   occupation       String 
-  injury_details   String 
-  statement        String 
+  injury_details   String   @db.Text
+  statement        String   @db.Text
   is_primary       Boolean
 }
 
@@ -247,8 +248,8 @@ model Witness {
   witness_name String 
   phone        String 
   email        String 
-  address      String 
-  statement    String 
+  address      String   @db.Text
+  statement    String   @db.Text
   witness_type String 
 }
 
@@ -260,11 +261,11 @@ model Evidence {
   case_rowid       String 
   evidence_type_rowid String 
   evidence_name    String 
-  description      String 
+  description      String   @db.Text
   file_url         String 
   collected_by_rowid String 
   collection_datetime String 
-  chain_of_custody String 
+  chain_of_custody String   @db.Text
   forensic_status  String 
 }
 
@@ -278,7 +279,7 @@ model Property {
   property_type   String  
   estimated_value Float
   recovered_status Boolean
-  description     String  
+  description     String    @db.Text
 }
 
 model Vehicle {
@@ -311,7 +312,7 @@ model ArrestSurrender {
   arrest_datetime      String 
   arrest_location      String 
   arresting_officer_rowid String 
-  remarks              String 
+  remarks              String   @db.Text
 }
 
 model Chargesheet {
@@ -335,7 +336,7 @@ model InvestigationActivity {
   MODIFIEDTIME        String 
   case_rowid          String 
   activity_type       String 
-  activity_description String 
+  activity_description String   @db.Text
   activity_datetime   String 
   officer_rowid       String 
   attachment_url      String 
@@ -351,5 +352,5 @@ model CaseAssignment {
   assigned_by_rowid String 
   assigned_datetime String 
   assignment_status String 
-  remarks           String 
+  remarks           String   @db.Text
 }
