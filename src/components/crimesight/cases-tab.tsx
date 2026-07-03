@@ -699,6 +699,16 @@ export default function CasesTab() {
                     </span>
                   </div>
                 </div>
+
+                {/* CRACK THIS CASE button */}
+                <Button
+                  onClick={() => { setDetailOpen(false); setCrackOpen(true) }}
+                  className="w-full h-11 bg-red-600/90 hover:bg-red-600 text-white font-bold tracking-[0.15em] text-xs rounded-lg shadow-[0_0_20px_rgba(239,68,68,0.25)] border border-red-500/30 mt-2 transition-all hover:shadow-[0_0_30px_rgba(239,68,68,0.4)]"
+                >
+                  <Search className="size-4 mr-2" />
+                  CRACK THIS CASE
+                </Button>
+                <p className="text-[9px] text-slate-600 text-center -mt-1">AI-powered investigation engine — analyzes all 500 cases</p>
               </div>
             </>
           )}

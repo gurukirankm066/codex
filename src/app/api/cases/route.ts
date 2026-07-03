@@ -9,14 +9,16 @@ export async function GET(request: Request) {
     const limit = parseInt(searchParams.get('limit') || '20')
     const search = searchParams.get('search') || ''
     const district = searchParams.get('district') || ''
+    const crimeType = searchParams.get('crimeType') || ''
     const status = searchParams.get('status') || ''
     const priority = searchParams.get('priority') || ''
 
     const where: any = {}
     if (search) where.fir_number = { contains: search }
-    if (district) where.district_rowid = district
-    if (status) where.case_status = status
-    if (priority) where.case_priority = priority
+    if (district && district !== 'all') where.district_rowid = district
+    if (crimeType && crimeType !== 'all') where.crime_type_rowid = crimeType
+    if (status && status !== 'All') where.case_status = status
+    if (priority && priority !== 'All') where.case_priority = priority
 
     const [cases, total] = await Promise.all([
       db.caseMaster.findMany({ where, orderBy: { CREATEDTIME: 'desc' }, skip: (page - 1) * limit, take: limit }),
