@@ -1,0 +1,3119 @@
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 523ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 458ms
+[error] Network graph load error: {stack: "TypeError: Failed to fetch
+    at NetworkTab.useEf…xt_dist_compiled_react-dom_1e674e59._.js:8695:17)", message: "Failed to fetch", Symbol(next.console.error.digest): "NEXT_CONSOLE_ERROR"}
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 132ms
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 222ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 220ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 145ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 176ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 346ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 126ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 7863ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 221ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 215ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 189ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 183ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 203ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 179ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 192ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 172ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 95ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 112ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 165ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 103ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 158ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 154ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 492ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 159ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 822ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 202ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 187ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 201ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 232ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 127ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 153ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 233ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 137ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 227ms
+[log] [Fast Refresh] rebuilding
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[clear] console.clear
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[clear] console.clear
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-client] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/crimesight/officer-intel-tab.tsx:23:1
+Export Handcuffs doesn't exist in target module
+  21 |   TableRow,
+  22 | } from '@/components/ui/table'
+> 23 | import {
+     | ^^^^^^^^
+> 24 |   Search,
+     | ^^^^^^^^^
+> 25 |   Users,
+     | ^^^^^^^^^
+> 26 |   Trophy,
+     | ^^^^^^^^^
+> 27 |   Target,
+     | ^^^^^^^^^
+> 28 |   Building2,
+     | ^^^^^^^^^
+> 29 |   ChevronDown,
+     | ^^^^^^^^^
+> 30 |   ChevronUp,
+     | ^^^^^^^^^
+> 31 |   Loader2,
+     | ^^^^^^^^^
+> 32 |   Medal,
+     | ^^^^^^^^^
+> 33 |   TrendingUp,
+     | ^^^^^^^^^
+> 34 |   ShieldCheck,
+     | ^^^^^^^^^
+> 35 |   ArrowUpDown,
+     | ^^^^^^^^^
+> 36 |   FileText,
+     | ^^^^^^^^^
+> 37 |   Handcuffs,
+     | ^^^^^^^^^
+> 38 | } from 'lucide-react'
+     | ^^^^^^^^^^^^^^^^^^^^^^
+  39 | import { motion, AnimatePresence } from 'framer-motion'
+  40 |
+  41 | /* ═══════════════════════════════════════════════════════════════
+
+The export Handcuffs was not found in module [project]/node_modules/lucide-react/dist/esm/lucide-react.js [app-ssr] (ecmascript).
+Did you mean to import Hand?
+All exports of the module are statically known (It doesn't have dynamic exports). So it's known statically that the requested export doesn't exist.
+
+Import traces:
+  Client Component Browser:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component Browser]
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/crimesight/officer-intel-tab.tsx [Client Component SSR]
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[log] [Fast Refresh] done in 224ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 289ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 188ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 232ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 136ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 134ms
+[log] [Fast Refresh] rebuilding
+[error] ./src/app/page.tsx:271:8
+Parsing ecmascript source code failed
+  269 |           </motion.div>
+  270 |         </AnimatePresence>
+> 271 |       </main>
+      |        ^^^^^^
+  272 |
+  273 |       {/* Bottom AI Bar (hidden in command center) */}
+  274 |       {booted && !commandCenter && (
+
+Unterminated regexp literal
+
+Import traces:
+  Client Component Browser:
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/app/page.tsx:271:8
+Parsing ecmascript source code failed
+  269 |           </motion.div>
+  270 |         </AnimatePresence>
+> 271 |       </main>
+      |        ^^^^^^
+  272 |
+  273 |       {/* Bottom AI Bar (hidden in command center) */}
+  274 |       {booted && !commandCenter && (
+
+Unterminated regexp literal
+
+Import traces:
+  Client Component Browser:
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[error] ./src/app/page.tsx:271:8
+Parsing ecmascript source code failed
+  269 |           </motion.div>
+  270 |         </AnimatePresence>
+> 271 |       </main>
+      |        ^^^^^^
+  272 |
+  273 |       {/* Bottom AI Bar (hidden in command center) */}
+  274 |       {booted && !commandCenter && (
+
+Unterminated regexp literal
+
+Import traces:
+  Client Component Browser:
+    ./src/app/page.tsx [Client Component Browser]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/app/page.tsx [Client Component SSR]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 197ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 245ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 223ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 113ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 178ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 109ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 219ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 141ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 102ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 102ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 283ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 179ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 110ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 105ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 158ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 109ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 121ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 115ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] CASES: 500 cases
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 218ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[warning] Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 329ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 123ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[warning] Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 115ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 361ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 170ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 153ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 208ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 175ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 666ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 108ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 150ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 174ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 177ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 551ms
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 197ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 899ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 203ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 334ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 848ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 328ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 373ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 270ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 306ms

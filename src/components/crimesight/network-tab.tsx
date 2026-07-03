@@ -1,806 +1,690 @@
 'use client'
 
-import { useEffect, useState, useRef, useCallback } from 'react'
+import { useEffect, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow
-} from '@/components/ui/table'
-import {
-  Network, Users, Link2, AlertTriangle, FileText, X,
-  ZoomIn, ZoomOut, Maximize2, RotateCcw, Target, RefreshCw,
-  CircleDot, Lightbulb, Hash
-} from 'lucide-react'
+import { Skeleton } from '@/components/ui/skeleton'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  forceSimulation, forceLink, forceManyBody, forceCenter, forceCollide,
-  type Simulation, type SimulationNodeDatum, type SimulationLinkDatum
-} from 'd3-force'
+  Users, AlertTriangle, FileText, Link2, Search,
+  Shield, User, MapPin, ChevronRight,
+  Swords, GitBranch, ArrowRight, Eye,
+  TriangleAlert, Fingerprint, Network
+} from 'lucide-react'
 
-// ── Data Interfaces (unchanged) ──────────────────────────────────────────
+// ── Types ───────────────────────────────────────────────────────────────────
 
-interface GraphNode {
-  id: string; name: string; type: string; repeat?: boolean
-  caseCount?: number; crimeType?: string
-  x?: number; y?: number; fx?: number | null; fy?: number | null
+interface OffenderCase {
+  fir: string
+  crimeType: string
+  district: string
+  status: string
+  priority?: string
+  place?: string
 }
-interface GraphEdge { source: string | GraphNode; target: string | GraphNode }
-interface RepeatOffender {
+
+interface MultiCaseOffender {
   name: string; age: string; gender: string; occupation: string
-  address: string; caseCount: number
-  cases: { fir: string; crimeType: string; district: string; status: string }[]
+  address: string; caseCount: number; cases: OffenderCase[]
 }
 
-interface SimNode extends SimulationNodeDatum, GraphNode { _sim?: boolean }
-interface SimLink extends SimulationLinkDatum<SimNode> { _sim?: boolean }
+interface FlaggedOffender {
+  name: string; age: string; gender: string; occupation: string
+  address: string; caseCount: number; cases: OffenderCase[]
+}
 
-// ── Component ─────────────────────────────────────────────────────────────
+interface CrimeCluster {
+  crimeType: string; suspectCount: number; caseCount: number
+  topSuspects: string[]
+}
 
-export default function NetworkTab() {
-  const [nodes, setNodes] = useState<SimNode[]>([])
-  const [links, setLinks] = useState<SimLink[]>([])
-  const [repeatOffenders, setRepeatOffenders] = useState<RepeatOffender[]>([])
-  const [selectedNode, setSelectedNode] = useState<SimNode | null>(null)
-  const [hoveredNode, setHoveredNode] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [transform, setTransform] = useState({ x: 0, y: 0, k: 1 })
+interface CrossDistrictSuspect {
+  name: string; districts: string[]; districtCount: number
+}
 
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const simRef = useRef<Simulation<SimNode, SimLink> | null>(null)
-  const drawRef = useRef<number>(0)
-  const dragRef = useRef<{
-    node: SimNode | null; startX: number; startY: number; dragging: boolean
-  }>({ node: null, startX: 0, startY: 0, dragging: false })
+interface NetworkData {
+  stats: { totalSuspects: number; uniqueSuspectNames: number; totalCasesLinked: number }
+  multiCaseOffenders: MultiCaseOffender[]
+  flaggedOffenders: FlaggedOffender[]
+  clusters: CrimeCluster[]
+  crossDistrictSuspects: CrossDistrictSuspect[]
+}
 
-  // ── Data Fetching & D3 Simulation (preserved) ──────────────────────────
+// ── Color Maps ──────────────────────────────────────────────────────────────
 
-  useEffect(() => {
-    Promise.all([
-      fetch('/api/network/graph').then(r => r.json()),
-      fetch('/api/network/repeat-offenders').then(r => r.json()),
-    ]).then(([graph, offenders]) => {
-      const safeGraph = graph && Array.isArray(graph.nodes) ? graph : { nodes: [], edges: [] }
-      const n: SimNode[] = safeGraph.nodes.map((nd: GraphNode) => ({ ...nd }))
-      const l: SimLink[] = safeGraph.edges.map((e: GraphEdge) => ({ ...e }))
-      setNodes(n)
-      setLinks(l)
-      const offenderList = (offenders as any)?.offenders || (Array.isArray(offenders) ? offenders : [])
-      setRepeatOffenders(Array.isArray(offenderList) ? offenderList : [])
+const crimeTypeColor: Record<string, string> = {
+  'Theft': 'bg-amber-500/20 text-amber-400 border-amber-500/30',
+  'Robbery': 'bg-red-500/20 text-red-400 border-red-500/30',
+  'Murder': 'bg-red-600/20 text-red-500 border-red-600/30',
+  'Assault': 'bg-orange-500/20 text-orange-400 border-orange-500/30',
+  'Burglary': 'bg-purple-500/20 text-purple-400 border-purple-500/30',
+  'Fraud': 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30',
+  'Cyber Crime': 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30',
+  'Cheating': 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
+  'Kidnapping': 'bg-rose-500/20 text-rose-400 border-rose-500/30',
+  'Narcotics': 'bg-green-500/20 text-green-400 border-green-500/30',
+  'Rape': 'bg-pink-600/20 text-pink-500 border-pink-600/30',
+  'Accident': 'bg-sky-500/20 text-sky-400 border-sky-500/30',
+  'Riots': 'bg-rose-500/20 text-rose-400 border-rose-500/30',
+  'Extortion': 'bg-fuchsia-500/20 text-fuchsia-400 border-fuchsia-500/30',
+  'Drug Offence': 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
+  'Traffic Offence': 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+  'Missing Person': 'bg-slate-500/20 text-slate-400 border-slate-500/30',
+  'Criminal Breach of Trust': 'bg-violet-500/20 text-violet-400 border-violet-500/30',
+}
 
-      const sim = forceSimulation<SimNode>(n)
-        .force('link', forceLink<SimNode, SimLink>(l).id(d => d.id).distance(60))
-        .force('charge', forceManyBody().strength(-120))
-        .force('center', forceCenter(400, 300))
-        .force('collide', forceCollide<SimNode>().radius(d => d.type === 'case' ? 10 : d.repeat ? 18 : 12))
-        .alphaDecay(0.02)
-      simRef.current = sim
-      setLoading(false)
-    }).catch((err) => {
-      console.error('Network graph load error:', err)
-      setError('Failed to load network data')
-      setLoading(false)
-    })
+const crimeTypeDot: Record<string, string> = {
+  'Theft': '#f59e0b', 'Robbery': '#ef4444', 'Murder': '#dc2626',
+  'Assault': '#f97316', 'Burglary': '#a855f7', 'Fraud': '#6366f1',
+  'Cyber Crime': '#06b6d4', 'Cheating': '#eab308', 'Kidnapping': '#e11d48',
+  'Narcotics': '#22c55e', 'Rape': '#be123c', 'Accident': '#0ea5e9',
+  'Riots': '#f43f5e', 'Extortion': '#d946ef', 'Drug Offence': '#10b981',
+  'Traffic Offence': '#3b82f6', 'Missing Person': '#64748b',
+  'Criminal Breach of Trust': '#8b5cf6',
+}
 
-    return () => { simRef.current?.stop(); cancelAnimationFrame(drawRef.current) }
-  }, [])
+const statusColor: Record<string, string> = {
+  'Under Investigation': 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
+  'Chargesheeted': 'bg-green-500/20 text-green-400 border-green-500/30',
+  'Closed': 'bg-gray-500/20 text-gray-400 border-gray-500/30',
+  'Pending': 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+  'Transfer': 'bg-purple-500/20 text-purple-400 border-purple-500/30',
+  'Open': 'bg-sky-500/20 text-sky-400 border-sky-500/30',
+}
 
-  // ── Canvas Drawing (clean rewrite) ─────────────────────────────────────
+// ── Mini Hub SVG ────────────────────────────────────────────────────────────
 
-  useEffect(() => {
-    if (loading || nodes.length === 0) return
-    const canvas = canvasRef.current
-    const container = containerRef.current
-    if (!canvas || !container) return
-
-    const draw = () => {
-      const dpr = window.devicePixelRatio || 1
-      const rect = container.getBoundingClientRect()
-      canvas.width = rect.width * dpr
-      canvas.height = rect.height * dpr
-      const ctx = canvas.getContext('2d')
-      if (!ctx) return
-      ctx.scale(dpr, dpr)
-      ctx.clearRect(0, 0, rect.width, rect.height)
-
-      const { x: tx, y: ty, k } = transform
-      ctx.save()
-      ctx.translate(tx, ty)
-      ctx.scale(k, k)
-
-      // Build connected set for hover/selection highlighting
-      const connectedIds = new Set<string>()
-      const addConnected = (id: string) => {
-        connectedIds.add(id)
-        links.forEach(l => {
-          const s = typeof l.source === 'string' ? l.source : (l.source as SimNode).id
-          const t = typeof l.target === 'string' ? l.target : (l.target as SimNode).id
-          if (s === id) connectedIds.add(t)
-          if (t === id) connectedIds.add(s)
-        })
-      }
-      if (hoveredNode) addConnected(hoveredNode)
-      if (selectedNode) addConnected(selectedNode.id)
-
-      const hasHighlight = !!(hoveredNode || selectedNode)
-
-      // ── Draw Edges ─────────────────────────────────────────────────────
-      links.forEach(l => {
-        const s = l.source as SimNode
-        const t = l.target as SimNode
-        if (!s.x || !t.x) return
-        const isActive = hasHighlight &&
-          connectedIds.has(s.id) && connectedIds.has(t.id)
-        const dimmed = hasHighlight && !isActive
-
-        ctx.beginPath()
-        ctx.moveTo(s.x, s.y)
-        ctx.lineTo(t.x, t.y)
-        if (dimmed) {
-          ctx.strokeStyle = 'rgba(16,185,129,0.03)'
-          ctx.lineWidth = 0.5
-        } else if (isActive) {
-          ctx.strokeStyle = 'rgba(16,185,129,0.6)'
-          ctx.lineWidth = 1
-        } else {
-          ctx.strokeStyle = 'rgba(16,185,129,0.15)'
-          ctx.lineWidth = 0.5
-        }
-        ctx.setLineDash([])
-        ctx.stroke()
-      })
-
-      // ── Draw Nodes ─────────────────────────────────────────────────────
-      nodes.forEach(n => {
-        if (!n.x || !n.y) return
-        const isHovered = hoveredNode === n.id
-        const isSelected = selectedNode?.id === n.id
-        const dimmed = hasHighlight && !connectedIds.has(n.id)
-
-        if (n.type === 'suspect') {
-          const isRepeat = !!n.repeat
-          const r = isRepeat ? 10 : 7
-
-          if (dimmed) {
-            // Dimmed: very faint
-            ctx.beginPath()
-            ctx.arc(n.x, n.y, r, 0, Math.PI * 2)
-            ctx.fillStyle = isRepeat ? 'rgba(245,158,11,0.06)' : 'rgba(34,211,238,0.06)'
-            ctx.fill()
-            return
-          }
-
-          // Repeat offender glow ring (single static ring, NOT pulsing)
-          if (isRepeat) {
-            ctx.beginPath()
-            ctx.arc(n.x, n.y, r + 4, 0, Math.PI * 2)
-            ctx.strokeStyle = 'rgba(245,158,11,0.25)'
-            ctx.lineWidth = 1.5
-            ctx.stroke()
-          }
-
-          // Selected ring
-          if (isSelected) {
-            ctx.beginPath()
-            ctx.arc(n.x, n.y, r + 3, 0, Math.PI * 2)
-            ctx.strokeStyle = isRepeat ? 'rgba(245,158,11,0.7)' : 'rgba(34,211,238,0.7)'
-            ctx.lineWidth = 1.5
-            ctx.stroke()
-          }
-
-          // Hover ring
-          if (isHovered && !isSelected) {
-            ctx.beginPath()
-            ctx.arc(n.x, n.y, r + 2, 0, Math.PI * 2)
-            ctx.strokeStyle = isRepeat ? 'rgba(245,158,11,0.5)' : 'rgba(34,211,238,0.5)'
-            ctx.lineWidth = 1
-            ctx.stroke()
-          }
-
-          // Main circle
-          ctx.beginPath()
-          ctx.arc(n.x, n.y, r, 0, Math.PI * 2)
-          ctx.fillStyle = isRepeat ? 'rgba(245,158,11,0.7)' : 'rgba(34,211,238,0.5)'
-          ctx.fill()
-          ctx.strokeStyle = isRepeat ? 'rgba(245,158,11,0.9)' : 'rgba(255,255,255,0.6)'
-          ctx.lineWidth = isRepeat ? 1.5 : 1
-          ctx.stroke()
-
-        } else if (n.type === 'case') {
-          const s = 5
-          if (dimmed) {
-            ctx.save()
-            ctx.translate(n.x, n.y)
-            ctx.fillStyle = 'rgba(16,185,129,0.05)'
-            if (ctx.roundRect) {
-              ctx.beginPath()
-              ctx.roundRect(-s, -s, s * 2, s * 2, 2)
-              ctx.fill()
-            } else {
-              ctx.fillRect(-s, -s, s * 2, s * 2)
-            }
-            ctx.restore()
-            return
-          }
-
-          ctx.save()
-          ctx.translate(n.x, n.y)
-          ctx.fillStyle = 'rgba(16,185,129,0.45)'
-
-          if (ctx.roundRect) {
-            ctx.beginPath()
-            ctx.roundRect(-s, -s, s * 2, s * 2, 2)
-            ctx.fill()
-            ctx.strokeStyle = 'rgba(16,185,129,0.8)'
-            ctx.lineWidth = 0.8
-            ctx.stroke()
-          } else {
-            ctx.fillRect(-s, -s, s * 2, s * 2)
-            ctx.strokeStyle = 'rgba(16,185,129,0.8)'
-            ctx.lineWidth = 0.8
-            ctx.strokeRect(-s, -s, s * 2, s * 2)
-          }
-
-          if (isSelected) {
-            ctx.strokeStyle = 'rgba(16,185,129,0.7)'
-            ctx.lineWidth = 1.5
-            if (ctx.roundRect) {
-              ctx.beginPath()
-              ctx.roundRect(-s - 2, -s - 2, (s + 2) * 2, (s + 2) * 2, 3)
-              ctx.stroke()
-            }
-          }
-          ctx.restore()
-        }
-
-        // ── Labels ───────────────────────────────────────────────────────
-        if (dimmed) return
-
-        // Always show label for repeat offenders
-        // Show on hover/select for others
-        const showLabel = n.repeat || isHovered || isSelected
-        if (!showLabel) return
-
-        ctx.font = `${n.repeat ? '11' : '10'}px ui-sans-serif, system-ui, sans-serif`
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.fillStyle = n.repeat ? 'rgba(245,158,11,0.9)' : 'rgba(255,255,255,0.85)'
-
-        const label = n.name.length > 20 ? n.name.slice(0, 18) + '…' : n.name
-        const labelY = n.y + (n.type === 'suspect' ? (n.repeat ? 18 : 14) : 12)
-        ctx.fillText(label, n.x, labelY)
-      })
-
-      ctx.restore()
-      drawRef.current = requestAnimationFrame(draw)
-    }
-    drawRef.current = requestAnimationFrame(draw)
-    return () => cancelAnimationFrame(drawRef.current)
-  }, [nodes, links, hoveredNode, selectedNode, transform, loading])
-
-  // ── Mouse Interactions (preserved) ─────────────────────────────────────
-
-  const screenToGraph = useCallback((clientX: number, clientY: number) => {
-    const canvas = canvasRef.current
-    if (!canvas) return { x: 0, y: 0 }
-    const rect = canvas.getBoundingClientRect()
-    return {
-      x: (clientX - rect.left - transform.x) / transform.k,
-      y: (clientY - rect.top - transform.y) / transform.k,
-    }
-  }, [transform])
-
-  const findNode = useCallback((gx: number, gy: number) => {
-    for (let i = nodes.length - 1; i >= 0; i--) {
-      const n = nodes[i]
-      if (!n.x || !n.y) continue
-      const r = n.type === 'suspect' ? (n.repeat ? 15 : 12) : 9
-      if (Math.hypot(gx - n.x, gy - n.y) < r) return n
-    }
-    return null
-  }, [nodes])
-
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    const { x: gx, y: gy } = screenToGraph(e.clientX, e.clientY)
-    const node = findNode(gx, gy)
-    dragRef.current = { node, startX: e.clientX, startY: e.clientY, dragging: false }
-    if (node) {
-      node.fx = node.x
-      node.fy = node.y
-    }
-  }, [screenToGraph, findNode])
-
-  const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    const { x: gx, y: gy } = screenToGraph(e.clientX, e.clientY)
-    const { node, startX, startY } = dragRef.current
-
-    if (node) {
-      const dist = Math.hypot(e.clientX - startX, e.clientY - startY)
-      if (dist > 3) dragRef.current.dragging = true
-      if (dragRef.current.dragging) {
-        node.fx = gx
-        node.fy = gy
-        simRef.current?.alpha(0.3).restart()
-      }
-    } else {
-      const dx = e.clientX - startX
-      const dy = e.clientY - startY
-      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
-        setTransform(t => ({ x: t.x + dx, y: t.y + dy, k: t.k }))
-        dragRef.current.startX = e.clientX
-        dragRef.current.startY = e.clientY
-        dragRef.current.dragging = true
-      }
-    }
-
-    const hNode = findNode(gx, gy)
-    setHoveredNode(hNode?.id ?? null)
-    const canvas = canvasRef.current
-    if (canvas) canvas.style.cursor = hNode ? 'pointer' : 'grab'
-  }, [screenToGraph, findNode])
-
-  const handleMouseUp = useCallback(() => {
-    const { node, dragging } = dragRef.current
-    if (node && !dragging) {
-      setSelectedNode(selectedNode?.id === node.id ? null : node)
-    }
-    if (node) {
-      node.fx = null
-      node.fy = null
-      simRef.current?.alpha(0.3).restart()
-    }
-    dragRef.current = { node: null, startX: 0, startY: 0, dragging: false }
-  }, [selectedNode])
-
-  // Zoom via scroll wheel
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const handler = (e: WheelEvent) => {
-      e.preventDefault()
-      const factor = e.deltaY < 0 ? 1.12 : 0.89
-      setTransform(t => {
-        const newK = Math.max(0.2, Math.min(5, t.k * factor))
-        const rect = canvas.getBoundingClientRect()
-        const mx = e.clientX - rect.left
-        const my = e.clientY - rect.top
-        return {
-          x: mx - (mx - t.x) * (newK / t.k),
-          y: my - (my - t.y) * (newK / t.k),
-          k: newK,
-        }
-      })
-    }
-    canvas.addEventListener('wheel', handler, { passive: false })
-    return () => canvas.removeEventListener('wheel', handler)
-  }, [])
-
-  // Double-click to zoom into a node
-  const handleDblClick = useCallback((e: React.MouseEvent) => {
-    const { x: gx, y: gy } = screenToGraph(e.clientX, e.clientY)
-    const node = findNode(gx, gy)
-    if (node && node.x && node.y) {
-      const container = containerRef.current
-      if (!container) return
-      const w = container.clientWidth, h = container.clientHeight
-      setTransform({
-        x: w / 2 - node.x * 1.8,
-        y: h / 2 - node.y * 1.8,
-        k: 1.8,
-      })
-      setSelectedNode(node)
-    }
-  }, [screenToGraph, findNode])
-
-  // ── View Controls ──────────────────────────────────────────────────────
-
-  const resetView = () => setTransform({ x: 0, y: 0, k: 1 })
-  const zoomIn = () => setTransform(t => ({ ...t, k: Math.min(5, t.k * 1.3) }))
-  const zoomOut = () => setTransform(t => ({ ...t, k: Math.max(0.2, t.k / 1.3) }))
-  const fitView = () => {
-    if (!nodes.length) return
-    const xs = nodes.map(n => n.x ?? 0)
-    const ys = nodes.map(n => n.y ?? 0)
-    const minX = Math.min(...xs), maxX = Math.max(...xs)
-    const minY = Math.min(...ys), maxY = Math.max(...ys)
-    const container = containerRef.current
-    if (!container) return
-    const w = container.clientWidth, h = container.clientHeight
-    const rangeX = maxX - minX || 1, rangeY = maxY - minY || 1
-    const k = Math.min(w / (rangeX + 120), h / (rangeY + 120))
-    setTransform({
-      x: w / 2 - ((minX + maxX) / 2) * k,
-      y: h / 2 - ((minY + maxY) / 2) * k,
-      k: Math.max(0.2, Math.min(3, k)),
-    })
-  }
-
-  const focusRepeat = () => {
-    const repeatNodes = nodes.filter(n => n.repeat && n.x && n.y)
-    if (!repeatNodes.length) return
-    const xs = repeatNodes.map(n => n.x!)
-    const ys = repeatNodes.map(n => n.y!)
-    const container = containerRef.current
-    if (!container) return
-    const w = container.clientWidth, h = container.clientHeight
-    const cx = (Math.min(...xs) + Math.max(...xs)) / 2
-    const cy = (Math.min(...ys) + Math.max(...ys)) / 2
-    setTransform({ x: w / 2 - cx * 2, y: h / 2 - cy * 2, k: 2 })
-  }
-
-  // Focus on a specific offender node from the table
-  const focusOnOffender = (offenderName: string) => {
-    const n = nodes.find(nd => nd.name === offenderName && nd.repeat)
-    if (n) {
-      setSelectedNode(n)
-      if (n.x && n.y) {
-        const container = containerRef.current
-        if (container) {
-          setTransform({
-            x: container.clientWidth / 2 - n.x * 1.5,
-            y: container.clientHeight / 2 - n.y * 1.5,
-            k: 1.5,
-          })
-        }
-      }
-    }
-  }
-
-  // ── Computed Stats ─────────────────────────────────────────────────────
-
-  const totalRepeat = nodes.filter(n => n.repeat).length
-  const totalSuspects = nodes.filter(n => n.type === 'suspect').length
-  const totalCases = nodes.filter(n => n.type === 'case').length
-  const avgConnections = nodes.length > 0 ? (links.length * 2 / nodes.length).toFixed(1) : '0'
-
-  const mostConnected = nodes.reduce((best, n) => {
-    const count = links.filter(l => {
-      const s = typeof l.source === 'string' ? l.source : (l.source as SimNode).id
-      const t = typeof l.target === 'string' ? l.target : (l.target as SimNode).id
-      return s === n.id || t === n.id
-    }).length
-    return count > (best.count || 0) ? { name: n.name, count } : best
-  }, { name: '-', count: 0 })
-
-  // Count isolated suspects (nodes with only 1 link)
-  const connectionCountMap = new Map<string, number>()
-  nodes.forEach(n => connectionCountMap.set(n.id, 0))
-  links.forEach(l => {
-    const s = typeof l.source === 'string' ? l.source : (l.source as SimNode).id
-    const t = typeof l.target === 'string' ? l.target : (l.target as SimNode).id
-    connectionCountMap.set(s, (connectionCountMap.get(s) || 0) + 1)
-    connectionCountMap.set(t, (connectionCountMap.get(t) || 0) + 1)
-  })
-  const isolatedSuspects = nodes.filter(n => n.type === 'suspect' && (connectionCountMap.get(n.id) || 0) <= 1).length
-
-  // Count unique cases repeat offenders span
-  const repeatCaseIds = new Set<string>()
-  nodes.filter(n => n.repeat).forEach(n => {
-    links.forEach(l => {
-      const s = typeof l.source === 'string' ? l.source : (l.source as SimNode).id
-      const t = typeof l.target === 'string' ? l.target : (l.target as SimNode).id
-      if (s === n.id && nodes.find(nd => nd.id === t)?.type === 'case') repeatCaseIds.add(t)
-      if (t === n.id && nodes.find(nd => nd.id === s)?.type === 'case') repeatCaseIds.add(s)
-    })
-  })
-
-  // ── Stat Cards Data ────────────────────────────────────────────────────
-
-  const statCards = [
-    { label: 'Total Nodes', value: nodes.length, icon: CircleDot, color: 'text-emerald-400', bgColor: 'bg-emerald-500/10' },
-    { label: 'Links', value: links.length, icon: Link2, color: 'text-emerald-400', bgColor: 'bg-emerald-500/10' },
-    { label: 'Repeat Offenders', value: totalRepeat, icon: AlertTriangle, color: 'text-amber-400', bgColor: 'bg-amber-500/10' },
-    { label: 'Cases', value: totalCases, icon: FileText, color: 'text-emerald-400', bgColor: 'bg-emerald-500/10' },
-  ]
-
-  // ── Render ─────────────────────────────────────────────────────────────
+function MiniHub({ cases, offenderName, size = 80 }: { cases: OffenderCase[]; offenderName: string; size?: number }) {
+  const count = Math.min(cases.length, 6)
+  if (count === 0) return null
+  const center = size / 2
+  const orbitR = size * 0.32
+  const nodeR = size * 0.1
+  const caseR = size * 0.06
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* ─── Header Row ─────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-            <Network className="size-5 text-emerald-400" />
-            Network Intelligence
-          </h2>
-          <p className="text-sm text-slate-400 mt-0.5">
-            Visualize suspect-case relationships and identify repeat offenders
-          </p>
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="flex-shrink-0">
+      <circle cx={center} cy={center} r={orbitR} fill="none" stroke="rgba(16,185,129,0.1)" strokeWidth="1" strokeDasharray="2 2" />
+      {cases.slice(0, count).map((c, i) => {
+        const angle = (2 * Math.PI * i) / count - Math.PI / 2
+        const cx = center + orbitR * Math.cos(angle)
+        const cy = center + orbitR * Math.sin(angle)
+        return (
+          <g key={i}>
+            <line x1={center} y1={center} x2={cx} y2={cy} stroke="rgba(16,185,129,0.25)" strokeWidth="1" />
+            <circle cx={cx} cy={cy} r={caseR} fill={crimeTypeDot[c.crimeType] || '#16a34a'} opacity={0.8} />
+            <circle cx={cx} cy={cy} r={caseR} fill="none" stroke="white" strokeWidth="0.6" opacity={0.4} />
+          </g>
+        )
+      })}
+      <circle cx={center} cy={center} r={nodeR + 2} fill="rgba(239,68,68,0.12)" />
+      <circle cx={center} cy={center} r={nodeR} fill="#ef4444" stroke="white" strokeWidth="1.2" />
+      <text x={center} y={center + 1} textAnchor="middle" dominantBaseline="middle" fill="white" fontSize={size * 0.09} fontWeight="bold">
+        {offenderName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
+      </text>
+    </svg>
+  )
+}
+
+// ── Stat Card ───────────────────────────────────────────────────────────────
+
+function StatCard({ icon: Icon, label, value, sub, color }: {
+  icon: any; label: string; value: string | number; sub?: string; color: string
+}) {
+  return (
+    <Card className="bg-card/80 border-border/50">
+      <CardContent className="p-4 flex items-center gap-3">
+        <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${color}`}>
+          <Icon className="w-5 h-5 text-white" />
         </div>
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" onClick={zoomIn}
-            className="size-8 text-slate-400 hover:text-emerald-400 hover:bg-white/[0.04] h-8 w-8"
-            title="Zoom In"><ZoomIn className="size-4" /></Button>
-          <Button variant="ghost" size="icon" onClick={zoomOut}
-            className="size-8 text-slate-400 hover:text-emerald-400 hover:bg-white/[0.04] h-8 w-8"
-            title="Zoom Out"><ZoomOut className="size-4" /></Button>
-          <Button variant="ghost" size="icon" onClick={focusRepeat}
-            className="size-8 text-slate-400 hover:text-amber-400 hover:bg-white/[0.04] h-8 w-8"
-            title="Focus Repeat Offenders"><Target className="size-4" /></Button>
-          <Button variant="ghost" size="icon" onClick={fitView}
-            className="size-8 text-slate-400 hover:text-emerald-400 hover:bg-white/[0.04] h-8 w-8"
-            title="Fit View"><Maximize2 className="size-4" /></Button>
-          <Button variant="ghost" size="icon" onClick={resetView}
-            className="size-8 text-slate-400 hover:text-emerald-400 hover:bg-white/[0.04] h-8 w-8"
-            title="Reset View"><RotateCcw className="size-4" /></Button>
+        <div className="min-w-0">
+          <p className="text-2xl font-bold text-foreground leading-tight">{value}</p>
+          <p className="text-xs text-muted-foreground">{label}</p>
+          {sub && <p className="text-[10px] text-muted-foreground/60 truncate">{sub}</p>}
         </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+// ── Main Component ──────────────────────────────────────────────────────────
+
+export default function NetworkTab() {
+  const [data, setData] = useState<NetworkData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const [selectedOffender, setSelectedOffender] = useState<MultiCaseOffender | FlaggedOffender | null>(null)
+  const [detailOpen, setDetailOpen] = useState(false)
+
+  useEffect(() => {
+    fetch('/api/network/repeat-offenders')
+      .then(r => r.json())
+      .then(d => {
+        setData(d)
+        setLoading(false)
+      })
+      .catch(err => {
+        console.error('Network data load error:', err)
+        setError('Failed to load network data')
+        setLoading(false)
+      })
+  }, [])
+
+  const openDetail = (offender: MultiCaseOffender | FlaggedOffender) => {
+    setSelectedOffender(offender)
+    setDetailOpen(true)
+  }
+
+  const filteredFlagged = (data?.flaggedOffenders || []).filter(o =>
+    !search ||
+    o.name.toLowerCase().includes(search.toLowerCase()) ||
+    o.address?.toLowerCase().includes(search.toLowerCase()) ||
+    o.occupation?.toLowerCase().includes(search.toLowerCase())
+  )
+
+  // ── Loading ──────────────────────────────────────────────────────────────
+
+  if (loading) {
+    return (
+      <div className="space-y-4 p-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
+        </div>
+        <Skeleton className="h-64 rounded-xl" />
       </div>
+    )
+  }
 
-      {/* ─── Graph Canvas ───────────────────────────────────────────────── */}
-      <div
-        ref={containerRef}
-        className="relative rounded-xl overflow-hidden border border-white/[0.06] h-[400px] lg:h-[480px]"
-        style={{ background: '#050a12' }}
-      >
-        {/* Error state */}
-        {error && !loading && nodes.length === 0 && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center z-20 gap-3">
-            <Network className="size-8 text-slate-600" />
-            <span className="text-slate-500 text-sm">{error}</span>
-            <Button variant="outline" size="sm" onClick={() => window.location.reload()}
-              className="text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10 text-sm">
-              <RefreshCw className="size-3.5 mr-1.5" /> Retry
-            </Button>
-          </div>
-        )}
+  if (error || !data) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <p className="text-red-400">{error || 'No data'}</p>
+      </div>
+    )
+  }
 
-        {/* Loading state */}
-        {loading && (
-          <div className="absolute inset-0 flex items-center justify-center z-20 bg-[#050a12]">
-            <div className="flex flex-col items-center gap-3">
-              <div className="w-8 h-8 border-2 border-emerald-500/20 border-t-emerald-400 rounded-full animate-spin" />
-              <span className="text-sm text-slate-500">Loading network data...</span>
-            </div>
-          </div>
-        )}
+  const { stats, multiCaseOffenders, flaggedOffenders, clusters, crossDistrictSuspects } = data
 
-        {/* Legend */}
-        <div className="absolute bottom-3 left-4 z-10 flex items-center gap-5 pointer-events-none">
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full bg-cyan-400/80 border border-white/40" />
-            <span className="text-xs text-slate-400">Suspect</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded-full bg-amber-400/80 border border-amber-400/40 ring-2 ring-amber-400/20" />
-            <span className="text-xs text-slate-400">Repeat Offender</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-2.5 h-2.5 rounded-sm bg-emerald-400/70" />
-            <span className="text-xs text-slate-400">Case</span>
-          </div>
-        </div>
-
-        {/* Selected Node Info Overlay (top-right of canvas) */}
-        <AnimatePresence>
-          {selectedNode && (
-            <motion.div
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 10 }}
-              transition={{ duration: 0.2 }}
-              className="absolute top-3 right-3 z-10 w-64 rounded-lg border border-white/[0.06] bg-[#0a0f1a]/95 backdrop-blur-sm overflow-hidden"
-            >
-              <div className={`flex items-center justify-between px-3 py-2 border-b border-white/[0.06] ${
-                selectedNode.repeat ? 'bg-amber-500/10' :
-                selectedNode.type === 'suspect' ? 'bg-cyan-500/10' : 'bg-emerald-500/10'
-              }`}>
-                <div className="flex items-center gap-2 min-w-0">
-                  {selectedNode.repeat && (
-                    <Badge className="text-[10px] bg-amber-500/20 text-amber-400 border-amber-500/30 shrink-0">
-                      ⚠ REPEAT OFFENDER
-                    </Badge>
-                  )}
-                  {!selectedNode.repeat && selectedNode.type === 'suspect' && (
-                    <Badge className="text-[10px] bg-cyan-500/15 text-cyan-400 border-cyan-500/25 shrink-0">
-                      Suspect
-                    </Badge>
-                  )}
-                  {selectedNode.type === 'case' && (
-                    <Badge className="text-[10px] bg-emerald-500/15 text-emerald-400 border-emerald-500/25 shrink-0">
-                      Case
-                    </Badge>
-                  )}
-                </div>
-                <button
-                  onClick={() => setSelectedNode(null)}
-                  className="text-slate-500 hover:text-white transition-colors ml-2 shrink-0"
-                >
-                  <X className="size-3.5" />
-                </button>
-              </div>
-              <div className="p-3 space-y-2">
-                <p className="text-sm font-semibold text-white truncate">{selectedNode.name}</p>
-                <div className="flex items-center gap-4 text-xs">
-                  {selectedNode.caseCount != null && (
-                    <div className="flex items-center gap-1.5">
-                      <FileText className="size-3 text-slate-500" />
-                      <span className="text-slate-400">Cases:</span>
-                      <span className="font-semibold text-white">{selectedNode.caseCount}</span>
-                    </div>
-                  )}
-                  {selectedNode.crimeType && (
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <AlertTriangle className="size-3 text-slate-500 shrink-0" />
-                      <span className="text-slate-400 truncate">{selectedNode.crimeType}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Canvas */}
-        <canvas
-          ref={canvasRef}
-          className="w-full h-full"
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUp}
-          onMouseLeave={handleMouseUp}
-          onDoubleClick={handleDblClick}
+  return (
+    <div className="space-y-4 p-4">
+      {/* ── Stats Banner ─────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <StatCard
+          icon={Fingerprint}
+          label="Total Suspects"
+          value={stats.totalSuspects}
+          sub={`${stats.uniqueSuspectNames} unique identities`}
+          color="bg-red-600"
+        />
+        <StatCard
+          icon={Link2}
+          label="Cases Linked"
+          value={stats.totalCasesLinked}
+          sub="With suspect records"
+          color="bg-emerald-600"
+        />
+        <StatCard
+          icon={TriangleAlert}
+          label="Repeat Offenders"
+          value={flaggedOffenders.length}
+          sub={`${multiCaseOffenders.length} multi-case confirmed`}
+          color="bg-amber-600"
+        />
+        <StatCard
+          icon={Swords}
+          label="Crime Networks"
+          value={clusters.length}
+          sub="Active crime-type clusters"
+          color="bg-purple-600"
         />
       </div>
 
-      {/* ─── Intelligence Stats Row ─────────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {statCards.map((s, i) => (
-          <motion.div
-            key={s.label}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: loading ? 0 : 0.1 + i * 0.05, duration: 0.3 }}
-            className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-4"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-slate-500">{s.label}</span>
-              <div className={`p-1.5 rounded-md ${s.bgColor}`}>
-                <s.icon className={`size-3.5 ${s.color}`} />
-              </div>
-            </div>
-            <p className={`text-2xl font-bold mt-2 tabular-nums ${s.color}`}>
-              {loading ? '—' : s.value}
-            </p>
-          </motion.div>
-        ))}
-      </div>
+      {/* ── Main Content Tabs ────────────────────────────────────────────── */}
+      <Tabs defaultValue="clusters" className="space-y-4">
+        <TabsList className="bg-card/80 border border-border/50 p-1 h-auto flex-wrap">
+          <TabsTrigger value="clusters" className="text-xs data-[state=active]:bg-emerald-600/20 data-[state=active]:text-emerald-400">
+            <GitBranch className="w-3.5 h-3.5 mr-1.5" /> Crime Networks
+          </TabsTrigger>
+          <TabsTrigger value="offenders" className="text-xs data-[state=active]:bg-red-600/20 data-[state=active]:text-red-400">
+            <AlertTriangle className="w-3.5 h-3.5 mr-1.5" /> Repeat Offenders ({flaggedOffenders.length})
+          </TabsTrigger>
+          <TabsTrigger value="multi" className="text-xs data-[state=active]:bg-amber-600/20 data-[state=active]:text-amber-400">
+            <Network className="w-3.5 h-3.5 mr-1.5" /> Linked Cases ({multiCaseOffenders.length})
+          </TabsTrigger>
+          <TabsTrigger value="cross" className="text-xs data-[state=active]:bg-purple-600/20 data-[state=active]:text-purple-400">
+            <MapPin className="w-3.5 h-3.5 mr-1.5" /> Cross-District
+          </TabsTrigger>
+        </TabsList>
 
-      {/* ─── Bottom Row: Insights + Repeat Offenders ────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Network Insights */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: loading ? 0 : 0.3, duration: 0.3 }}
-          className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-4 lg:col-span-1"
-        >
-          <h3 className="text-sm font-semibold text-white flex items-center gap-2 mb-4">
-            <Lightbulb className="size-4 text-emerald-400" />
-            Network Insights
-          </h3>
-          <ul className="space-y-3">
-            <li className="flex items-start gap-2.5 text-sm">
-              <div className="w-1 h-1 rounded-full bg-emerald-400 mt-2 shrink-0" />
-              <span className="text-slate-300">
-                Most connected: <span className="text-white font-medium">{mostConnected.name}</span>{' '}
-                <span className="text-slate-500">({mostConnected.count} links)</span>
-              </span>
-            </li>
-            <li className="flex items-start gap-2.5 text-sm">
-              <div className="w-1 h-1 rounded-full bg-amber-400 mt-2 shrink-0" />
-              <span className="text-slate-300">
-                <span className="text-white font-medium">{totalRepeat}</span> repeat offenders detected
-                across <span className="text-white font-medium">{repeatCaseIds.size}</span> cases
-              </span>
-            </li>
-            <li className="flex items-start gap-2.5 text-sm">
-              <div className="w-1 h-1 rounded-full bg-emerald-400 mt-2 shrink-0" />
-              <span className="text-slate-300">
-                Average connections per node:{' '}
-                <span className="text-white font-medium">{avgConnections}</span>
-              </span>
-            </li>
-            <li className="flex items-start gap-2.5 text-sm">
-              <div className="w-1 h-1 rounded-full bg-slate-500 mt-2 shrink-0" />
-              <span className="text-slate-300">
-                <span className="text-white font-medium">{isolatedSuspects}</span> isolated suspects (single case)
-              </span>
-            </li>
-          </ul>
-        </motion.div>
+        {/* ══════════════════════════════════════════════════════════════════
+            TAB 1: CRIME TYPE CLUSTERS
+            ══════════════════════════════════════════════════════════════════ */}
+        <TabsContent value="clusters" className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Suspects grouped by crime type. Larger clusters indicate organized criminal activity.
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            {clusters.map((cluster, idx) => (
+              <motion.div
+                key={cluster.crimeType}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: idx * 0.05, duration: 0.25 }}
+              >
+                <Card className="bg-card/80 border-border/50 hover:border-emerald-500/30 transition-colors">
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between gap-3 mb-3">
+                      <div className="flex items-center gap-2.5">
+                        <div
+                          className="w-3 h-3 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: crimeTypeDot[cluster.crimeType] || '#16a34a' }}
+                        />
+                        <h3 className="text-sm font-bold text-foreground">{cluster.crimeType}</h3>
+                      </div>
+                      <Badge variant="outline" className="text-[10px] border-border/50">
+                        #{idx + 1}
+                      </Badge>
+                    </div>
 
-        {/* Repeat Offenders Table */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: loading ? 0 : 0.35, duration: 0.3 }}
-          className="rounded-lg border border-white/[0.06] bg-white/[0.02] overflow-hidden lg:col-span-2"
-        >
-          <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06]">
-            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <AlertTriangle className="size-4 text-amber-400" />
-              Repeat Offenders
-            </h3>
-            <Badge variant="outline" className="text-xs text-amber-400 border-amber-500/30 bg-amber-500/10">
-              {repeatOffenders.length}
-            </Badge>
+                    <div className="grid grid-cols-2 gap-3 mb-3">
+                      <div className="bg-background/50 rounded-lg p-2.5 text-center">
+                        <p className="text-lg font-bold text-foreground">{cluster.suspectCount}</p>
+                        <p className="text-[10px] text-muted-foreground">Suspects</p>
+                      </div>
+                      <div className="bg-background/50 rounded-lg p-2.5 text-center">
+                        <p className="text-lg font-bold text-foreground">{cluster.caseCount}</p>
+                        <p className="text-[10px] text-muted-foreground">Cases</p>
+                      </div>
+                    </div>
+
+                    {/* Suspect count bar */}
+                    <div className="mb-3">
+                      <div className="h-1.5 bg-border/30 rounded-full overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{
+                            width: `${(cluster.suspectCount / (clusters[0]?.suspectCount || 1)) * 100}%`,
+                            backgroundColor: crimeTypeDot[cluster.crimeType] || '#16a34a',
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Top suspects */}
+                    <div>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1.5">Top Suspects</p>
+                      <div className="flex flex-wrap gap-1">
+                        {cluster.topSuspects.map((name, i) => (
+                          <Badge key={i} variant="outline" className="text-[10px] py-0 px-1.5 border-border/40 bg-background/30">
+                            {name}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
           </div>
-          <div className="max-h-64 overflow-y-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-white/[0.04] hover:bg-transparent">
-                  <TableHead className="text-slate-500 text-xs font-medium w-8">#</TableHead>
-                  <TableHead className="text-slate-500 text-xs font-medium">Name</TableHead>
-                  <TableHead className="text-slate-500 text-xs font-medium text-center">Cases</TableHead>
-                  <TableHead className="text-slate-500 text-xs font-medium hidden sm:table-cell">Crime Types</TableHead>
-                  <TableHead className="text-slate-500 text-xs font-medium text-center">Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {repeatOffenders.map((offender, i) => {
-                  const uniqueCrimes = [...new Set(offender.cases?.map(c => c.crimeType).filter(Boolean) || [])]
-                  const latestStatus = offender.cases?.[0]?.status || 'Unknown'
-                  const isActive = latestStatus === 'Active' || latestStatus === 'Open'
-                  return (
-                    <TableRow
-                      key={offender.name + i}
-                      className="border-white/[0.04] cursor-pointer hover:bg-white/[0.03] transition-colors"
-                      onClick={() => focusOnOffender(offender.name)}
-                    >
-                      <TableCell className="text-slate-600 text-xs tabular-nums">
-                        {i + 1}
-                      </TableCell>
-                      <TableCell className="text-white text-xs font-medium">
-                        <div className="flex items-center gap-2">
-                          <AlertTriangle className="size-3 text-amber-400/60 shrink-0" />
-                          <span className="truncate">{offender.name}</span>
+        </TabsContent>
+
+        {/* ══════════════════════════════════════════════════════════════════
+            TAB 2: REPEAT OFFENDERS (Flagged in DB)
+            ══════════════════════════════════════════════════════════════════ */}
+        <TabsContent value="offenders" className="space-y-4">
+          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+            <div className="relative flex-1 w-full sm:max-w-xs">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by name, address, occupation..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                className="pl-9 bg-card/80 border-border/50"
+              />
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Showing <span className="text-foreground font-semibold">{filteredFlagged.length}</span> flagged offenders
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 max-h-[60vh] overflow-y-auto custom-scrollbar pr-1">
+            <AnimatePresence mode="popLayout">
+              {filteredFlagged.map((offender, idx) => (
+                <motion.div
+                  key={offender.name}
+                  layout
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  transition={{ delay: Math.min(idx * 0.02, 0.5), duration: 0.2 }}
+                >
+                  <Card
+                    className="bg-card/80 border-border/50 hover:border-red-500/30 transition-all cursor-pointer group"
+                    onClick={() => openDetail(offender)}
+                  >
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-red-500/15 border border-red-500/30 flex items-center justify-center flex-shrink-0">
+                          <User className="w-4 h-4 text-red-400" />
                         </div>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <span className="text-amber-400 text-xs font-bold tabular-nums">
-                          {offender.caseCount}
-                        </span>
-                      </TableCell>
-                      <TableCell className="hidden sm:table-cell">
-                        <div className="flex flex-wrap gap-1">
-                          {uniqueCrimes.slice(0, 2).map(ct => (
-                            <Badge
-                              key={ct}
-                              variant="outline"
-                              className="text-[10px] text-slate-400 border-white/[0.06] bg-white/[0.02] px-1.5"
-                            >
-                              {ct}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-foreground truncate">{offender.name}</p>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                            {offender.age && <span>{offender.age} yrs</span>}
+                            {offender.gender && <span>· {offender.gender}</span>}
+                            {offender.occupation && <span>· {offender.occupation}</span>}
+                          </div>
+                        </div>
+                        <Badge className="bg-red-600/20 text-red-400 border-red-500/30 text-[10px] flex-shrink-0">
+                          FLAGGED
+                        </Badge>
+                      </div>
+
+                      {offender.cases[0] && (
+                        <div className="mt-3 flex items-center gap-2 text-xs bg-background/40 rounded-lg px-3 py-2">
+                          <FileText className="w-3 h-3 text-emerald-500 flex-shrink-0" />
+                          <code className="font-mono text-foreground/80">{offender.cases[0].fir}</code>
+                          <ArrowRight className="w-2.5 h-2.5 text-muted-foreground/40 flex-shrink-0" />
+                          <Badge className={`text-[10px] px-1.5 py-0 border ${crimeTypeColor[offender.cases[0].crimeType] || 'bg-gray-500/20 text-gray-400'}`}>
+                            {offender.cases[0].crimeType}
+                          </Badge>
+                          <span className="text-muted-foreground/60 truncate ml-auto flex-shrink-0">
+                            {offender.cases[0].district}
+                          </span>
+                        </div>
+                      )}
+
+                      {offender.address && (
+                        <p className="mt-2 text-[11px] text-muted-foreground/50 truncate flex items-center gap-1">
+                          <MapPin className="w-2.5 h-2.5 flex-shrink-0" />{offender.address}
+                        </p>
+                      )}
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+        </TabsContent>
+
+        {/* ══════════════════════════════════════════════════════════════════
+            TAB 3: MULTI-CASE LINKED OFFENDERS
+            ══════════════════════════════════════════════════════════════════ */}
+        <TabsContent value="multi" className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Suspects linked to <strong>multiple cases</strong> — confirmed repeat offenders across the database.
+          </p>
+
+          {multiCaseOffenders.length === 0 ? (
+            <Card className="bg-card/50 border-border/30">
+              <CardContent className="p-8 text-center">
+                <Shield className="w-10 h-10 text-emerald-500/50 mx-auto mb-3" />
+                <p className="text-sm text-muted-foreground">No multi-case repeat offenders detected in current data.</p>
+                <p className="text-xs text-muted-foreground/60 mt-1">Check the &ldquo;Repeat Offenders&rdquo; tab for flagged suspects.</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {multiCaseOffenders.map((offender, idx) => (
+                <motion.div
+                  key={offender.name}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.1, duration: 0.4 }}
+                >
+                  <Card
+                    className="bg-card/80 border-amber-500/30 hover:border-amber-500/50 transition-all cursor-pointer group"
+                    onClick={() => openDetail(offender)}
+                  >
+                    <CardHeader className="p-4 pb-2">
+                      <div className="flex items-start gap-4">
+                        <MiniHub cases={offender.cases} offenderName={offender.name} size={100} />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <CardTitle className="text-base font-bold">{offender.name}</CardTitle>
+                            <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/30 text-[10px]">
+                              MULTI-CASE
+                            </Badge>
+                          </div>
+                          <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
+                            {offender.age && <span>{offender.age} yrs</span>}
+                            {offender.gender && <span>· {offender.gender}</span>}
+                            {offender.occupation && <span>· {offender.occupation}</span>}
+                          </div>
+                          {offender.address && (
+                            <p className="text-[11px] text-muted-foreground/50 mt-1 truncate flex items-center gap-1">
+                              <MapPin className="w-2.5 h-2.5" />{offender.address}
+                            </p>
+                          )}
+                          <div className="flex items-center gap-2 mt-2">
+                            <Badge className="bg-red-600 text-white text-xs font-bold">
+                              {offender.caseCount} cases
+                            </Badge>
+                            {crossDistrictSuspects.find(c => c.name === offender.name) && (
+                              <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30 text-[10px]">
+                                CROSS-DISTRICT
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="p-4 pt-0">
+                      <div className="space-y-1.5">
+                        {offender.cases.map((c, i) => (
+                          <div key={i} className="flex items-center gap-2 text-xs bg-background/40 rounded-lg px-3 py-2">
+                            <span className="text-[10px] text-muted-foreground w-4 text-center">#{i + 1}</span>
+                            <code className="font-mono font-bold text-emerald-400">{c.fir}</code>
+                            <ArrowRight className="w-2.5 h-2.5 text-muted-foreground/40 flex-shrink-0" />
+                            <Badge className={`text-[10px] px-1.5 py-0 border ${crimeTypeColor[c.crimeType] || 'bg-gray-500/20 text-gray-400'}`}>
+                              {c.crimeType}
+                            </Badge>
+                            <span className="text-muted-foreground/60 truncate ml-auto">{c.district}</span>
+                            {c.status && (
+                              <Badge className={`text-[10px] px-1.5 py-0 border flex-shrink-0 ${statusColor[c.status] || 'bg-gray-500/20 text-gray-400'}`}>
+                                {c.status}
+                              </Badge>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* ══════════════════════════════════════════════════════════════════
+            TAB 4: CROSS-DISTRICT ACTIVITY
+            ══════════════════════════════════════════════════════════════════ */}
+        <TabsContent value="cross" className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Suspects operating across <strong>multiple districts</strong> — potential inter-district criminal networks.
+          </p>
+
+          {crossDistrictSuspects.length === 0 ? (
+            <Card className="bg-card/50 border-border/30">
+              <CardContent className="p-8 text-center">
+                <MapPin className="w-10 h-10 text-purple-500/50 mx-auto mb-3" />
+                <p className="text-sm text-muted-foreground">No cross-district activity detected in current data.</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {crossDistrictSuspects.map((suspect, idx) => (
+                <motion.div
+                  key={suspect.name}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: idx * 0.1 }}
+                >
+                  <Card className="bg-card/80 border-purple-500/30">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-full bg-purple-500/15 border border-purple-500/30 flex items-center justify-center flex-shrink-0">
+                          <User className="w-4 h-4 text-purple-400" />
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-sm font-bold text-foreground">{suspect.name}</p>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            Active in <span className="text-purple-400 font-semibold">{suspect.districtCount} districts</span>
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5 justify-end">
+                          {suspect.districts.map((d, i) => (
+                            <Badge key={i} className="bg-purple-500/20 text-purple-400 border-purple-500/30 text-[10px]">
+                              <MapPin className="w-2.5 h-2.5 mr-1" />{d}
                             </Badge>
                           ))}
-                          {uniqueCrimes.length > 2 && (
-                            <span className="text-[10px] text-slate-600 self-center">
-                              +{uniqueCrimes.length - 2}
-                            </span>
-                          )}
                         </div>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Badge
-                          className={`text-[10px] px-2 ${
-                            isActive
-                              ? 'bg-red-500/15 text-red-400 border-red-500/25'
-                              : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25'
-                          }`}
-                          variant="outline"
-                        >
-                          {latestStatus}
+                      </div>
+                      {/* Visual connection line between districts */}
+                      {suspect.districts.length === 2 && (
+                        <div className="mt-3 flex items-center gap-2 px-2">
+                          <span className="text-xs text-purple-400 font-medium">{suspect.districts[0]}</span>
+                          <div className="flex-1 h-px bg-gradient-to-r from-purple-500/50 to-purple-500/50 relative">
+                            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-2">
+                              <ArrowRight className="w-3 h-3 text-purple-400" />
+                            </div>
+                          </div>
+                          <span className="text-xs text-purple-400 font-medium">{suspect.districts[1]}</span>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+
+      {/* ── Detail Dialog ─────────────────────────────────────────────────── */}
+      <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto bg-card border-border/50 custom-scrollbar">
+          {selectedOffender && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-red-600 flex items-center justify-center flex-shrink-0">
+                    <User className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <span className="text-lg font-bold">{selectedOffender.name}</span>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <Badge className="bg-red-600 text-white text-xs">{selectedOffender.caseCount} Case{selectedOffender.caseCount !== 1 ? 's' : ''}</Badge>
+                      {selectedOffender.caseCount > 1 && (
+                        <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/30 text-xs">MULTI-CASE</Badge>
+                      )}
+                    </div>
+                  </div>
+                </DialogTitle>
+              </DialogHeader>
+
+              {/* Info Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {selectedOffender.age && (
+                  <div className="bg-background/50 rounded-lg p-2.5 text-center">
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Age</p>
+                    <p className="text-sm font-semibold">{selectedOffender.age} yrs</p>
+                  </div>
+                )}
+                {selectedOffender.gender && (
+                  <div className="bg-background/50 rounded-lg p-2.5 text-center">
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Gender</p>
+                    <p className="text-sm font-semibold">{selectedOffender.gender}</p>
+                  </div>
+                )}
+                {selectedOffender.occupation && (
+                  <div className="bg-background/50 rounded-lg p-2.5 text-center">
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Occupation</p>
+                    <p className="text-sm font-semibold">{selectedOffender.occupation}</p>
+                  </div>
+                )}
+                {selectedOffender.address && (
+                  <div className="bg-background/50 rounded-lg p-2.5 text-center col-span-2">
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Address</p>
+                    <p className="text-sm font-semibold truncate">{selectedOffender.address}</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Connected Cases */}
+              <div>
+                <h3 className="text-sm font-semibold text-foreground/80 mb-2 flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-emerald-500" />
+                  Linked Cases
+                </h3>
+                <div className="space-y-2">
+                  {selectedOffender.cases.map((c, i) => (
+                    <div key={i} className="flex flex-col sm:flex-row sm:items-center gap-2 bg-background/50 rounded-lg p-3 border border-border/30">
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <span className="text-[10px] text-muted-foreground w-5 text-center">#{i + 1}</span>
+                        <code className="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">
+                          {c.fir}
+                        </code>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 flex-1">
+                        <Badge className={`text-[10px] px-1.5 py-0 border ${crimeTypeColor[c.crimeType] || 'bg-gray-500/20 text-gray-400'}`}>
+                          {c.crimeType}
                         </Badge>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        </motion.div>
-      </div>
+                        {c.district && (
+                          <span className="text-xs text-muted-foreground flex items-center gap-1">
+                            <MapPin className="w-3 h-3" /> {c.district}
+                          </span>
+                        )}
+                        {c.status && (
+                          <Badge className={`text-[10px] px-1.5 py-0 border ${statusColor[c.status] || 'bg-gray-500/20 text-gray-400'}`}>
+                            {c.status}
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Crime Profile */}
+              {selectedOffender.cases.length > 1 && (
+                <div>
+                  <h3 className="text-sm font-semibold text-foreground/80 mb-2 flex items-center gap-2">
+                    <Shield className="w-4 h-4 text-amber-500" /> Crime Profile
+                  </h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {Object.entries(
+                      selectedOffender.cases.reduce<Record<string, number>>((acc, c) => {
+                        acc[c.crimeType] = (acc[c.crimeType] || 0) + 1
+                        return acc
+                      }, {})
+                    ).sort(([, a], [, b]) => b - a).map(([type, count]) => (
+                      <div key={type} className="bg-background/50 rounded-lg p-2.5 border border-border/30">
+                        <Badge className={`text-[10px] px-1.5 py-0 border mb-1 ${crimeTypeColor[type] || 'bg-gray-500/20 text-gray-400'}`}>
+                          {type}
+                        </Badge>
+                        <div className="flex items-center gap-1.5 mt-1">
+                          <div className="flex-1 h-1.5 bg-border/30 rounded-full overflow-hidden">
+                            <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${(count / selectedOffender.cases.length) * 100}%` }} />
+                          </div>
+                          <span className="text-[10px] text-muted-foreground font-mono">{count}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
