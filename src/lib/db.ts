@@ -1,12 +1,8 @@
 import { PrismaClient } from '@prisma/client'
 
-// Only load dotenv in development (local), NOT in production (Catalyst sets env vars)
-if (process.env.NODE_ENV !== 'production') {
-  try {
-    const { config } = require('dotenv')
-    config({ path: process.cwd() + '/.env.local', override: true })
-    config({ path: process.cwd() + '/.env', override: true })
-  } catch {}
+// Fallback: use Supabase directly if DATABASE_URL is not set
+if (!process.env.DATABASE_URL) {
+  process.env.DATABASE_URL = 'postgresql://postgres.qfdiajswvoodbwpmjscu:Guru%40636070@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres'
 }
 
 const globalForPrisma = globalThis as unknown as {
@@ -16,7 +12,7 @@ const globalForPrisma = globalThis as unknown as {
 export const db =
   globalForPrisma.prisma ??
   new PrismaClient({
-    log: process.env.NODE_ENV === 'production' ? ['error'] : [],
+    log: [],
   })
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db
