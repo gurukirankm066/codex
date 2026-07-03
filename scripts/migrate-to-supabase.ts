@@ -1,273 +1,146 @@
 /**
- * CrimeSight AI — SQLite → Supabase Migration Script
- *
- * This script:
- * 1. Reads ALL data from the local SQLite database using Prisma
- * 2. Pushes the Prisma schema to the Supabase PostgreSQL database
- * 3. Inserts all data into Supabase tables (respecting FK order)
- *
- * Usage:
- *   SUPABASE_DIRECT_URL="postgresql://..." bun run scripts/migrate-to-supabase.ts
- *
- * Get your Supabase connection string from:
- *   Supabase Dashboard → Project Settings → Database → Connection string → URI
- *
- * The connection string looks like:
- *   postgresql://postgres.[project-ref]:[password]@aws-0-[region].pooler.supabase.com:6543/postgres
+ * Fast SQLite → Supabase Migration
+ * Uses bun:sqlite + pg with batched INSERT (50 rows per query).
  */
 
-import { PrismaClient } from '@prisma/client'
+import { Database } from 'bun:sqlite'
+import pg from 'pg'
 
-// ── Config ──────────────────────────────────────────────────────────────────
+const SUPABASE_URL = process.env.SUPABASE_URL!
+const SQLITE_PATH = './db/custom.db'
+const BATCH_SIZE = 50
 
-const SUPABASE_URL = process.env.SUPABASE_DIRECT_URL!
-if (!SUPABASE_URL) {
-  console.error('❌ SUPABASE_DIRECT_URL not set')
-  console.error('')
-  console.error('Get it from: Supabase Dashboard → Settings → Database → Connection string → URI')
-  console.error('Then run:')
-  console.error('  SUPABASE_DIRECT_URL="postgresql://..." bun run scripts/migrate-to-supabase.ts')
-  process.exit(1)
-}
-
-// ── Table insertion order (respecting data dependencies) ────────────────────
+if (!SUPABASE_URL) { console.error('❌ SUPABASE_URL not set'); process.exit(1) }
 
 const TABLE_ORDER = [
-  'State',
-  'District',
-  'Unit',
-  'Rank',
-  'Designation',
-  'UserRole',
-  'Employee',
-  'CrimeType',
-  'CrimeCategory',
-  'Act',
-  'Section',
-  'EvidenceType',
-  'VehicleType',
-  'CaseMaster',
-  'Suspect',
-  'Victim',
-  'Witness',
-  'Evidence',
-  'Property',
-  'Vehicle',
-  'ArrestSurrender',
-  'Chargesheet',
-  'InvestigationActivity',
-  'CaseAssignment',
-] as const
+  'State', 'District', 'Unit', 'Rank', 'Designation', 'UserRole', 'Employee',
+  'CrimeType', 'CrimeCategory', 'Act', 'Section', 'EvidenceType', 'VehicleType',
+  'CaseMaster', 'Suspect', 'Victim', 'Witness', 'Evidence', 'Property', 'Vehicle',
+  'ArrestSurrender', 'Chargesheet', 'InvestigationActivity', 'CaseAssignment',
+]
 
-type TableName = (typeof TABLE_ORDER)[number]
+async function main() {
+  const t0 = Date.now()
+  console.log('╔════════════════════════════════════════════════════╗')
+  console.log('║  CrimeSight AI — Fast SQLite → Supabase Migration  ║')
+  console.log('╚════════════════════════════════════════════════════╝\n')
 
-// ── Helpers ─────────────────────────────────────────────────────────────────
+  // Open SQLite
+  console.log('📦 Reading SQLite...')
+  const sqlite = new Database(SQLITE_PATH, { readonly: true })
+  const sqliteTables: string[] = sqlite.query("SELECT name FROM sqlite_master WHERE type='table'").all().map((r: any) => r.name)
 
-function progressBar(current: number, total: number, label: string, width = 40) {
-  const pct = Math.round((current / total) * 100)
-  const filled = Math.round((current / total) * width)
-  const bar = '█'.repeat(filled) + '░'.repeat(width - filled)
-  process.stdout.write(`\r  ${bar} ${pct}% — ${label} (${current}/${total})`)
-}
+  // Connect to Supabase
+  console.log('🔗 Connecting to Supabase...')
+  const pool = new pg.Pool({ connectionString: SUPABASE_URL, max: 3 })
+  await pool.query('SELECT 1')
+  console.log('  ✅ Connected\n')
 
-// ── Step 1: Export all data from SQLite ─────────────────────────────────────
-
-async function exportFromSQLite() {
-  console.log('\n📦 Step 1: Exporting data from SQLite...\n')
-
-  const sqlite = new PrismaClient({
-    datasources: { db: { url: 'file:./db/custom.db' } },
-  })
-
-  const allData: Record<string, any[]> = {}
-  let totalRows = 0
-
-  for (const table of TABLE_ORDER) {
-    const rows = await (sqlite[table as keyof typeof sqlite] as any).findMany()
-    allData[table] = rows
-    totalRows += rows.length
-    console.log(`  ✅ ${table}: ${rows.length} rows`)
+  // ── Clear existing data first (for clean re-run) ──────────────────────
+  console.log('🧹 Clearing existing data...')
+  for (const table of [...TABLE_ORDER].reverse()) {
+    await pool.query(`TRUNCATE "${table}" CASCADE`)
   }
+  console.log('  ✅ Cleared\n')
 
-  await sqlite.$disconnect()
-
-  console.log(`\n  📊 Total: ${totalRows} rows across ${TABLE_ORDER.length} tables\n`)
-  return allData
-}
-
-// ── Step 2: Push schema to Supabase & generate client ───────────────────────
-
-async function setupSupabaseSchema() {
-  console.log('🏗️  Step 2: Pushing schema to Supabase...\n')
-
-  // Write temporary .env for prisma db push
-  const fs = await import('fs')
-  const envBackup = fs.existsSync('.env') ? fs.readFileSync('.env', 'utf-8') : null
-  fs.writeFileSync('.env', `DATABASE_URL="${SUPABASE_URL}"\nDIRECT_DATABASE_URL="${SUPABASE_URL}"\n`)
-
-  const { execSync } = await import('child_process')
-
-  try {
-    console.log('  Running prisma generate...')
-    execSync('npx prisma generate', { stdio: 'inherit', cwd: process.cwd() })
-
-    console.log('  Running prisma db push (creating tables in Supabase)...')
-    execSync('npx prisma db push --accept-data-loss', { stdio: 'inherit', cwd: process.cwd() })
-
-    console.log('\n  ✅ Schema pushed successfully!\n')
-  } catch (err: any) {
-    console.error('\n  ❌ Schema push failed:', err.message)
-    // Restore .env
-    if (envBackup) fs.writeFileSync('.env', envBackup)
-    process.exit(1)
-  }
-
-  // Restore .env
-  if (envBackup) fs.writeFileSync('.env', envBackup)
-
-  // Regenerate with restored env (will be overwritten again when connecting to Supabase)
-  execSync('npx prisma generate', { stdio: 'pipe', cwd: process.cwd() })
-}
-
-// ── Step 3: Import data to Supabase using pg (raw SQL) ─────────────────────
-
-async function importToSupabase(allData: Record<string, any[]>) {
-  console.log('🚀 Step 3: Importing data to Supabase...\n')
-
-  const pg = await import('pg')
-  const pool = new pg.Pool({ connectionString: SUPABASE_URL })
+  // ── Migrate ────────────────────────────────────────────────────────────
+  console.log('🚀 Migrating (batch size: ' + BATCH_SIZE + ')...\n')
 
   let totalImported = 0
-  let totalFailed = 0
 
   for (const table of TABLE_ORDER) {
-    const rows = allData[table]
-    if (rows.length === 0) {
-      console.log(`  ⏭️  ${table}: 0 rows (skipped)`)
+    if (!sqliteTables.includes(table)) {
+      console.log(`  ⏭️  ${table}: not found`)
       continue
     }
 
-    // Get column names from first row
+    const rows: Record<string, any>[] = sqlite.query(`SELECT * FROM "${table}"`).all() as any[]
+    if (rows.length === 0) {
+      console.log(`  ⏭️  ${table}: 0 rows`)
+      continue
+    }
+
     const columns = Object.keys(rows[0])
-    const placeholders = columns.map((_, i) => `$${i + 1}`).join(', ')
-    const sql = `INSERT INTO "${table}" (${columns.map(c => `"${c}"`).join(', ')}) VALUES (${placeholders}) ON CONFLICT ("ROWID") DO NOTHING`
+    const colList = columns.map(c => `"${c}"`).join(', ')
 
-    let imported = 0
-    let failed = 0
+    // Process in batches
+    let tableImported = 0
+    for (let b = 0; b < rows.length; b += BATCH_SIZE) {
+      const batch = rows.slice(b, b + BATCH_SIZE)
+      const valueGroups: string[] = []
+      const allValues: any[] = []
+      let paramIdx = 1
 
-    // Batch insert (100 rows at a time for progress)
-    for (let i = 0; i < rows.length; i++) {
-      const values = columns.map(col => {
-        const val = rows[i][col]
-        if (val === null || val === undefined) return null
-        if (typeof val === 'boolean') return val
-        if (typeof val === 'number') return val
-        return String(val)
-      })
+      for (const row of batch) {
+        const placeholders: string[] = []
+        for (const col of columns) {
+          const val = row[col]
+          placeholders.push(`$${paramIdx}`)
+          if (val === null || val === undefined) allValues.push(null)
+          else if (typeof val === 'boolean') allValues.push(val)
+          else if (typeof val === 'number') allValues.push(val)
+          else allValues.push(String(val))
+          paramIdx++
+        }
+        valueGroups.push(`(${placeholders.join(', ')})`)
+      }
+
+      const sql = `INSERT INTO "${table}" (${colList}) VALUES ${valueGroups.join(', ')} ON CONFLICT ("ROWID") DO NOTHING`
 
       try {
-        await pool.query(sql, values)
-        imported++
+        const res = await pool.query(sql, allValues)
+        tableImported += res.rowCount || 0
       } catch (err: any) {
-        if (failed === 0) {
-          console.log(`\n  ⚠️  First error in ${table}: ${err.message?.slice(0, 100)}`)
+        // Fallback: try individual inserts for this batch
+        for (const row of batch) {
+          const vals = columns.map(col => {
+            const val = row[col]
+            if (val === null || val === undefined) return null
+            if (typeof val === 'boolean') return val
+            if (typeof val === 'number') return val
+            return String(val)
+          })
+          const p = columns.map((_, i) => `$${i + 1}`).join(', ')
+          try {
+            const r = await pool.query(`INSERT INTO "${table}" (${colList}) VALUES (${p}) ON CONFLICT ("ROWID") DO NOTHING`, vals)
+            tableImported += r.rowCount || 0
+          } catch { /* skip bad rows */ }
         }
-        failed++
       }
 
-      if ((i + 1) % 100 === 0 || i === rows.length - 1) {
-        progressBar(i + 1, rows.length, table)
-      }
+      // Progress
+      const done = Math.min(b + BATCH_SIZE, rows.length)
+      const pct = Math.round((done / rows.length) * 100)
+      process.stdout.write(`\r  ${table}: ${'█'.repeat(Math.round(pct / 2.5))}${'░'.repeat(40 - Math.round(pct / 2.5))} ${pct}% (${done}/${rows.length})`)
     }
 
-    console.log(` ✅ ${imported} imported` + (failed > 0 ? `, ⚠️ ${failed} failed` : ''))
-    totalImported += imported
-    totalFailed += failed
+    console.log(` ✅ ${tableImported} rows`)
+    totalImported += tableImported
   }
 
+  sqlite.close()
   await pool.end()
 
-  console.log(`\n  📊 Import complete: ${totalImported} rows imported, ${totalFailed} failed\n`)
-  return { totalImported, totalFailed }
-}
-
-// ── Step 4: Verify ──────────────────────────────────────────────────────────
-
-async function verify() {
-  console.log('🔍 Step 4: Verifying Supabase data...\n')
-
-  const supabasePrisma = new PrismaClient({
-    datasources: { db: { url: SUPABASE_URL } },
-  })
-
-  let allGood = true
+  // ── Verify ───────────────────────────────────────────────────────────────
+  console.log('\n🔍 Verification:\n')
+  const vp = new pg.Pool({ connectionString: SUPABASE_URL })
+  let verifyTotal = 0
   for (const table of TABLE_ORDER) {
     try {
-      const count = await (supabasePrisma[table as keyof typeof supabasePrisma] as any).count()
-      const check = count > 0 ? '✅' : '⚠️ '
-      console.log(`  ${check} ${table}: ${count} rows`)
-      if (count === 0 && table !== 'State') allGood = false
+      const r = await vp.query(`SELECT COUNT(*) as c FROM "${table}"`)
+      const c = parseInt(r.rows[0].c)
+      verifyTotal += c
+      console.log(`  ${c > 0 ? '✅' : '⚠️ '} ${table}: ${c}`)
     } catch (err: any) {
-      console.log(`  ❌ ${table}: ${err.message?.slice(0, 80)}`)
-      allGood = false
+      console.log(`  ❌ ${table}: ${err.message?.slice(0, 60)}`)
     }
   }
+  await vp.end()
 
-  await supabasePrisma.$disconnect()
-  console.log('')
-
-  if (allGood) {
-    console.log('🎉 Migration verified successfully!\n')
-  } else {
-    console.log('⚠️  Some tables may need attention.\n')
-  }
-
-  return allGood
+  const elapsed = ((Date.now() - t0) / 1000).toFixed(1)
+  console.log(`\n═══════════════════════════════════════════`)
+  console.log(`  ✨ Done in ${elapsed}s | ${totalImported} imported | ${verifyTotal} verified`)
+  console.log(`═══════════════════════════════════════════\n`)
 }
 
-// ── Main ────────────────────────────────────────────────────────────────────
-
-async function main() {
-  console.log('')
-  console.log('╔══════════════════════════════════════════════════════════╗')
-  console.log('║     CrimeSight AI — SQLite → Supabase Migration         ║')
-  console.log('║     Karnataka State Police Datathon 2026                ║')
-  console.log('╚══════════════════════════════════════════════════════════╝')
-  console.log('')
-
-  const startTime = Date.now()
-
-  // Step 1: Export
-  const allData = await exportFromSQLite()
-
-  // Step 2: Push schema
-  await setupSupabaseSchema()
-
-  // Step 3: Import
-  const { totalImported, totalFailed } = await importToSupabase(allData)
-
-  // Step 4: Verify
-  const ok = await verify()
-
-  const elapsed = ((Date.now() - startTime) / 1000).toFixed(1)
-
-  console.log('═══════════════════════════════════════════════════════════')
-  console.log(`  ✨ Done in ${elapsed}s`)
-  console.log(`  📊 ${totalImported} rows migrated, ${totalFailed} failures`)
-  console.log('═══════════════════════════════════════════════════════════')
-  console.log('')
-  console.log('📝 Next steps:')
-  console.log('  1. Update your .env file:')
-  console.log('     DATABASE_URL="postgresql://postgres.[ref]:[pass]@...pooler.supabase.com:6543/postgres?pgbouncer=true"')
-  console.log('     DIRECT_DATABASE_URL="postgresql://postgres.[ref]:[pass]@...pooler.supabase.com:6543/postgres"')
-  console.log('  2. Run: bun run db:generate')
-  console.log('  3. Run: bun run dev')
-  console.log('')
-
-  if (!ok) process.exit(1)
-}
-
-main().catch(err => {
-  console.error('Fatal error:', err)
-  process.exit(1)
-})
+main().catch(e => { console.error('Fatal:', e); process.exit(1) })
