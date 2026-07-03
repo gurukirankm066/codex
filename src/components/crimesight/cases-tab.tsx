@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import CaseCrackerModal from '@/components/crimesight/case-cracker-modal'
+import VoiceFirModal from '@/components/crimesight/voice-fir-modal'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -33,6 +34,7 @@ import {
   MapPin,
   AlertTriangle,
   Filter,
+  Mic,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 
@@ -139,6 +141,7 @@ export default function CasesTab() {
   const [selectedCase, setSelectedCase] = useState<CaseRow | null>(null)
   const [crackOpen, setCrackOpen] = useState(false)
   const [detailOpen, setDetailOpen] = useState(false)
+  const [voiceFirOpen, setVoiceFirOpen] = useState(false)
   const searchTimeout = useRef<ReturnType<typeof setTimeout>>()
 
   const [refreshKey, setRefreshKey] = useState(0)
@@ -343,6 +346,13 @@ export default function CasesTab() {
                 CLEAR
               </Button>
             )}
+            <Button
+              onClick={() => setVoiceFirOpen(true)}
+              className="h-8 px-3 bg-slate-700 hover:bg-slate-600 text-white text-[10px] font-semibold tracking-wider rounded-md"
+            >
+              <Mic className="size-3.5 mr-1.5" />
+              VOICE FIR
+            </Button>
             <Button
               onClick={() => setDialogOpen(true)}
               className="h-8 px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-semibold tracking-wider rounded-md shadow-[0_0_12px_rgba(16,185,129,0.2)]"
@@ -704,6 +714,12 @@ export default function CasesTab() {
           onClose={() => setCrackOpen(false)}
         />
       )}
+
+      <VoiceFirModal
+        open={voiceFirOpen}
+        onClose={() => setVoiceFirOpen(false)}
+        onFirCreated={() => { setRefreshKey(k => k + 1); setPage(1) }}
+      />
     </div>
   )
 }

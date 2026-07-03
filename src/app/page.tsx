@@ -12,12 +12,19 @@ import {
   Clock,
   AlertTriangle,
   Radio,
+  Users,
+  Snowflake,
+  Monitor,
 } from 'lucide-react'
+import CommandCenterMode from '@/components/crimesight/command-center-mode'
 import CrimeMapTab from '@/components/crimesight/crime-map-tab'
 import NetworkTab from '@/components/crimesight/network-tab'
 import AIIntelTab from '@/components/crimesight/ai-intel-tab'
 import TrendsTab from '@/components/crimesight/trends-tab'
 import CasesTab from '@/components/crimesight/cases-tab'
+import OfficerIntelTab from '@/components/crimesight/officer-intel-tab'
+import PredictivePatrolTab from '@/components/crimesight/predictive-patrol-tab'
+import ColdCaseTab from '@/components/crimesight/cold-case-tab'
 import AIChatBar from '@/components/crimesight/ai-chat-bar'
 
 const tabs = [
@@ -26,6 +33,9 @@ const tabs = [
   { value: 'ai', label: 'AI Analysis', icon: Brain },
   { value: 'trends', label: 'Trends', icon: BarChart3 },
   { value: 'cases', label: 'Cases', icon: FileText },
+  { value: 'patrol', label: 'Patrol', icon: Radio },
+  { value: 'officers', label: 'Officers', icon: Users },
+  { value: 'coldcases', label: 'Cold Cases', icon: Snowflake },
 ] as const
 
 const tabComponents: Record<string, React.FC> = {
@@ -34,6 +44,9 @@ const tabComponents: Record<string, React.FC> = {
   ai: AIIntelTab,
   trends: TrendsTab,
   cases: CasesTab,
+  patrol: PredictivePatrolTab,
+  officers: OfficerIntelTab,
+  coldcases: ColdCaseTab,
 }
 
 /* ── Counter Animation ── */
@@ -103,6 +116,7 @@ function BootScreen({ onDone }: { onDone: () => void }) {
 export default function Home() {
   const [booted, setBooted] = useState(false)
   const [activeTab, setActiveTab] = useState('map')
+  const [commandCenter, setCommandCenter] = useState(false)
   const [stats, setStats] = useState<{ totalCases: number; activeInvestigations: number; arrests: number; chargesheets: number } | null>(null)
 
   const handleBoot = useCallback(() => {
@@ -115,6 +129,21 @@ export default function Home() {
     fetch('/api/dashboard').then(r => r.json()).then(d => setStats(d?.stats ?? null)).catch(() => {})
   }, [booted])
 
+  /* ── Keyboard: F key toggles command center ── */
+  useEffect(() => {
+    if (!booted) return
+    const handleKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+      if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault()
+        setCommandCenter(prev => !prev)
+      }
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [booted])
+
   const Active = tabComponents[activeTab]
 
   return (
@@ -122,8 +151,13 @@ export default function Home() {
       {/* Boot */}
       <AnimatePresence>{!booted && <BootScreen onDone={handleBoot} />}</AnimatePresence>
 
-      {/* Header */}
-      {booted && (
+      {/* Command Center Mode */}
+      {booted && commandCenter && (
+        <CommandCenterMode onExit={() => setCommandCenter(false)} />
+      )}
+
+      {/* Header (hidden in command center) */}
+      {booted && !commandCenter && (
         <motion.header
           initial={false}
           animate={{ opacity: 1, y: 0 }}
@@ -164,6 +198,15 @@ export default function Home() {
 
             {/* Right */}
             <div className="flex items-center gap-4 text-slate-500">
+              <button
+                onClick={() => setCommandCenter(true)}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-white/[0.08] hover:border-emerald-500/30 hover:bg-emerald-500/5 transition-colors group"
+                title="Command Center Mode (F)"
+                aria-label="Enter Command Center Mode"
+              >
+                <Monitor className="size-3.5 text-slate-500 group-hover:text-emerald-400 transition-colors" />
+                <span className="hidden sm:inline text-[10px] font-medium tracking-wider text-slate-500 group-hover:text-emerald-400 transition-colors">CC</span>
+              </button>
               <div className="hidden sm:flex items-center gap-1.5">
                 <div className="relative flex items-center justify-center">
                   <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
@@ -210,7 +253,8 @@ export default function Home() {
         </motion.header>
       )}
 
-      {/* Main Content */}
+      {/* Main Content (hidden in command center) */}
+      {booted && !commandCenter && (
       <main className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
         <AnimatePresence mode="wait">
           <motion.div
@@ -225,9 +269,10 @@ export default function Home() {
           </motion.div>
         </AnimatePresence>
       </main>
+      )}
 
-      {/* Bottom AI Bar */}
-      {booted && (
+      {/* Bottom AI Bar (hidden in command center) */}
+      {booted && !commandCenter && (
         <footer className="shrink-0 border-t border-white/[0.06]">
           <AIChatBar />
         </footer>
