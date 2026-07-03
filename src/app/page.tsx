@@ -15,6 +15,7 @@ import {
   Users,
   Snowflake,
   Monitor,
+  Download,
 } from 'lucide-react'
 import CommandCenterMode from '@/components/crimesight/command-center-mode'
 import CrimeMapTab from '@/components/crimesight/crime-map-tab'
@@ -198,6 +199,16 @@ export default function Home() {
 
             {/* Right */}
             <div className="flex items-center gap-4 text-slate-500">
+              <a
+                href="/CrimeSight_AI_PRD_Final.pdf"
+                download
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-white/[0.08] hover:border-cyan-500/30 hover:bg-cyan-500/5 transition-colors group"
+                title="Download PRD"
+                aria-label="Download Product Requirements Document"
+              >
+                <Download className="size-3.5 text-slate-500 group-hover:text-cyan-400 transition-colors" />
+                <span className="hidden sm:inline text-[10px] font-medium tracking-wider text-slate-500 group-hover:text-cyan-400 transition-colors">PRD</span>
+              </a>
               <button
                 onClick={() => setCommandCenter(true)}
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-white/[0.08] hover:border-emerald-500/30 hover:bg-emerald-500/5 transition-colors group"
