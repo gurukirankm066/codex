@@ -16,6 +16,7 @@ import {
   Snowflake,
   Monitor,
   Download,
+  Presentation,
 } from 'lucide-react'
 import CommandCenterMode from '@/components/crimesight/command-center-mode'
 import CrimeMapTab from '@/components/crimesight/crime-map-tab'
@@ -27,6 +28,7 @@ import OfficerIntelTab from '@/components/crimesight/officer-intel-tab'
 import PredictivePatrolTab from '@/components/crimesight/predictive-patrol-tab'
 import ColdCaseTab from '@/components/crimesight/cold-case-tab'
 import AIChatBar from '@/components/crimesight/ai-chat-bar'
+import PrototypeDeck from '@/components/crimesight/prototype-deck'
 
 const tabs = [
   { value: 'map', label: 'Crime Map', icon: Map },
@@ -116,6 +118,7 @@ function BootScreen({ onDone }: { onDone: () => void }) {
 /* ── Main Page ── */
 export default function Home() {
   const [booted, setBooted] = useState(false)
+  const [showDeck, setShowDeck] = useState(false)
   const [activeTab, setActiveTab] = useState('map')
   const [commandCenter, setCommandCenter] = useState(false)
   const [stats, setStats] = useState<{ totalCases: number; activeInvestigations: number; arrests: number; chargesheets: number } | null>(null)
@@ -151,6 +154,9 @@ export default function Home() {
     <div className="h-screen flex flex-col bg-[#030712] text-slate-200">
       {/* Boot */}
       <AnimatePresence>{!booted && <BootScreen onDone={handleBoot} />}</AnimatePresence>
+
+      {/* Prototype Deck */}
+      {showDeck && <PrototypeDeck onClose={() => setShowDeck(false)} />}
 
       {/* Command Center Mode */}
       {booted && commandCenter && (
@@ -209,6 +215,15 @@ export default function Home() {
                 <Download className="size-3.5 text-slate-500 group-hover:text-cyan-400 transition-colors" />
                 <span className="hidden sm:inline text-[10px] font-medium tracking-wider text-slate-500 group-hover:text-cyan-400 transition-colors">PRD</span>
               </a>
+              <button
+                onClick={() => setShowDeck(true)}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-white/[0.08] hover:border-amber-500/30 hover:bg-amber-500/5 transition-colors group"
+                title="Prototype Deck (PDF)"
+                aria-label="Open Prototype Deck"
+              >
+                <Presentation className="size-3.5 text-slate-500 group-hover:text-amber-400 transition-colors" />
+                <span className="hidden sm:inline text-[10px] font-medium tracking-wider text-slate-500 group-hover:text-amber-400 transition-colors">DECK</span>
+              </button>
               <button
                 onClick={() => setCommandCenter(true)}
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-white/[0.08] hover:border-emerald-500/30 hover:bg-emerald-500/5 transition-colors group"
