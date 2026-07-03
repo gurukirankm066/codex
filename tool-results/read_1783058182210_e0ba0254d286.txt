@@ -1,0 +1,787 @@
+     1→'use client'
+     2→
+     3→import { useEffect, useState, useRef, useCallback } from 'react'
+     4→import { Badge } from '@/components/ui/badge'
+     5→import { Button } from '@/components/ui/button'
+     6→import { Network, Users, Link2, AlertTriangle, User, FileText, X, ZoomIn, ZoomOut, Maximize2, RotateCcw, Crosshair, Activity, Shield, Radio, Target, RefreshCw } from 'lucide-react'
+     7→import { motion, AnimatePresence } from 'framer-motion'
+     8→import { forceSimulation, forceLink, forceManyBody, forceCenter, forceCollide, type Simulation, type SimulationNodeDatum, type SimulationLinkDatum } from 'd3-force'
+     9→
+    10→interface GraphNode {
+    11→  id: string; name: string; type: string; repeat?: boolean
+    12→  caseCount?: number; crimeType?: string
+    13→  x?: number; y?: number; fx?: number | null; fy?: number | null
+    14→}
+    15→interface GraphEdge { source: string | GraphNode; target: string | GraphNode }
+    16→interface RepeatOffender {
+    17→  name: string; age: string; gender: string; occupation: string
+    18→  address: string; caseCount: number; cases: { fir: string; crimeType: string; district: string; status: string }[]
+    19→}
+    20→
+    21→interface SimNode extends SimulationNodeDatum, GraphNode {
+    22→  _sim?: boolean
+    23→}
+    24→interface SimLink extends SimulationLinkDatum<SimNode> {
+    25→  _sim?: boolean
+    26→}
+    27→
+    28→export default function NetworkTab() {
+    29→  const [nodes, setNodes] = useState<SimNode[]>([])
+    30→  const [links, setLinks] = useState<SimLink[]>([])
+    31→  const [repeatOffenders, setRepeatOffenders] = useState<RepeatOffender[]>([])
+    32→  const [selectedNode, setSelectedNode] = useState<SimNode | null>(null)
+    33→  const [hoveredNode, setHoveredNode] = useState<string | null>(null)
+    34→  const [loading, setLoading] = useState(true)
+    35→  const [error, setError] = useState<string | null>(null)
+    36→  const [transform, setTransform] = useState({ x: 0, y: 0, k: 1 })
+    37→
+    38→  const canvasRef = useRef<HTMLCanvasElement>(null)
+    39→  const containerRef = useRef<HTMLDivElement>(null)
+    40→  const simRef = useRef<Simulation<SimNode, SimLink> | null>(null)
+    41→  const drawRef = useRef<number>(0)
+    42→  const dragRef = useRef<{ node: SimNode | null; startX: number; startY: number; dragging: boolean }>({ node: null, startX: 0, startY: 0, dragging: false })
+    43→  const timeRef = useRef(0)
+    44→
+    45→  useEffect(() => {
+    46→    Promise.all([
+    47→      fetch('/api/network/graph').then(r => r.json()),
+    48→      fetch('/api/network/repeat-offenders').then(r => r.json()),
+    49→    ]).then(([graph, offenders]) => {
+    50→      const safeGraph = graph && Array.isArray(graph.nodes) ? graph : { nodes: [], edges: [] }
+    51→      const n: SimNode[] = safeGraph.nodes.map((nd: GraphNode) => ({ ...nd }))
+    52→      const l: SimLink[] = safeGraph.edges.map((e: GraphEdge) => ({ ...e }))
+    53→      setNodes(n)
+    54→      setLinks(l)
+    55→      const offenderList = (offenders as any)?.offenders || (Array.isArray(offenders) ? offenders : [])
+    56→      setRepeatOffenders(Array.isArray(offenderList) ? offenderList : [])
+    57→
+    58→      const sim = forceSimulation<SimNode>(n)
+    59→        .force('link', forceLink<SimNode, SimLink>(l).id(d => d.id).distance(60))
+    60→        .force('charge', forceManyBody().strength(-120))
+    61→        .force('center', forceCenter(400, 300))
+    62→        .force('collide', forceCollide<SimNode>().radius(d => d.type === 'case' ? 10 : d.repeat ? 18 : 12))
+    63→        .alphaDecay(0.02)
+    64→      simRef.current = sim
+    65→      setLoading(false)
+    66→    }).catch((err) => {
+    67→      console.error('Network graph load error:', err)
+    68→      setError('Failed to load network data')
+    69→      setLoading(false)
+    70→    })
+    71→
+    72→    return () => { simRef.current?.stop(); cancelAnimationFrame(drawRef.current) }
+    73→  }, [])
+    74→
+    75→  // Drawing
+    76→  useEffect(() => {
+    77→    if (loading || nodes.length === 0) return
+    78→    const canvas = canvasRef.current
+    79→    const container = containerRef.current
+    80→    if (!canvas || !container) return
+    81→
+    82→    const draw = () => {
+    83→      const dpr = window.devicePixelRatio || 1
+    84→      const rect = container.getBoundingClientRect()
+    85→      canvas.width = rect.width * dpr
+    86→      canvas.height = rect.height * dpr
+    87→      const ctx = canvas.getContext('2d')
+    88→      if (!ctx) return
+    89→      ctx.scale(dpr, dpr)
+    90→      ctx.clearRect(0, 0, rect.width, rect.height)
+    91→      timeRef.current = Date.now() / 1000
+    92→
+    93→      const { x: tx, y: ty, k } = transform
+    94→      ctx.save()
+    95→      ctx.translate(tx, ty)
+    96→      ctx.scale(k, k)
+    97→
+    98→      // Hex dot grid background
+    99→      const gridSize = 30
+   100→      const hexH = gridSize * Math.sqrt(3)
+   101→      for (let row = -1; row < rect.height / hexH + 2; row++) {
+   102→        for (let col = -1; col < rect.width / gridSize + 2; col++) {
+   103→          const offsetX = row % 2 === 0 ? 0 : gridSize / 2
+   104→          const gx = col * gridSize + offsetX - (tx % gridSize)
+   105→          const gy = row * hexH - (ty % hexH)
+   106→          ctx.beginPath()
+   107→          ctx.arc(gx / k, gy / k, 0.4, 0, Math.PI * 2)
+   108→          ctx.fillStyle = 'rgba(16,185,129,0.04)'
+   109→          ctx.fill()
+   110→        }
+   111→      }
+   112→
+   113→      const connectedIds = new Set<string>()
+   114→      const addConnected = (id: string) => {
+   115→        connectedIds.add(id)
+   116→        links.forEach(l => {
+   117→          const s = typeof l.source === 'string' ? l.source : (l.source as SimNode).id
+   118→          const t = typeof l.target === 'string' ? l.target : (l.target as SimNode).id
+   119→          if (s === id) connectedIds.add(t)
+   120→          if (t === id) connectedIds.add(s)
+   121→        })
+   122→      }
+   123→      if (hoveredNode) addConnected(hoveredNode)
+   124→      if (selectedNode) addConnected(selectedNode.id)
+   125→
+   126→      const time = timeRef.current
+   127→
+   128→      // Edges
+   129→      links.forEach(l => {
+   130→        const s = l.source as SimNode
+   131→        const t = l.target as SimNode
+   132→        if (!s.x || !t.x) return
+   133→        const isActive = (hoveredNode || selectedNode) &&
+   134→          (connectedIds.has(s.id) && connectedIds.has(t.id))
+   135→        const dimmed = (hoveredNode || selectedNode) && !isActive
+   136→
+   137→        ctx.beginPath()
+   138→        ctx.moveTo(s.x, s.y)
+   139→        ctx.lineTo(t.x, t.y)
+   140→        if (dimmed) {
+   141→          ctx.strokeStyle = 'rgba(255,255,255,0.015)'
+   142→          ctx.lineWidth = 0.3
+   143→          ctx.setLineDash([])
+   144→        } else if (isActive) {
+   145→          ctx.strokeStyle = 'rgba(16,185,129,0.5)'
+   146→          ctx.lineWidth = 1.5
+   147→          ctx.setLineDash([])
+   148→          // Glow behind edge
+   149→          ctx.shadowColor = 'rgba(16,185,129,0.3)'
+   150→          ctx.shadowBlur = 6
+   151→        } else {
+   152→          ctx.strokeStyle = 'rgba(16,185,129,0.06)'
+   153→          ctx.lineWidth = 0.5
+   154→          ctx.setLineDash([4, 4])
+   155→        }
+   156→        ctx.stroke()
+   157→        ctx.shadowBlur = 0
+   158→        ctx.setLineDash([])
+   159→
+   160→        // Data flow particles on active edges
+   161→        if (isActive) {
+   162→          for (let i = 0; i < 3; i++) {
+   163→            const pt = ((time * 0.4 + i * 0.33) % 1)
+   164→            const px = s.x + (t.x - s.x) * pt
+   165→            const py = s.y + (t.y - s.y) * pt
+   166→            const pAlpha = Math.sin(pt * Math.PI) * 0.9
+   167→            ctx.beginPath()
+   168→            ctx.arc(px, py, 1.8, 0, Math.PI * 2)
+   169→            ctx.fillStyle = `rgba(16,185,129,${pAlpha})`
+   170→            ctx.shadowColor = 'rgba(16,185,129,0.6)'
+   171→            ctx.shadowBlur = 4
+   172→            ctx.fill()
+   173→            ctx.shadowBlur = 0
+   174→          }
+   175→        }
+   176→      })
+   177→
+   178→      // Nodes
+   179→      nodes.forEach(n => {
+   180→        if (!n.x || !n.y) return
+   181→        const isHovered = hoveredNode === n.id
+   182→        const isSelected = selectedNode?.id === n.id
+   183→        const dimmed = (hoveredNode || selectedNode) && !connectedIds.has(n.id)
+   184→        const alpha = dimmed ? 0.05 : 1
+   185→
+   186→        if (n.type === 'suspect') {
+   187→          const r = n.repeat ? 12 : 6
+   188→
+   189→          // Repeat offender: pulsing sonar rings
+   190→          if (n.repeat && !dimmed) {
+   191→            for (let ring = 0; ring < 3; ring++) {
+   192→              const phase = ((time * 0.6 + ring * 0.33) % 1)
+   193→              const ringR = r + phase * 20
+   194→              const ringAlpha = (1 - phase) * 0.25
+   195→              ctx.beginPath()
+   196→              ctx.arc(n.x, n.y, ringR, 0, Math.PI * 2)
+   197→              ctx.strokeStyle = `rgba(245,158,11,${ringAlpha})`
+   198→              ctx.lineWidth = 1.2
+   199→              ctx.stroke()
+   200→            }
+   201→            // Threat score arc
+   202→            const maxCases = Math.max(...nodes.filter(nd => nd.repeat).map(nd => nd.caseCount || 0), 1)
+   203→            const arcAngle = ((n.caseCount || 0) / maxCases) * Math.PI * 1.5
+   204→            ctx.beginPath()
+   205→            ctx.arc(n.x, n.y, r + 4, -Math.PI / 2, -Math.PI / 2 + arcAngle)
+   206→            ctx.strokeStyle = 'rgba(239,68,68,0.6)'
+   207→            ctx.lineWidth = 2
+   208→            ctx.lineCap = 'round'
+   209→            ctx.stroke()
+   210→            ctx.lineCap = 'butt'
+   211→          }
+   212→
+   213→          // Selection: rotating dashed ring
+   214→          if (isSelected && !dimmed) {
+   215→            ctx.save()
+   216→            ctx.translate(n.x, n.y)
+   217→            ctx.rotate(time * 0.8)
+   218→            ctx.beginPath()
+   219→            ctx.arc(0, 0, r + 6, 0, Math.PI * 2)
+   220→            ctx.strokeStyle = n.repeat ? 'rgba(245,158,11,0.7)' : 'rgba(34,211,238,0.7)'
+   221→            ctx.lineWidth = 1.5
+   222→            ctx.setLineDash([6, 4])
+   223→            ctx.stroke()
+   224→            ctx.setLineDash([])
+   225→            ctx.restore()
+   226→
+   227→            // Crosshair targeting reticle
+   228→            const chLen = r + 18
+   229→            ctx.strokeStyle = `${n.repeat ? 'rgba(245,158,11,0.2)' : 'rgba(34,211,238,0.2)'}`
+   230→            ctx.lineWidth = 0.5
+   231→            // Horizontal
+   232→            ctx.beginPath(); ctx.moveTo(n.x - chLen, n.y); ctx.lineTo(n.x - r - 8, n.y); ctx.stroke()
+   233→            ctx.beginPath(); ctx.moveTo(n.x + r + 8, n.y); ctx.lineTo(n.x + chLen, n.y); ctx.stroke()
+   234→            // Vertical
+   235→            ctx.beginPath(); ctx.moveTo(n.x, n.y - chLen); ctx.lineTo(n.x, n.y - r - 8); ctx.stroke()
+   236→            ctx.beginPath(); ctx.moveTo(n.x, n.y + r + 8); ctx.lineTo(n.x, n.y + chLen); ctx.stroke()
+   237→          }
+   238→
+   239→          // Hover ring
+   240→          if (isHovered && !dimmed) {
+   241→            ctx.beginPath()
+   242→            ctx.arc(n.x, n.y, r + 4, 0, Math.PI * 2)
+   243→            ctx.strokeStyle = n.repeat ? 'rgba(245,158,11,0.6)' : 'rgba(34,211,238,0.6)'
+   244→            ctx.lineWidth = 1.2
+   245→            ctx.shadowColor = n.repeat ? 'rgba(245,158,11,0.4)' : 'rgba(34,211,238,0.4)'
+   246→            ctx.shadowBlur = 8
+   247→            ctx.stroke()
+   248→            ctx.shadowBlur = 0
+   249→          }
+   250→
+   251→          // Main circle
+   252→          ctx.beginPath()
+   253→          ctx.arc(n.x, n.y, r, 0, Math.PI * 2)
+   254→          if (n.repeat) {
+   255→            const grad = ctx.createRadialGradient(n.x - 2, n.y - 2, 0, n.x, n.y, r)
+   256→            grad.addColorStop(0, dimmed ? `rgba(245,158,11,${0.06})` : 'rgba(251,191,36,0.9)')
+   257→            grad.addColorStop(1, dimmed ? `rgba(245,158,11,${0.03})` : 'rgba(245,158,11,0.6)')
+   258→            ctx.fillStyle = grad
+   259→          } else {
+   260→            ctx.fillStyle = dimmed ? `rgba(34,211,238,${0.05})` : 'rgba(34,211,238,0.55)'
+   261→          }
+   262→          ctx.fill()
+   263→          ctx.strokeStyle = dimmed ? 'transparent' : n.repeat ? 'rgba(245,158,11,0.9)' : 'rgba(34,211,238,0.75)'
+   264→          ctx.lineWidth = n.repeat ? 2 : 1
+   265→          ctx.stroke()
+   266→
+   267→          // Inner bright core for repeat
+   268→          if (n.repeat && !dimmed) {
+   269→            ctx.beginPath()
+   270→            ctx.arc(n.x, n.y, 3, 0, Math.PI * 2)
+   271→            ctx.fillStyle = 'rgba(255,255,255,0.8)'
+   272→            ctx.fill()
+   273→          }
+   274→
+   275→          // Repeat label
+   276→          if (n.repeat && !dimmed && !isHovered && !isSelected) {
+   277→            ctx.font = '6px monospace'
+   278→            ctx.fillStyle = 'rgba(245,158,11,0.6)'
+   279→            ctx.textAlign = 'center'
+   280→            ctx.fillText('REPEAT', n.x, n.y + r + 10)
+   281→          }
+   282→
+   283→        } else if (n.type === 'case') {
+   284→          const s = 5
+   285→          ctx.save()
+   286→          ctx.translate(n.x, n.y)
+   287→          ctx.rotate(Math.PI / 4)
+   288→          if (dimmed) {
+   289→            ctx.fillStyle = 'rgba(16,185,129,0.04)'
+   290→          } else {
+   291→            const grad = ctx.createLinearGradient(-s, -s, s, s)
+   292→            grad.addColorStop(0, 'rgba(16,185,129,0.6)')
+   293→            grad.addColorStop(1, 'rgba(16,185,129,0.3)')
+   294→            ctx.fillStyle = grad
+   295→          }
+   296→          ctx.fillRect(-s, -s, s * 2, s * 2)
+   297→          if (!dimmed) {
+   298→            ctx.strokeStyle = 'rgba(16,185,129,0.8)'
+   299→            ctx.lineWidth = 0.8
+   300→            ctx.strokeRect(-s, -s, s * 2, s * 2)
+   301→          }
+   302→          ctx.restore()
+   303→        }
+   304→
+   305→        // Labels
+   306→        if ((isHovered || isSelected || (n.repeat && !dimmed)) && !dimmed) {
+   307→          ctx.font = '9px monospace'
+   308→          const label = n.name.length > 22 ? n.name.slice(0, 20) + '…' : n.name
+   309→          const metrics = ctx.measureText(label)
+   310→          const lw = metrics.width + 12
+   311→          const lh = 32
+   312→          const ly = n.y - (n.type === 'suspect' ? (n.repeat ? 20 : 14) : 12) - lh - 4
+   313→          const lx = n.x - lw / 2
+   314→
+   315→          // Glassmorphism tooltip
+   316→          ctx.fillStyle = 'rgba(3,7,18,0.92)'
+   317→          ctx.beginPath()
+   318→          if (ctx.roundRect) {
+   319→            ctx.roundRect(lx, ly, lw, lh, 3)
+   320→          } else {
+   321→            ctx.rect(lx, ly, lw, lh)
+   322→          }
+   323→          ctx.fill()
+   324→          ctx.strokeStyle = n.repeat ? 'rgba(245,158,11,0.25)' : 'rgba(16,185,129,0.25)'
+   325→          ctx.lineWidth = 0.8
+   326→          ctx.stroke()
+   327→
+   328→          // Top accent line
+   329→          ctx.fillStyle = n.repeat ? 'rgba(245,158,11,0.6)' : 'rgba(16,185,129,0.6)'
+   330→          ctx.fillRect(lx, ly, lw, 1.5)
+   331→
+   332→          ctx.fillStyle = n.repeat ? 'rgba(245,158,11,0.95)' : 'rgba(255,255,255,0.9)'
+   333→          ctx.textAlign = 'center'
+   334→          ctx.textBaseline = 'middle'
+   335→          ctx.fillText(label, n.x, ly + 10)
+   336→
+   337→          // Sub info
+   338→          if (n.caseCount) {
+   339→            ctx.font = '7px monospace'
+   340→            ctx.fillStyle = 'rgba(148,163,184,0.5)'
+   341→            ctx.fillText(`${n.caseCount} cases`, n.x, ly + 22)
+   342→          }
+   343→        }
+   344→      })
+   345→
+   346→      ctx.restore()
+   347→      drawRef.current = requestAnimationFrame(draw)
+   348→    }
+   349→    drawRef.current = requestAnimationFrame(draw)
+   350→    return () => cancelAnimationFrame(drawRef.current)
+   351→  }, [nodes, links, hoveredNode, selectedNode, transform, loading])
+   352→
+   353→  // Mouse interactions
+   354→  const screenToGraph = useCallback((clientX: number, clientY: number) => {
+   355→    const canvas = canvasRef.current
+   356→    if (!canvas) return { x: 0, y: 0 }
+   357→    const rect = canvas.getBoundingClientRect()
+   358→    return {
+   359→      x: (clientX - rect.left - transform.x) / transform.k,
+   360→      y: (clientY - rect.top - transform.y) / transform.k,
+   361→    }
+   362→  }, [transform])
+   363→
+   364→  const findNode = useCallback((gx: number, gy: number) => {
+   365→    for (let i = nodes.length - 1; i >= 0; i--) {
+   366→      const n = nodes[i]
+   367→      if (!n.x || !n.y) continue
+   368→      const r = n.type === 'suspect' ? (n.repeat ? 15 : 10) : 8
+   369→      if (Math.hypot(gx - n.x, gy - n.y) < r) return n
+   370→    }
+   371→    return null
+   372→  }, [nodes])
+   373→
+   374→  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+   375→    const { x: gx, y: gy } = screenToGraph(e.clientX, e.clientY)
+   376→    const node = findNode(gx, gy)
+   377→    dragRef.current = { node, startX: e.clientX, startY: e.clientY, dragging: false }
+   378→    if (node) {
+   379→      node.fx = node.x
+   380→      node.fy = node.y
+   381→    }
+   382→  }, [screenToGraph, findNode])
+   383→
+   384→  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+   385→    const { x: gx, y: gy } = screenToGraph(e.clientX, e.clientY)
+   386→    const { node, startX, startY } = dragRef.current
+   387→
+   388→    if (node) {
+   389→      const dist = Math.hypot(e.clientX - startX, e.clientY - startY)
+   390→      if (dist > 3) dragRef.current.dragging = true
+   391→      if (dragRef.current.dragging) {
+   392→        node.fx = gx
+   393→        node.fy = gy
+   394→        simRef.current?.alpha(0.3).restart()
+   395→      }
+   396→    } else {
+   397→      const dx = e.clientX - startX
+   398→      const dy = e.clientY - startY
+   399→      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+   400→        setTransform(t => ({ x: t.x + dx, y: t.y + dy, k: t.k }))
+   401→        dragRef.current.startX = e.clientX
+   402→        dragRef.current.startY = e.clientY
+   403→        dragRef.current.dragging = true
+   404→      }
+   405→    }
+   406→
+   407→    const hNode = findNode(gx, gy)
+   408→    setHoveredNode(hNode?.id ?? null)
+   409→    const canvas = canvasRef.current
+   410→    if (canvas) canvas.style.cursor = hNode ? 'pointer' : 'grab'
+   411→  }, [screenToGraph, findNode])
+   412→
+   413→  const handleMouseUp = useCallback(() => {
+   414→    const { node, dragging } = dragRef.current
+   415→    if (node && !dragging) {
+   416→      setSelectedNode(selectedNode?.id === node.id ? null : node)
+   417→    }
+   418→    if (node) {
+   419→      node.fx = null
+   420→      node.fy = null
+   421→      simRef.current?.alpha(0.3).restart()
+   422→    }
+   423→    dragRef.current = { node: null, startX: 0, startY: 0, dragging: false }
+   424→  }, [selectedNode])
+   425→
+   426→  useEffect(() => {
+   427→    const canvas = canvasRef.current
+   428→    if (!canvas) return
+   429→    const handler = (e: WheelEvent) => {
+   430→      e.preventDefault()
+   431→      const factor = e.deltaY < 0 ? 1.12 : 0.89
+   432→      setTransform(t => {
+   433→        const newK = Math.max(0.2, Math.min(5, t.k * factor))
+   434→        const rect = canvas.getBoundingClientRect()
+   435→        const mx = e.clientX - rect.left
+   436→        const my = e.clientY - rect.top
+   437→        return {
+   438→          x: mx - (mx - t.x) * (newK / t.k),
+   439→          y: my - (my - t.y) * (newK / t.k),
+   440→          k: newK,
+   441→        }
+   442→      })
+   443→    }
+   444→    canvas.addEventListener('wheel', handler, { passive: false })
+   445→    return () => canvas.removeEventListener('wheel', handler)
+   446→  }, [])
+   447→
+   448→  const handleDblClick = useCallback((e: React.MouseEvent) => {
+   449→    const { x: gx, y: gy } = screenToGraph(e.clientX, e.clientY)
+   450→    const node = findNode(gx, gy)
+   451→    if (node && node.x && node.y) {
+   452→      const container = containerRef.current
+   453→      if (!container) return
+   454→      const w = container.clientWidth, h = container.clientHeight
+   455→      setTransform({
+   456→        x: w / 2 - node.x * 1.8,
+   457→        y: h / 2 - node.y * 1.8,
+   458→        k: 1.8,
+   459→      })
+   460→      setSelectedNode(node)
+   461→    }
+   462→  }, [screenToGraph, findNode])
+   463→
+   464→  const resetView = () => setTransform({ x: 0, y: 0, k: 1 })
+   465→  const zoomIn = () => setTransform(t => ({ ...t, k: Math.min(5, t.k * 1.3) }))
+   466→  const zoomOut = () => setTransform(t => ({ ...t, k: Math.max(0.2, t.k / 1.3) }))
+   467→  const fitView = () => {
+   468→    if (!nodes.length) return
+   469→    const xs = nodes.map(n => n.x ?? 0)
+   470→    const ys = nodes.map(n => n.y ?? 0)
+   471→    const minX = Math.min(...xs), maxX = Math.max(...xs)
+   472→    const minY = Math.min(...ys), maxY = Math.max(...ys)
+   473→    const container = containerRef.current
+   474→    if (!container) return
+   475→    const w = container.clientWidth, h = container.clientHeight
+   476→    const rangeX = maxX - minX || 1, rangeY = maxY - minY || 1
+   477→    const k = Math.min(w / (rangeX + 120), h / (rangeY + 120))
+   478→    setTransform({
+   479→      x: w / 2 - ((minX + maxX) / 2) * k,
+   480→      y: h / 2 - ((minY + maxY) / 2) * k,
+   481→      k: Math.max(0.2, Math.min(3, k)),
+   482→    })
+   483→  }
+   484→
+   485→  const focusRepeat = () => {
+   486→    const repeatNodes = nodes.filter(n => n.repeat && n.x && n.y)
+   487→    if (!repeatNodes.length) return
+   488→    const xs = repeatNodes.map(n => n.x!)
+   489→    const ys = repeatNodes.map(n => n.y!)
+   490→    const container = containerRef.current
+   491→    if (!container) return
+   492→    const w = container.clientWidth, h = container.clientHeight
+   493→    const cx = (Math.min(...xs) + Math.max(...xs)) / 2
+   494→    const cy = (Math.min(...ys) + Math.max(...ys)) / 2
+   495→    setTransform({ x: w / 2 - cx * 2, y: h / 2 - cy * 2, k: 2 })
+   496→  }
+   497→
+   498→  const totalRepeat = nodes.filter(n => n.repeat).length
+   499→  const totalSuspects = nodes.filter(n => n.type === 'suspect').length
+   500→  const totalCases = nodes.filter(n => n.type === 'case').length
+   501→  const avgConnections = nodes.length > 0 ? (links.length * 2 / nodes.length).toFixed(1) : '0'
+   502→  const mostConnected = nodes.reduce((best, n) => {
+   503→    const count = links.filter(l => {
+   504→      const s = typeof l.source === 'string' ? l.source : (l.source as SimNode).id
+   505→      const t = typeof l.target === 'string' ? l.target : (l.target as SimNode).id
+   506→      return s === n.id || t === n.id
+   507→    }).length
+   508→    return count > (best.count || 0) ? { name: n.name, count } : best
+   509→  }, { name: '-', count: 0 })
+   510→
+   511→  return (
+   512→    <div className="flex flex-col lg:flex-row gap-3">
+   513→      {/* ─── GRAPH CANVAS ─── */}
+   514→      <div className="flex-1 min-w-0">
+   515→        <div
+   516→          ref={containerRef}
+   517→          className="glow-card hud-corners rounded-xl overflow-hidden relative h-[400px] lg:h-[500px]"
+   518→          style={{ background: '#050a12' }}
+   519→        >
+   520→          {/* Error state */}
+   521→          {error && !loading && nodes.length === 0 && (
+   522→            <div className="absolute inset-0 flex flex-col items-center justify-center z-20 gap-3">
+   523→              <Network className="size-8 text-slate-600" />
+   524→              <span className="text-slate-500 text-xs">{error}</span>
+   525→              <Button variant="ghost" size="sm" onClick={() => window.location.reload()}
+   526→                className="text-emerald-400 text-[10px] hover:bg-emerald-500/10">
+   527→                <RefreshCw className="size-3 mr-1" /> Retry
+   528→              </Button>
+   529→            </div>
+   530→          )}
+   531→          {/* Loading state */}
+   532→          {loading && !error && (
+   533→            <div className="absolute inset-0 flex items-center justify-center z-20">
+   534→              <div className="flex items-center gap-2 text-slate-500 text-xs">
+   535→                <div className="w-3 h-3 border-2 border-emerald-400/30 border-t-emerald-400 rounded-full animate-spin" />
+   536→                Loading network graph...
+   537→              </div>
+   538→            </div>
+   539→          )}
+   540→          {/* HUD Overlays */}
+   541→          <div className="absolute top-3 left-4 z-10 pointer-events-none">
+   542→            <span className="text-[9px] font-semibold tracking-[0.3em] text-emerald-400/40 uppercase">Network Intelligence</span>
+   543→          </div>
+   544→          <div className="absolute top-3 right-4 z-10 pointer-events-none font-mono text-[9px] tracking-wider text-slate-600">
+   545→            NODES: {nodes.length} &nbsp;|&nbsp; LINKS: {links.length} &nbsp;|&nbsp; REPEAT: {totalRepeat}
+   546→          </div>
+   547→
+   548→          {/* Legend */}
+   549→          <div className="absolute bottom-3 left-4 z-10 flex items-center gap-5 pointer-events-none">
+   550→            <div className="flex items-center gap-1.5">
+   551→              <div className="w-2.5 h-2.5 rounded-full bg-cyan-400/70" />
+   552→              <span className="text-[8px] tracking-wider text-slate-500">SUSPECT</span>
+   553→            </div>
+   554→            <div className="flex items-center gap-1.5">
+   555→              <div className="w-3 h-3 rounded-full bg-amber-400 ring-2 ring-amber-400/20 relative">
+   556→                <div className="absolute inset-0 rounded-full bg-amber-400/20 animate-ping" />
+   557→              </div>
+   558→              <span className="text-[8px] tracking-wider text-slate-500">REPEAT OFFENDER</span>
+   559→            </div>
+   560→            <div className="flex items-center gap-1.5">
+   561→              <div className="w-2 h-2 rounded-sm bg-emerald-400/70 rotate-45" />
+   562→              <span className="text-[8px] tracking-wider text-slate-500">CASE</span>
+   563→            </div>
+   564→          </div>
+   565→
+   566→          {/* Controls */}
+   567→          <div className="absolute top-3 right-56 z-10 flex items-center gap-1">
+   568→            <button onClick={zoomIn} className="w-7 h-7 rounded-md bg-black/60 border border-white/[0.06] flex items-center justify-center text-slate-500 hover:text-emerald-400 hover:border-emerald-500/20 transition-colors backdrop-blur-sm" title="Zoom In"><ZoomIn className="size-3" /></button>
+   569→            <button onClick={zoomOut} className="w-7 h-7 rounded-md bg-black/60 border border-white/[0.06] flex items-center justify-center text-slate-500 hover:text-emerald-400 hover:border-emerald-500/20 transition-colors backdrop-blur-sm" title="Zoom Out"><ZoomOut className="size-3" /></button>
+   570→            <button onClick={focusRepeat} className="w-7 h-7 rounded-md bg-black/60 border border-white/[0.06] flex items-center justify-center text-slate-500 hover:text-emerald-400 hover:border-emerald-500/20 transition-colors backdrop-blur-sm" title="Focus Repeat"><Target className="size-3" /></button>
+   571→            <button onClick={resetView} className="w-7 h-7 rounded-md bg-black/60 border border-white/[0.06] flex items-center justify-center text-slate-500 hover:text-emerald-400 hover:border-emerald-500/20 transition-colors backdrop-blur-sm" title="Reset"><RotateCcw className="size-3" /></button>
+   572→            <button onClick={fitView} className="w-7 h-7 rounded-md bg-black/60 border border-white/[0.06] flex items-center justify-center text-slate-500 hover:text-emerald-400 hover:border-emerald-500/20 transition-colors backdrop-blur-sm" title="Fit"><Maximize2 className="size-3" /></button>
+   573→          </div>
+   574→
+   575→          {/* Canvas */}
+   576→          <canvas
+   577→            ref={canvasRef}
+   578→            className="w-full h-full"
+   579→            style={{ background: 'radial-gradient(ellipse at center, rgba(16,185,129,0.015) 0%, transparent 70%)' }}
+   580→            onMouseDown={handleMouseDown}
+   581→            onMouseMove={handleMouseMove}
+   582→            onMouseUp={handleMouseUp}
+   583→            onMouseLeave={handleMouseUp}
+   584→            onDoubleClick={handleDblClick}
+   585→          />
+   586→
+   587→          {loading && (
+   588→            <div className="absolute inset-0 flex items-center justify-center bg-[#050a12]/90">
+   589→              <div className="flex flex-col items-center gap-4">
+   590→                <div className="relative">
+   591→                  <div className="w-14 h-14 rounded-full border-2 border-emerald-500/20 border-t-emerald-400 animate-spin" />
+   592→                  <div className="absolute inset-3 rounded-full border border-emerald-500/10 border-b-cyan-400/40 animate-spin" style={{ animationDirection: 'reverse', animationDuration: '1.5s' }} />
+   593→                  <Network className="size-4 text-emerald-400 absolute inset-0 m-auto" />
+   594→                </div>
+   595→                <span className="text-[10px] tracking-[0.25em] text-slate-500 uppercase font-semibold">Mapping network topology...</span>
+   596→                <div className="flex gap-1 mt-1">
+   597→                  {[0.4, 0.7, 1, 0.7, 0.4].map((w, i) => (
+   598→                    <motion.div
+   599→                      key={i}
+   600→                      className="h-4 bg-emerald-500/20 rounded-sm"
+   601→                      animate={{ width: [4, w * 24, 4] }}
+   602→                      transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.12 }}
+   603→                    />
+   604→                  ))}
+   605→                </div>
+   606→              </div>
+   607→            </div>
+   608→          )}
+   609→        </div>
+   610→      </div>
+   611→
+   612→      {/* ─── RIGHT PANEL ─── */}
+   613→      <div className="w-full lg:w-80 xl:w-[340px] shrink-0 flex flex-col gap-3">
+   614→        {/* Network Overview */}
+   615→        <div className="glow-card rounded-xl p-4">
+   616→          <h3 className="text-[10px] font-semibold tracking-[0.2em] text-slate-400 uppercase mb-3 flex items-center gap-2">
+   617→            <Activity className="size-3.5 text-emerald-400" />
+   618→            Target Analysis
+   619→          </h3>
+   620→          <div className="space-y-2">
+   621→            {[
+   622→              { label: 'Suspects', value: totalSuspects, icon: Users, color: 'text-cyan-400', border: 'border-l-cyan-500/40' },
+   623→              { label: 'Connections', value: links.length, icon: Link2, color: 'text-emerald-400', border: 'border-l-emerald-500/40' },
+   624→              { label: 'Repeat Off.', value: totalRepeat, icon: AlertTriangle, color: 'text-amber-400', border: 'border-l-amber-500/40' },
+   625→              { label: 'Case Files', value: totalCases, icon: FileText, color: 'text-emerald-300', border: 'border-l-emerald-300/40' },
+   626→            ].map(s => (
+   627→              <div key={s.label} className={`flex items-center gap-3 px-3 py-2 rounded-md bg-white/[0.02] border-l-2 ${s.border} transition-colors hover:bg-white/[0.04]`}>
+   628→                <s.icon className={`size-3.5 ${s.color}`} />
+   629→                <span className="text-[10px] tracking-wider text-slate-500 flex-1">{s.label}</span>
+   630→                <span className={`text-sm font-bold tabular-nums ${s.color} counter-glow`}>{s.value}</span>
+   631→              </div>
+   632→            ))}
+   633→          </div>
+   634→
+   635→          {/* Network Stats */}
+   636→          <div className="mt-3 pt-3 border-t border-white/[0.04] grid grid-cols-2 gap-2">
+   637→            {[
+   638→              { label: 'AVG LINKS', value: avgConnections },
+   639→              { label: 'TOP NODE', value: mostConnected.name.length > 12 ? mostConnected.name.slice(0, 10) + '…' : mostConnected.name },
+   640→            ].map(s => (
+   641→              <div key={s.label} className="px-2 py-1.5 rounded bg-white/[0.015]">
+   642→                <p className="text-[8px] tracking-[0.15em] text-slate-600 font-semibold">{s.label}</p>
+   643→                <p className="text-[11px] font-mono text-slate-400 mt-0.5 truncate">{s.value}</p>
+   644→              </div>
+   645→            ))}
+   646→          </div>
+   647→        </div>
+   648→
+   649→        {/* Selected Target Dossier */}
+   650→        <AnimatePresence>
+   651→          {selectedNode && (
+   652→            <motion.div
+   653→              initial={{ opacity: 0, y: 10, scale: 0.98 }}
+   654→              animate={{ opacity: 1, y: 0, scale: 1 }}
+   655→              exit={{ opacity: 0, y: -10, scale: 0.98 }}
+   656→              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+   657→              className="glow-card hud-corners rounded-xl overflow-hidden"
+   658→            >
+   659→              <div className={`flex items-center justify-between px-4 py-2.5 border-b border-white/[0.04] ${selectedNode.repeat ? 'bg-amber-500/5' : selectedNode.type === 'suspect' ? 'bg-cyan-500/5' : 'bg-emerald-500/5'}`}>
+   660→                <div className="flex items-center gap-2">
+   661→                  {selectedNode.type === 'suspect'
+   662→                    ? <User className={`size-3 ${selectedNode.repeat ? 'text-amber-400' : 'text-cyan-400'}`} />
+   663→                    : <FileText className="size-3 text-emerald-400" />
+   664→                  }
+   665→                  <span className="text-[9px] font-semibold tracking-[0.2em] text-slate-400 uppercase">
+   666→                    {selectedNode.repeat ? '⚠ REPEAT OFFENDER' : selectedNode.type === 'suspect' ? 'SUSPECT DOSSIER' : 'CASE FILE'}
+   667→                  </span>
+   668→                </div>
+   669→                <button onClick={() => setSelectedNode(null)} className="text-slate-600 hover:text-white transition-colors"><X className="size-3" /></button>
+   670→              </div>
+   671→              <div className="p-4 space-y-3">
+   672→                <div>
+   673→                  <p className="text-sm font-bold text-white leading-tight">{selectedNode.name}</p>
+   674→                  <div className="h-px mt-2 bg-gradient-to-r from-emerald-500/30 via-emerald-500/10 to-transparent" />
+   675→                </div>
+   676→                <div className="space-y-2 text-[10px]">
+   677→                  {selectedNode.repeat && (
+   678→                    <div className="flex items-center gap-2">
+   679→                      <span className="text-slate-500 w-16 tracking-wider">THREAT</span>
+   680→                      <Badge className="text-[8px] bg-red-500/15 text-red-400 border-red-500/30 px-1.5 shadow-[0_0_8px_rgba(239,68,68,0.15)]">
+   681→                        HIGH — REPEAT
+   682→                      </Badge>
+   683→                    </div>
+   684→                  )}
+   685→                  {selectedNode.caseCount && (
+   686→                    <div className="flex items-center gap-2">
+   687→                      <span className="text-slate-500 w-16 tracking-wider">CASES</span>
+   688→                      <span className="font-mono text-emerald-400 font-bold text-sm">{selectedNode.caseCount}</span>
+   689→                    </div>
+   690→                  )}
+   691→                  {selectedNode.crimeType && (
+   692→                    <div className="flex items-center gap-2">
+   693→                      <span className="text-slate-500 w-16 tracking-wider">TYPE</span>
+   694→                      <Badge className="text-[8px] bg-cyan-500/10 text-cyan-400 border-cyan-500/20 px-1.5">{selectedNode.crimeType}</Badge>
+   695→                    </div>
+   696→                  )}
+   697→                  <div className="flex items-center gap-2">
+   698→                    <span className="text-slate-500 w-16 tracking-wider">NODE ID</span>
+   699→                    <span className="font-mono text-slate-600 text-[9px]">{selectedNode.id.slice(-10)}</span>
+   700→                  </div>
+   701→                </div>
+   702→              </div>
+   703→            </motion.div>
+   704→          )}
+   705→        </AnimatePresence>
+   706→
+   707→        {/* Repeat Offenders List */}
+   708→        <div className="glow-card rounded-xl overflow-hidden flex flex-col max-h-[400px]">
+   709→          <div className="flex items-center gap-2 px-4 py-3 border-b border-white/[0.04] shrink-0">
+   710→            <div className="relative">
+   711→              <div className="w-2 h-2 rounded-full bg-amber-400" />
+   712→              <div className="absolute inset-0 w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+   713→            </div>
+   714→            <span className="text-[10px] font-semibold tracking-[0.2em] text-slate-400 uppercase">Repeat Offenders</span>
+   715→            <Badge className="ml-auto text-[9px] bg-amber-500/10 text-amber-400 border-amber-500/20 px-1.5">{repeatOffenders.length}</Badge>
+   716→          </div>
+   717→          <div className="flex-1 overflow-y-auto custom-scrollbar p-2.5 space-y-1.5">
+   718→            {repeatOffenders.slice(0, 12).map((offender, i) => {
+   719→              const maxCount = Math.max(...repeatOffenders.map(o => o.caseCount), 1)
+   720→              const threatPct = (offender.caseCount / maxCount) * 100
+   721→              return (
+   722→                <motion.div
+   723→                  key={offender.name + i}
+   724→                  initial={{ opacity: 0, x: 12 }}
+   725→                  animate={{ opacity: 1, x: 0 }}
+   726→                  transition={{ delay: i * 0.04, duration: 0.3 }}
+   727→                  className="rounded-lg p-2.5 cursor-pointer border-l-2 border-l-amber-500/40 bg-white/[0.01] hover:bg-white/[0.03] transition-all group"
+   728→                  onClick={() => {
+   729→                    const n = nodes.find(nd => nd.name === offender.name && nd.repeat)
+   730→                    if (n) {
+   731→                      setSelectedNode(n)
+   732→                      if (n.x && n.y) {
+   733→                        const container = containerRef.current
+   734→                        if (container) {
+   735→                          setTransform({
+   736→                            x: container.clientWidth / 2 - n.x * 1.5,
+   737→                            y: container.clientHeight / 2 - n.y * 1.5,
+   738→                            k: 1.5,
+   739→                          })
+   740→                        }
+   741→                      }
+   742→                    }
+   743→                  }}
+   744→                >
+   745→                  <div className="flex items-start justify-between mb-1.5">
+   746→                    <div className="flex items-center gap-1.5 min-w-0">
+   747→                      <AlertTriangle className="size-3 text-amber-400/60 shrink-0" />
+   748→                      <span className="text-[11px] font-semibold text-white truncate">{offender.name}</span>
+   749→                    </div>
+   750→                    <div className="flex items-center gap-1.5 shrink-0 ml-2">
+   751→                      <span className="text-sm font-bold tabular-nums text-amber-400 counter-glow">{offender.caseCount}</span>
+   752→                      <span className="text-[8px] text-slate-600">cases</span>
+   753→                    </div>
+   754→                  </div>
+   755→                  {/* Mini progress bar */}
+   756→                  <div className="h-1 rounded-full bg-white/[0.03] overflow-hidden mb-1.5">
+   757→                    <div
+   758→                      className="h-full rounded-full bg-gradient-to-r from-amber-500/60 to-red-500/40"
+   759→                      style={{ width: `${threatPct}%`, transition: 'width 0.6s ease' }}
+   760→                    />
+   761→                  </div>
+   762→                  <div className="flex items-center justify-between">
+   763→                    <span className="text-[9px] text-slate-600">
+   764→                      {offender.age}{offender.gender ? `, ${offender.gender}` : ''}{offender.occupation ? ` · ${offender.occupation}` : ''}
+   765→                    </span>
+   766→                    {offender.cases?.[0]?.status && (
+   767→                      <Badge className={`text-[7px] px-1 py-0 ${offender.cases[0].status === 'Arrested' || offender.cases[0].status === 'Closed' ? 'bg-emerald-500/10 text-emerald-400/70 border-emerald-500/15' : 'bg-red-500/10 text-red-400/70 border-red-500/15'}`}>
+   768→                        {offender.cases[0].status}
+   769→                      </Badge>
+   770→                    )}
+   771→                  </div>
+   772→                  {offender.cases?.length > 0 && (
+   773→                    <div className="flex flex-wrap gap-1 mt-1.5">
+   774→                      {[...new Set(offender.cases.map(c => c.crimeType).filter(Boolean))].slice(0, 3).map(ct => (
+   775→                        <span key={ct} className="text-[7px] px-1.5 py-0.5 rounded bg-red-500/8 text-red-400/60 border border-red-500/10">{ct}</span>
+   776→                      ))}
+   777→                    </div>
+   778→                  )}
+   779→                </motion.div>
+   780→              )
+   781→            })}
+   782→          </div>
+   783→        </div>
+   784→      </div>
+   785→    </div>
+   786→  )
+   787→}
