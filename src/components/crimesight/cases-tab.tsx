@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react'
 import { Button } from '@/components/ui/button'
+import CaseCrackerModal from '@/components/crimesight/case-cracker-modal'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -136,6 +137,7 @@ export default function CasesTab() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [selectedCase, setSelectedCase] = useState<CaseRow | null>(null)
+  const [crackOpen, setCrackOpen] = useState(false)
   const [detailOpen, setDetailOpen] = useState(false)
   const searchTimeout = useRef<ReturnType<typeof setTimeout>>()
 
@@ -444,12 +446,21 @@ export default function CasesTab() {
                           </span>
                         </td>
                         <td className="px-3 py-2.5">
-                          <button
-                            onClick={e => { e.stopPropagation(); openDetail(c) }}
-                            className="w-6 h-6 rounded flex items-center justify-center text-slate-600 hover:text-emerald-400 hover:bg-emerald-500/10 transition-colors"
-                          >
-                            <Eye className="size-3" />
-                          </button>
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={e => { e.stopPropagation(); openDetail(c) }}
+                              className="w-6 h-6 rounded flex items-center justify-center text-slate-600 hover:text-emerald-400 hover:bg-emerald-500/10 transition-colors"
+                            >
+                              <Eye className="size-3" />
+                            </button>
+                            <button
+                              onClick={e => { e.stopPropagation(); setSelectedCase(c); setCrackOpen(true) }}
+                              className="w-6 h-6 rounded flex items-center justify-center text-slate-600 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                              title="Crack this case"
+                            >
+                              <Search className="size-3" />
+                            </button>
+                          </div>
                         </td>
                       </motion.tr>
                     )
@@ -683,6 +694,16 @@ export default function CasesTab() {
           )}
         </DialogContent>
       </Dialog>
+
+      {crackOpen && selectedCase && (
+        <CaseCrackerModal
+          caseId={selectedCase.ROWID}
+          fir={selectedCase.fir_number}
+          crimeType={selectedCase.crime_type_name}
+          district={selectedCase.district_name}
+          onClose={() => setCrackOpen(false)}
+        />
+      )}
     </div>
   )
 }
