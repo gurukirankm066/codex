@@ -7,7 +7,7 @@ import { db } from '@/lib/db'
 import type {
   District, Unit, CrimeType, CrimeCategory, Act, Section,
   Employee, Rank, Designation, EvidenceType, VehicleType, UserRole
-} from '@/generated/prisma'
+} from '@prisma/client'
 
 // ─── Lookup Maps (cached per request) ─────────────────────────────────
 
