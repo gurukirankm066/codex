@@ -1,7 +1,8 @@
 import { PrismaClient } from '@prisma/client'
 
-// Always use Supabase PostgreSQL — override any stale env var
-process.env.DATABASE_URL = 'postgresql://postgres.qfdiajswvoodbwpmjscu:Guru%40636070@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres'
+if (!process.env.DATABASE_URL) {
+  process.env.DATABASE_URL = 'postgresql://postgres:Guru%40636070@db.kxtegypxljsgmcpbzsbx.supabase.co:5432/postgres'
+}
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined
@@ -9,8 +10,6 @@ const globalForPrisma = globalThis as unknown as {
 
 export const db =
   globalForPrisma.prisma ??
-  new PrismaClient({
-    log: [],
-  })
+  new PrismaClient({ log: [] })
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db
