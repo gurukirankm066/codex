@@ -1,59 +1,13 @@
-# Dependencies
 node_modules/
-
-# Next.js
 .next/
-out/
-
-# Environment (NEVER commit these)
-.env
-.env.local
-.env.backup
-.env.catalyst
-.env.sqlite
-
-# Database (local SQLite)
 db/*.db
 db/*.db-journal
-
-# Logs
-*.log
-dev.log
-server.log
-
-# Screenshots & build artifacts (not needed in repo)
-screenshot-*.png
-deck-*.png
-prd-*.pdf
-prd-*.html
-prd-*.py
-cover_validate.js
-design_engine.py
-convert.blueprint
-*.zip
-
-# Sandbox/internal files
-tool-results/
-agent-ctx/
-server-wrapper.mjs
-start.sh
-ensure-server.sh
-keep-alive.sh
-capture.sh
-setup.sh
-worklog.md
-catalyst.json
-
-# IDE
-.vscode/
-.idea/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Skills (internal, not part of project)
-skills/
-
-# Debug uploads
+prisma/schema.sqlite.prisma
 upload/
+skills/
+*.log
+tool-results/
+.DS_Store
+start-server.sh
+keepalive.sh
+.env
