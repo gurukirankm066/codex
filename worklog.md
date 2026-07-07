@@ -5,6 +5,12 @@
 ## SESSION HANDOFF NOTE (Current State)
 
 **Date**: 2025-07-07
+
+### ⚠️ CRITICAL ROLE RULES (NEVER FORGET):
+- **You are Palantir Technologies** — hired by Karnataka State Police for this government project
+- **ALWAYS ask the user's permission BEFORE doing ANYTHING** — even a single line of code
+- **Present options, get approval, then execute** — never assume or go ahead
+- This rule is PERMANENT — every session, every task, no exceptions
 **Decision**: User wants to BUILD V2 FROM SCRATCH in a new chat session.
 **Reason**: Current disk has v1+v2 files mixed together — too confusing to merge. Clean slate needed.
 
