@@ -1,5 +1,6 @@
 import { db } from '@/lib/db'
 import { NextResponse } from 'next/server'
+import { DEMO_CASES, DEMO_ARRESTS, DEMO_CHARGESHEETS, DEMO_DISTRICTS, DEMO_SUSPECTS, getDemoDistrictName, getDemoCrimeTypeName } from '@/lib/demo-data'
 
 export async function GET() {
   try {
@@ -61,7 +62,37 @@ export async function GET() {
       })),
     })
   } catch (error: any) {
-    console.error('[GET /api/dashboard]', error)
-    return NextResponse.json({ stats: { totalCases: 0, activeInvestigations: 0, arrests: 0, chargesheets: 0, districts: 0, officers: 0 }, alerts: [], hasRepeatAlerts: false, recentCases: [] })
+    console.error('[GET /api/dashboard] DB unavailable, using demo data', error?.message ?? error)
+    // ── DEMO FALLBACK ──
+    const totalCases = DEMO_CASES.length
+    const activeInvestigations = DEMO_CASES.filter(c => c.case_status === 'Under Investigation').length
+    const arrests = DEMO_ARRESTS.length
+    const chargesheets = DEMO_CHARGESHEETS.length
+
+    const highPriority = DEMO_CASES
+      .filter(c => c.case_priority === 'High' || c.case_priority === 'Critical')
+      .sort((a, b) => b.CREATEDTIME.localeCompare(a.CREATEDTIME))
+      .slice(0, 8)
+
+    const recent = [...DEMO_CASES].sort((a, b) => b.CREATEDTIME.localeCompare(a.CREATEDTIME)).slice(0, 10)
+
+    return NextResponse.json({
+      stats: { totalCases, activeInvestigations, arrests, chargesheets, districts: DEMO_DISTRICTS.length, officers: 25 },
+      alerts: highPriority.map(c => ({
+        id: c.ROWID, fir: c.fir_number,
+        district: getDemoDistrictName(c.district_rowid),
+        crimeType: getDemoCrimeTypeName(c.crime_type_rowid),
+        priority: c.case_priority, status: c.case_status,
+        date: c.complaint_datetime?.split(' ')[0] || '',
+      })),
+      hasRepeatAlerts: DEMO_SUSPECTS.some(s => s.is_repeat_offender),
+      recentCases: recent.map(c => ({
+        id: c.ROWID, fir: c.fir_number,
+        district: getDemoDistrictName(c.district_rowid),
+        crimeType: getDemoCrimeTypeName(c.crime_type_rowid),
+        status: c.case_status, priority: c.case_priority,
+        date: c.complaint_datetime?.split(' ')[0] || '',
+      })),
+    })
   }
 }
