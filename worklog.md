@@ -2,67 +2,66 @@
 
 ---
 
-## 2025-07-11 — Intelligence Alerts & Incident Ticker
+## SESSION HANDOFF NOTE (Current State)
 
-### Files Created
+**Date**: 2025-07-07
+**Decision**: User wants to BUILD V2 FROM SCRATCH in a new chat session.
+**Reason**: Current disk has v1+v2 files mixed together — too confusing to merge. Clean slate needed.
 
-#### 1. `src/app/api/alerts/route.ts` — Intelligence Alerts API
-- **GET** endpoint that queries 5 alert types from the database:
-  1. **Critical Cases** — Cases with `case_priority = 'Critical'` (top 5, newest first)
-  2. **Stale Investigations** — Cases `Under Investigation` for >90 days (top 10, filtered in JS via `parseDatetime`)
-  3. **Chargesheet Overdue** — Cases with arrests in `ArrestSurrender` but no entry in `Chargesheet` (top 5)
-  4. **Repeat Offender Active** — Cases linked to suspects with `is_repeat_offender = true` still under investigation (top 5)
-  5. **District Spike** — Districts with >30% case increase comparing recent 30 days vs previous 30 days (top 5, using `occurrence_datetime` parsed in JS)
-- Enriches each alert with `district_name` via `getDistricts()` from `@/lib/dal`
-- Sorts by severity (critical → low), then by timestamp (newest first)
-- Returns `{ alerts: [...] }` with each alert containing id, type, severity, title, description, district, caseNo, timestamp, metric, actionLabel, actionValue
+### What V2 Is (User Confirmed):
+1. **7 tabs**: Geo Intelligence, Command Center, Crime Analytics, Link Analysis, Priority Targets, FIR Registry, Predictive Intel
+2. **Government dark blue theme**: `#0a0f1a` (bg), `#060a12` (header/footer)
+3. **Style**: KSP/SCRB branding, two-tier header, KPI deltas, system status footer, RESTRICTED badge
+4. **Features**: AI Chat bar, SVG Karnataka map, Command Palette, Alerts Panel, Morning Brief, Incident Ticker
+5. **NO**: Boot screen, Command Center mode toggle, Prototype Deck, PRD download button, Patrol tab, Officers tab, Cold Cases tab
 
-#### 2. `src/app/api/ticker/route.ts` — Incident Ticker API
-- **GET** endpoint returning the 30 most recent FIRs ordered by `CREATEDTIME desc`
-- Selects: ROWID, fir_number, crime_type_rowid, district_rowid, case_priority, case_status, complaint_datetime
-- Enriches with `district_name` and `crime_type_name` via DAL helpers
-- Returns `{ incidents: [...] }` with flat structure (id, fir, district, crimeType, priority, status, date)
+### V2 page.tsx (uploaded by user — save this for next session):
+- Header Tier 1: "Karnataka State Police" + LIVE badge + 4 KPIs with deltas + RESTRICTED badge + clock
+- Header Tier 2: "CrimeSight AI" branding + date + 7 tab buttons with short labels for mobile
+- Main: AnimatePresence tab switching, map tab has no padding, others have p-4/p-6 max-w-[1400px]
+- Footer Tier 1: System status bar ("31 Districts Connected, 107 Police Stations Online, CrimeSight AI v2.0")
+- Footer Tier 2: AI Chat bar
 
-#### 3. `src/components/crimesight/alerts-panel.tsx` — Intelligence Alerts Panel
-- `'use client'` component with props: `open`, `onClose`, `onNavigate`, `onOpenCase`, `alertCount`
-- Fixed position popup: `top-14 right-4 lg:right-6 z-50 w-[420px] max-w-[calc(100vw-2rem)]`
-- Dark glass UI: `bg-[#0c1120] border-white/[0.08] rounded-xl shadow-2xl`
-- **Header**: Bell icon, "Intelligence Alerts" title, alert count subtitle, refresh & close buttons
-- **Filter Tabs**: All / Critical / High / Medium — each with count badge, active tab `bg-white/[0.08]`
-- **Alert List**: `max-h-[400px] overflow-y-auto` with `custom-scrollbar`. Each card shows:
-  - Severity icon (ShieldAlert/AlertTriangle/Clock/FileWarning) with colored background
-  - Colored outline severity badge (CRITICAL/HIGH/MEDIUM)
-  - Title, description (line-clamp-2), metric
-  - District with MapPin, case number in mono font
-  - Action arrow (ChevronRight) on hover
-- **Footer**: Severity counts with colored dots + "Last scanned: HH:MM"
-- **Empty state**: ShieldAlert + "No alerts" + "All clear for now"
-- **Loading state**: Loader2 spinner + "Scanning intelligence feeds..."
-- Fetches on `open` change using `.then()/.catch()` pattern (no synchronous setState in useEffect)
-- `AnimatePresence` + `motion.div` for open/close animation
-- Click-outside close via `useRef` + `document mousedown` listener
-- Escape key close
+### Files on disk that ARE v2 and should be kept/reused:
+- `src/components/crimesight/dashboard-tab.tsx` ✅
+- `src/components/crimesight/most-wanted-tab.tsx` ✅
+- `src/components/crimesight/ai-analysis-tab.tsx` ✅
+- `src/components/crimesight/alerts-panel.tsx` ✅
+- `src/components/crimesight/command-palette.tsx` ✅
+- `src/components/crimesight/morning-brief-tab.tsx` ✅
+- `src/components/crimesight/incident-ticker.tsx` ✅
+- `src/components/crimesight/crime-map-tab.tsx` ✅
+- `src/components/crimesight/trends-tab.tsx` ✅
+- `src/components/crimesight/network-tab.tsx` ✅
+- `src/components/crimesight/cases-tab.tsx` ✅
+- `src/components/crimesight/ai-chat-bar.tsx` ✅
 
-#### 4. `src/components/crimesight/incident-ticker.tsx` — Incident Ticker
-- `'use client'` component, horizontal scrolling bar
-- Container: `h-8 bg-white/[0.02] border-b border-white/[0.04] overflow-hidden`
-- Left label: "LIVE FEED" with Radio icon and animated ping dot (emerald)
-- Scrolling: `animate-[ticker_120s_linear_infinite]`, pauses on hover via `group-hover:[animation-play-state:paused]`
-- Each incident: inline-flex with priority badge (Critical=red, High=amber, others=outline), FIR in mono, district, crime type, date
-- Content duplicated 2x for seamless infinite scroll
+### Files on disk that are V1 ONLY (should NOT be used in v2):
+- `src/components/crimesight/command-center-mode.tsx` ❌ v1
+- `src/components/crimesight/officer-intel-tab.tsx` ❌ v1
+- `src/components/crimesight/predictive-patrol-tab.tsx` ❌ v1
+- `src/components/crimesight/cold-case-tab.tsx` ❌ v1
+- `src/components/crimesight/prototype-deck.tsx` ❌ v1
+- `src/components/crimesight/ai-intel-tab.tsx` ❌ v1 (v2 uses ai-analysis-tab instead)
 
-### File Modified
+### Database Situation:
+- Schema: PostgreSQL/Supabase (prisma/schema.prisma)
+- Supabase DB is UNREACHABLE from sandbox
+- A demo data module was started at `src/lib/demo-data.ts` (150 cases, 31 districts, 60 suspects, etc.)
+- Dashboard API was updated with demo fallback — OTHER APIs still return empty
+- For prototype: all APIs need demo data fallback
 
-#### 5. `src/app/globals.css` — Added ticker keyframes
-```css
-@keyframes ticker {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-```
+### API Routes that exist (29 total):
+All under src/app/api/ — dashboard, cases, cases/[id], cases/[id]/crack, fir/voice, ai/chat, ai/risk-scores, ai/anomalies, map/stats, map/district-detail, districts, districts/[id], network/graph, network/repeat-offenders, dashboard, trends/monthly, trends/crime-types, trends/time-of-day, trends/district-comparison, cold-cases/match, health, master/[type], patrol/predict, officers/leaderboard, alerts, briefing, ticker, most-wanted
 
-### Notes
-- All components use `'use client'` directive
-- No `useEffect` with synchronous `setState` — all state updates are in async `.then()/.catch()` callbacks
-- No `serialize()` function used (PostgreSQL, not SQLite)
-- Lint passes clean with zero errors/warnings
+### Key Decisions for Next Session:
+1. Replace page.tsx with v2 version (user uploaded the content — see session context)
+2. Check/replace globals.css and layout.tsx for v2 theme
+3. Wire up demo data to ALL API routes so prototype shows data
+4. Verify each v2 tab renders properly
+5. Fix any components that reference v1-only imports
+
+### Deadline: July 19 (KSP Datathon submission)
+### User has exams — limited availability
+
+---
