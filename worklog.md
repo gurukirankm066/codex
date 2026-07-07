@@ -292,3 +292,28 @@ Stage Summary:
 - Caddy proxy on port 81 returns 200
 - Package.json fix ensures clean boot on next container restart
 - Daemonize command saved for future use if needed
+---
+Task ID: 3
+Agent: full-stack-developer
+Task: Rewrite Geo Intelligence tab to match v1 first page design
+
+Work Log:
+- Read existing crime-map-tab.tsx (687 lines)
+- Removed left sidebar (LIVE INCIDENTS feed) entirely
+- Removed slide-in district detail panel (AnimatePresence overlay)
+- Added right sidebar (w-80, border-l, bg-[#060a12]/40) with two always-visible panels
+- Panel 1 — District Overview: default placeholder with MapPin icon + muted text; on click shows district name/code, 3 mini stats (Total/Active/Critical), crime type breakdown bars, recent FIRs list
+- Panel 2 — Threat Alerts: header with AlertTriangle icon + red count badge, scrollable list of 15 recent cases sorted by date desc
+- Threat Alert cards: FIR number (font-mono), "District - Crime Type" (white), date, status badge, severity tag in colored badges
+- Changed map legend from case-count ("< 5 / 5-15 / > 15") to severity-based ("Low / Moderate / High")
+- Updated severity thresholds: Low (0-2, green), Moderate (3-5, amber), High (6+, red)
+- Updated pulsing logic to use 6+ threshold instead of 15+
+- Added helper functions: getSeverityBadgeClass, getStatusBadgeClass
+- Kept all SVG map functionality: projection, tooltip, glow, connection lines, bubble sizing
+- ESLint passes clean, server returns HTTP 200
+
+Stage Summary:
+- Geo tab now matches v1 layout: map center + right sidebar
+- Severity legend: Low (green), Moderate (amber), High (red)
+- District Overview shows data on click, placeholder by default
+- Threat Alerts shows 15 recent cases with FIR details, severity, and status badges

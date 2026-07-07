@@ -4,8 +4,8 @@ import { useEffect, useState, useMemo, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   MapPin, Users, Gavel, Shield,
-  ChevronRight, Clock, X, Flame,
-  FileText, Crosshair, Activity
+  ChevronRight, Clock, Flame,
+  FileText, Crosshair, Activity, AlertTriangle
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -65,24 +65,24 @@ function project(latLng: { latitude: string; longitude: string }): { x: number; 
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   Helpers
+   Helpers — severity-based coloring (Low 0-2, Moderate 3-5, High 6+)
    ═══════════════════════════════════════════════════════════════════════ */
 
 function getDistrictColor(cases: number): string {
-  if (cases < 5) return 'rgba(16, 185, 129, 0.6)'    // emerald
-  if (cases <= 15) return 'rgba(245, 158, 11, 0.6)'   // amber
-  return 'rgba(239, 68, 68, 0.6)'                       // red
+  if (cases <= 2) return 'rgba(16, 185, 129, 0.6)'    // Low — emerald
+  if (cases <= 5) return 'rgba(245, 158, 11, 0.6)'     // Moderate — amber
+  return 'rgba(239, 68, 68, 0.6)'                       // High — red
 }
 
 function getDistrictStroke(cases: number): string {
-  if (cases < 5) return 'rgba(16, 185, 129, 0.9)'
-  if (cases <= 15) return 'rgba(245, 158, 11, 0.9)'
+  if (cases <= 2) return 'rgba(16, 185, 129, 0.9)'
+  if (cases <= 5) return 'rgba(245, 158, 11, 0.9)'
   return 'rgba(239, 68, 68, 0.9)'
 }
 
 function getDistrictGlow(cases: number): string {
-  if (cases < 5) return 'rgba(16, 185, 129, 0.15)'
-  if (cases <= 15) return 'rgba(245, 158, 11, 0.15)'
+  if (cases <= 2) return 'rgba(16, 185, 129, 0.15)'
+  if (cases <= 5) return 'rgba(245, 158, 11, 0.15)'
   return 'rgba(239, 68, 68, 0.2)'
 }
 
@@ -97,6 +97,20 @@ function getPriorityBadgeVariant(priority: string): 'destructive' | 'secondary' 
   if (priority === 'Critical') return 'destructive'
   if (priority === 'High') return 'destructive'
   return 'secondary'
+}
+
+function getSeverityBadgeClass(priority: string): string {
+  if (priority === 'Critical') return 'bg-red-500/15 text-red-400 border-red-500/30 border'
+  if (priority === 'High') return 'bg-red-500/15 text-red-400 border-red-500/30 border'
+  if (priority === 'Medium') return 'bg-amber-500/15 text-amber-400 border-amber-500/30 border'
+  return 'bg-slate-500/15 text-slate-400 border-slate-500/30 border'
+}
+
+function getStatusBadgeClass(status: string): string {
+  if (status === 'Open' || status === 'Under Investigation') return 'bg-blue-500/15 text-blue-400 border-blue-500/30 border'
+  if (status === 'Closed') return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 border'
+  if (status === 'Charge Sheet Filed') return 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30 border'
+  return 'bg-slate-500/15 text-slate-400 border-slate-500/30 border'
 }
 
 function timeAgo(dateStr: string): string {
@@ -172,7 +186,7 @@ export default function CrimeMapTab() {
     const active = DEMO_CASES.filter(c =>
       c.case_status === 'Under Investigation' || c.case_status === 'Open'
     ).length
-    const arrests = Math.floor(total * 0.27) // ~27% arrest rate
+    const arrests = Math.floor(total * 0.27)
     const chargesheets = DEMO_CASES.filter(c => c.case_status === 'Charge Sheet Filed').length
     return [
       { label: 'Total Cases', value: total, icon: <FileText className="size-3.5" />, color: 'text-white', delta: '+12.4%', up: true },
@@ -207,14 +221,13 @@ export default function CrimeMapTab() {
         setStats(demoStats)
       }
 
-      // Use demo districts regardless (we need the SVG positions)
       setDistricts(demoDistricts)
       setAlerts(demoAlerts)
       setLoaded(true)
     })
   }, [])
 
-  /* ─── Determine top 5 districts for pulsing ─── */
+  /* ─── Determine top 5 districts for glow effect ─── */
   const topDistricts = useMemo(() => {
     return [...districts]
       .sort((a, b) => b.totalCases - a.totalCases)
@@ -236,67 +249,9 @@ export default function CrimeMapTab() {
 
   return (
     <div className="flex h-full min-h-[calc(100vh-9rem)]">
-      {/* ═══ Left Sidebar: Live Incidents ═══ */}
-      <aside className="w-72 shrink-0 border-r border-white/[0.06] flex flex-col bg-[#060a12]/40">
-        <div className="px-4 pt-4 pb-2">
-          <div className="section-header">Live Incidents</div>
-          <div className="flex items-center gap-2 mt-2 mb-3">
-            <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-            <span className="text-[10px] text-slate-500 uppercase tracking-wider font-medium">
-              Real-time feed • Last 15 cases
-            </span>
-          </div>
-        </div>
-
-        <div className="flex-1 overflow-y-auto custom-scrollbar px-3 pb-4 space-y-1.5">
-          <AnimatePresence>
-            {alerts.map((c, i) => (
-              <motion.div
-                key={c.ROWID}
-                initial={{ opacity: 0, x: -12 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.04, duration: 0.25 }}
-                className={`glass-card p-2.5 border-l-2 ${getPriorityBorderColor(c.case_priority)} cursor-pointer hover:bg-white/[0.03] transition-colors`}
-                onClick={() => {
-                  const d = districts.find(dd => dd.rowid === c.district_rowid)
-                  if (d) setSelected(d)
-                }}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-mono text-slate-400 truncate">
-                      {c.fir_number}
-                    </p>
-                    <p className="text-[12px] text-white font-medium mt-0.5 truncate">
-                      {getDemoCrimeTypeName(c.crime_type_rowid)}
-                    </p>
-                    <div className="flex items-center gap-1 mt-1">
-                      <MapPin className="size-2.5 text-slate-600 shrink-0" />
-                      <span className="text-[10px] text-slate-500 truncate">
-                        {getDemoDistrictName(c.district_rowid)}
-                      </span>
-                    </div>
-                  </div>
-                  <Badge
-                    variant={getPriorityBadgeVariant(c.case_priority)}
-                    className="shrink-0 h-5 px-1.5 text-[9px] font-bold tracking-wider"
-                  >
-                    {c.case_priority}
-                  </Badge>
-                </div>
-                <div className="flex items-center gap-1 mt-1.5 text-slate-600">
-                  <Clock className="size-2.5" />
-                  <span className="text-[10px]">{timeAgo(c.complaint_datetime)}</span>
-                </div>
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </div>
-      </aside>
-
-      {/* ═══ Main Area ═══ */}
-      <div className="flex-1 flex flex-col min-w-0 relative">
-        {/* ─── Top Stats Bar ─── */}
+      {/* ═══ Main Area: Stats + Map ═══ */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* ─── Stats Bar with KPI Cards + Legend ─── */}
         <div className="shrink-0 px-4 pt-3 pb-2">
           <div className="flex items-center gap-2 mb-2.5">
             <Crosshair className="size-3.5 text-emerald-400" />
@@ -307,15 +262,15 @@ export default function CrimeMapTab() {
             <div className="flex items-center gap-3 text-[9px] text-slate-600">
               <div className="flex items-center gap-1">
                 <div className="w-2 h-2 rounded-full bg-emerald-500/60" />
-                <span>&lt; 5 cases</span>
+                <span>Low</span>
               </div>
               <div className="flex items-center gap-1">
                 <div className="w-2 h-2 rounded-full bg-amber-500/60" />
-                <span>5–15 cases</span>
+                <span>Moderate</span>
               </div>
               <div className="flex items-center gap-1">
                 <div className="w-2 h-2 rounded-full bg-red-500/60" />
-                <span>&gt; 15 cases</span>
+                <span>High</span>
               </div>
             </div>
           </div>
@@ -346,343 +301,380 @@ export default function CrimeMapTab() {
           </div>
         </div>
 
-        {/* ─── Map + Detail Panel ─── */}
-        <div className="flex-1 relative min-h-0">
-          {/* SVG Map */}
-          <div className="absolute inset-0 p-4 pt-0">
-            <svg
-              viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-              className="w-full h-full"
-              style={{ filter: 'drop-shadow(0 0 40px rgba(16, 185, 129, 0.03))' }}
-            >
-              <defs>
-                {/* Glow filters for each severity */}
-                <filter id="glow-emerald" x="-50%" y="-50%" width="200%" height="200%">
-                  <feGaussianBlur stdDeviation="8" result="blur" />
-                  <feFlood floodColor="rgba(16,185,129,0.3)" result="color" />
-                  <feComposite in="color" in2="blur" operator="in" result="glow" />
-                  <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
-                </filter>
-                <filter id="glow-amber" x="-50%" y="-50%" width="200%" height="200%">
-                  <feGaussianBlur stdDeviation="8" result="blur" />
-                  <feFlood floodColor="rgba(245,158,11,0.3)" result="color" />
-                  <feComposite in="color" in2="blur" operator="in" result="glow" />
-                  <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
-                </filter>
-                <filter id="glow-red" x="-50%" y="-50%" width="200%" height="200%">
-                  <feGaussianBlur stdDeviation="10" result="blur" />
-                  <feFlood floodColor="rgba(239,68,68,0.35)" result="color" />
-                  <feComposite in="color" in2="blur" operator="in" result="glow" />
-                  <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
-                </filter>
-                {/* Grid pattern */}
-                <pattern id="map-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.015)" strokeWidth="0.5" />
-                </pattern>
-              </defs>
+        {/* ─── SVG Map ─── */}
+        <div className="flex-1 relative min-h-0 p-4 pt-0">
+          <svg
+            viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+            className="w-full h-full"
+            style={{ filter: 'drop-shadow(0 0 40px rgba(16, 185, 129, 0.03))' }}
+          >
+            <defs>
+              {/* Glow filters for each severity */}
+              <filter id="glow-emerald" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="8" result="blur" />
+                <feFlood floodColor="rgba(16,185,129,0.3)" result="color" />
+                <feComposite in="color" in2="blur" operator="in" result="glow" />
+                <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+              <filter id="glow-amber" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="8" result="blur" />
+                <feFlood floodColor="rgba(245,158,11,0.3)" result="color" />
+                <feComposite in="color" in2="blur" operator="in" result="glow" />
+                <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+              <filter id="glow-red" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="10" result="blur" />
+                <feFlood floodColor="rgba(239,68,68,0.35)" result="color" />
+                <feComposite in="color" in2="blur" operator="in" result="glow" />
+                <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+              {/* Grid pattern */}
+              <pattern id="map-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.015)" strokeWidth="0.5" />
+              </pattern>
+            </defs>
 
-              {/* Background grid */}
-              <rect width={SVG_W} height={SVG_H} fill="url(#map-grid)" rx="12" />
+            {/* Background grid */}
+            <rect width={SVG_W} height={SVG_H} fill="url(#map-grid)" rx="12" />
 
-              {/* Karnataka outline hint - subtle border */}
-              <rect x="20" y="10" width={SVG_W - 40} height={SVG_H - 20} rx="12"
-                fill="none" stroke="rgba(255,255,255,0.03)" strokeWidth="1" />
+            {/* Karnataka outline hint */}
+            <rect x="20" y="10" width={SVG_W - 40} height={SVG_H - 20} rx="12"
+              fill="none" stroke="rgba(255,255,255,0.03)" strokeWidth="1" />
 
-              {/* Connection lines between nearby districts (subtle network effect) */}
-              {districts.length > 0 && districts.map((d, i) => {
-                const nearby = districts
-                  .filter((d2, j) => j !== i)
-                  .map(d2 => ({
-                    rowid: d2.rowid,
-                    dist: Math.hypot(d2.x - d.x, d2.y - d.y)
-                  }))
-                  .filter(n => n.dist < 100 && n.dist > 0)
-                  .sort((a, b) => a.dist - b.dist)
-                  .slice(0, 2)
+            {/* Connection lines between nearby districts */}
+            {districts.length > 0 && districts.map((d, i) => {
+              const nearby = districts
+                .filter((d2, j) => j !== i)
+                .map(d2 => ({
+                  rowid: d2.rowid,
+                  dist: Math.hypot(d2.x - d.x, d2.y - d.y)
+                }))
+                .filter(n => n.dist < 100 && n.dist > 0)
+                .sort((a, b) => a.dist - b.dist)
+                .slice(0, 2)
 
-                return nearby.map(n => {
-                  const d2 = districts.find(dd => dd.rowid === n.rowid)
-                  if (!d2) return null
-                  const key = [d.rowid, d2.rowid].sort().join('-')
-                  return (
-                    <line
-                      key={`line-${key}`}
-                      x1={d.x} y1={d.y}
-                      x2={d2.x} y2={d2.y}
-                      stroke="rgba(255,255,255,0.025)"
-                      strokeWidth="0.5"
-                    />
-                  )
-                })
-              })}
-
-              {/* District bubbles */}
-              {districts.map(d => {
-                const r = getRadius(d.totalCases)
-                const isTop = topDistricts.includes(d.rowid)
-                const isPulsing = d.totalCases > 15
-                const glowFilter = d.totalCases < 5 ? 'url(#glow-emerald)'
-                  : d.totalCases <= 15 ? 'url(#glow-amber)'
-                  : 'url(#glow-red)'
-                const isSelected = selected?.rowid === d.rowid
-                const isHovered = tooltip?.name === d.name
-
+              return nearby.map(n => {
+                const d2 = districts.find(dd => dd.rowid === n.rowid)
+                if (!d2) return null
+                const key = [d.rowid, d2.rowid].sort().join('-')
                 return (
-                  <g
-                    key={d.rowid}
-                    className="cursor-pointer"
-                    onMouseEnter={(e) => {
-                      const rect = (e.currentTarget as SVGElement).closest('svg')?.getBoundingClientRect()
-                      if (!rect) return
-                      const svgEl = (e.currentTarget as SVGElement).closest('svg') as SVGSVGElement
-                      const pt = svgEl.createSVGPoint()
-                      pt.x = e.clientX - rect.left
-                      pt.y = e.clientY - rect.top
-                      setTooltip({
-                        name: d.name,
-                        cases: d.totalCases,
-                        active: d.activeCases,
-                        x: pt.x,
-                        y: pt.y,
-                      })
-                    }}
-                    onMouseLeave={() => setTooltip(null)}
-                    onClick={() => setSelected(d)}
-                  >
-                    {/* Pulsing ring for high-crime districts */}
-                    {isPulsing && (
-                      <circle
-                        cx={d.x} cy={d.y} r={r + 6}
-                        fill="none"
-                        stroke={getDistrictStroke(d.totalCases)}
-                        strokeWidth="1"
-                        style={{ transformOrigin: `${d.x}px ${d.y}px`, animation: 'svg-ping 2.5s ease-in-out infinite' }}
-                      />
-                    )}
-
-                    {/* Glow circle */}
-                    {isTop && (
-                      <circle
-                        cx={d.x} cy={d.y} r={r + 12}
-                        fill={getDistrictGlow(d.totalCases)}
-                        style={{ transformOrigin: `${d.x}px ${d.y}px`, animation: 'svg-glow-pulse 3s ease-in-out infinite' }}
-                      />
-                    )}
-
-                    {/* Main bubble */}
-                    <circle
-                      cx={d.x} cy={d.y} r={r}
-                      fill={getDistrictColor(d.totalCases)}
-                      stroke={isSelected ? '#ffffff' : getDistrictStroke(d.totalCases)}
-                      strokeWidth={isSelected ? 2 : 1}
-                      filter={isTop ? glowFilter : undefined}
-                      style={{ transition: 'all 0.2s ease' }}
-                      opacity={isHovered ? 1 : 0.85}
-                    />
-
-                    {/* Case count inside bubble */}
-                    {d.totalCases > 0 && r > 14 && (
-                      <text
-                        x={d.x} y={d.y + 1}
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        fill="white"
-                        fontSize={r > 25 ? 13 : 10}
-                        fontWeight="700"
-                        fontFamily="var(--font-mono), monospace"
-                        style={{ pointerEvents: 'none' }}
-                      >
-                        {d.totalCases}
-                      </text>
-                    )}
-
-                    {/* District label */}
-                    <text
-                      x={d.x} y={d.y + r + 13}
-                      textAnchor="middle"
-                      fill={isSelected ? '#e2e8f0' : 'rgba(148,163,184,0.7)'}
-                      fontSize="8.5"
-                      fontWeight="500"
-                      fontFamily="system-ui, sans-serif"
-                      style={{ pointerEvents: 'none', transition: 'fill 0.2s' }}
-                    >
-                      {d.name.length > 12 ? d.name.split(' ')[0] : d.name}
-                    </text>
-                  </g>
-                )
-              })}
-
-              {/* Floating Tooltip */}
-              {tooltip && (
-                <g style={{ pointerEvents: 'none' }}>
-                  <rect
-                    x={Math.min(tooltip.x + 12, SVG_W - 170)}
-                    y={tooltip.y - 40}
-                    width="158"
-                    height="52"
-                    rx="6"
-                    fill="rgba(17,24,39,0.95)"
-                    stroke="rgba(255,255,255,0.1)"
-                    strokeWidth="1"
+                  <line
+                    key={`line-${key}`}
+                    x1={d.x} y1={d.y}
+                    x2={d2.x} y2={d2.y}
+                    stroke="rgba(255,255,255,0.025)"
+                    strokeWidth="0.5"
                   />
+                )
+              })
+            })}
+
+            {/* District bubbles */}
+            {districts.map(d => {
+              const r = getRadius(d.totalCases)
+              const isTop = topDistricts.includes(d.rowid)
+              const isPulsing = d.totalCases > 6
+              const glowFilter = d.totalCases <= 2 ? 'url(#glow-emerald)'
+                : d.totalCases <= 5 ? 'url(#glow-amber)'
+                : 'url(#glow-red)'
+              const isSelected = selected?.rowid === d.rowid
+              const isHovered = tooltip?.name === d.name
+
+              return (
+                <g
+                  key={d.rowid}
+                  className="cursor-pointer"
+                  onMouseEnter={(e) => {
+                    const rect = (e.currentTarget as SVGElement).closest('svg')?.getBoundingClientRect()
+                    if (!rect) return
+                    const svgEl = (e.currentTarget as SVGElement).closest('svg') as SVGSVGElement
+                    const pt = svgEl.createSVGPoint()
+                    pt.x = e.clientX - rect.left
+                    pt.y = e.clientY - rect.top
+                    setTooltip({
+                      name: d.name,
+                      cases: d.totalCases,
+                      active: d.activeCases,
+                      x: pt.x,
+                      y: pt.y,
+                    })
+                  }}
+                  onMouseLeave={() => setTooltip(null)}
+                  onClick={() => setSelected(d)}
+                >
+                  {/* Pulsing ring for high-severity districts (6+ cases) */}
+                  {isPulsing && (
+                    <circle
+                      cx={d.x} cy={d.y} r={r + 6}
+                      fill="none"
+                      stroke={getDistrictStroke(d.totalCases)}
+                      strokeWidth="1"
+                      style={{ transformOrigin: `${d.x}px ${d.y}px`, animation: 'svg-ping 2.5s ease-in-out infinite' }}
+                    />
+                  )}
+
+                  {/* Glow circle for top 5 districts */}
+                  {isTop && (
+                    <circle
+                      cx={d.x} cy={d.y} r={r + 12}
+                      fill={getDistrictGlow(d.totalCases)}
+                      style={{ transformOrigin: `${d.x}px ${d.y}px`, animation: 'svg-glow-pulse 3s ease-in-out infinite' }}
+                    />
+                  )}
+
+                  {/* Main bubble */}
+                  <circle
+                    cx={d.x} cy={d.y} r={r}
+                    fill={getDistrictColor(d.totalCases)}
+                    stroke={isSelected ? '#ffffff' : getDistrictStroke(d.totalCases)}
+                    strokeWidth={isSelected ? 2 : 1}
+                    filter={isTop ? glowFilter : undefined}
+                    style={{ transition: 'all 0.2s ease' }}
+                    opacity={isHovered ? 1 : 0.85}
+                  />
+
+                  {/* Case count inside bubble */}
+                  {d.totalCases > 0 && r > 14 && (
+                    <text
+                      x={d.x} y={d.y + 1}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fill="white"
+                      fontSize={r > 25 ? 13 : 10}
+                      fontWeight="700"
+                      fontFamily="var(--font-mono), monospace"
+                      style={{ pointerEvents: 'none' }}
+                    >
+                      {d.totalCases}
+                    </text>
+                  )}
+
+                  {/* District label */}
                   <text
-                    x={Math.min(tooltip.x + 22, SVG_W - 160)}
-                    y={tooltip.y - 22}
-                    fill="#e2e8f0"
-                    fontSize="11"
-                    fontWeight="600"
+                    x={d.x} y={d.y + r + 13}
+                    textAnchor="middle"
+                    fill={isSelected ? '#e2e8f0' : 'rgba(148,163,184,0.7)'}
+                    fontSize="8.5"
+                    fontWeight="500"
                     fontFamily="system-ui, sans-serif"
+                    style={{ pointerEvents: 'none', transition: 'fill 0.2s' }}
                   >
-                    {tooltip.name}
-                  </text>
-                  <text
-                    x={Math.min(tooltip.x + 22, SVG_W - 160)}
-                    y={tooltip.y - 7}
-                    fill="#94a3b8"
-                    fontSize="9.5"
-                    fontFamily="var(--font-mono), monospace"
-                  >
-                    {tooltip.cases} cases • {tooltip.active} active
+                    {d.name.length > 12 ? d.name.split(' ')[0] : d.name}
                   </text>
                 </g>
-              )}
-            </svg>
-          </div>
+              )
+            })}
 
-          {/* ─── District Detail Panel (slide-in from right) ─── */}
-          <AnimatePresence>
-            {selected && (
+            {/* Floating Tooltip */}
+            {tooltip && (
+              <g style={{ pointerEvents: 'none' }}>
+                <rect
+                  x={Math.min(tooltip.x + 12, SVG_W - 170)}
+                  y={tooltip.y - 40}
+                  width="158"
+                  height="52"
+                  rx="6"
+                  fill="rgba(17,24,39,0.95)"
+                  stroke="rgba(255,255,255,0.1)"
+                  strokeWidth="1"
+                />
+                <text
+                  x={Math.min(tooltip.x + 22, SVG_W - 160)}
+                  y={tooltip.y - 22}
+                  fill="#e2e8f0"
+                  fontSize="11"
+                  fontWeight="600"
+                  fontFamily="system-ui, sans-serif"
+                >
+                  {tooltip.name}
+                </text>
+                <text
+                  x={Math.min(tooltip.x + 22, SVG_W - 160)}
+                  y={tooltip.y - 7}
+                  fill="#94a3b8"
+                  fontSize="9.5"
+                  fontFamily="var(--font-mono), monospace"
+                >
+                  {tooltip.cases} cases • {tooltip.active} active
+                </text>
+              </g>
+            )}
+          </svg>
+        </div>
+      </div>
+
+      {/* ═══ Right Sidebar: District Overview + Threat Alerts ═══ */}
+      <aside className="w-80 shrink-0 border-l border-white/[0.06] flex flex-col bg-[#060a12]/40">
+        {/* ─── Panel 1: District Overview ─── */}
+        <div className="shrink-0 border-b border-white/[0.06]">
+          <div className="section-header px-4 pt-3 pb-1">District Overview</div>
+
+          <AnimatePresence mode="wait">
+            {!selected ? (
               <motion.div
-                initial={{ x: 360, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                exit={{ x: 360, opacity: 0 }}
-                transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                className="absolute right-3 top-3 bottom-3 w-80 z-20 glass-card overflow-hidden flex flex-col"
-                style={{ background: 'rgba(10, 15, 26, 0.95)', borderColor: 'rgba(16, 185, 129, 0.15)' }}
+                key="placeholder"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="px-4 py-8 flex flex-col items-center justify-center text-center"
               >
-                {/* Header */}
-                <div className="shrink-0 px-4 py-3 border-b border-white/[0.06] flex items-center justify-between">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <MapPin className="size-3.5 text-emerald-400 shrink-0" />
-                      <h3 className="text-sm font-bold text-white truncate">{selected.name}</h3>
-                      <Badge variant="outline" className="shrink-0 h-4 px-1.5 text-[9px] font-bold tracking-wider text-slate-400 border-slate-700">
-                        {selected.code}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center gap-3 mt-1.5 text-[10px] text-slate-500">
-                      <span className="flex items-center gap-1">
-                        <FileText className="size-2.5" />
-                        {selected.totalCases} cases
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Activity className="size-2.5" />
-                        {selected.activeCases} active
-                      </span>
-                      {selected.criticalCases > 0 && (
-                        <span className="flex items-center gap-1 text-red-400">
-                          <Flame className="size-2.5" />
-                          {selected.criticalCases} critical
-                        </span>
-                      )}
-                    </div>
+                <MapPin className="size-6 text-slate-700 mb-2" />
+                <p className="text-[11px] text-slate-600 leading-relaxed">
+                  Click a district on the map to explore
+                </p>
+              </motion.div>
+            ) : (
+              <motion.div
+                key={selected.rowid}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2 }}
+                className="px-4 pb-3"
+              >
+                {/* District name + code */}
+                <div className="flex items-center gap-2 mt-1 mb-2">
+                  <MapPin className="size-3.5 text-emerald-400 shrink-0" />
+                  <h3 className="text-sm font-bold text-white truncate">{selected.name}</h3>
+                  <Badge variant="outline" className="shrink-0 h-4 px-1.5 text-[9px] font-bold tracking-wider text-slate-400 border-slate-700">
+                    {selected.code}
+                  </Badge>
+                </div>
+
+                {/* 3 mini stats: Total, Active, Critical */}
+                <div className="grid grid-cols-3 gap-1.5 mb-3">
+                  <div className="glass-card px-2 py-1.5 text-center">
+                    <p className="text-[8px] text-slate-600 uppercase tracking-wider font-medium">Total</p>
+                    <p className="stat-value text-sm text-white">{selected.totalCases}</p>
                   </div>
-                  <button
-                    onClick={() => setSelected(null)}
-                    className="p-1 rounded hover:bg-white/[0.05] transition-colors"
-                  >
-                    <X className="size-4 text-slate-500" />
-                  </button>
+                  <div className="glass-card px-2 py-1.5 text-center">
+                    <p className="text-[8px] text-slate-600 uppercase tracking-wider font-medium">Active</p>
+                    <p className="stat-value text-sm text-amber-400">{selected.activeCases}</p>
+                  </div>
+                  <div className="glass-card px-2 py-1.5 text-center">
+                    <p className="text-[8px] text-slate-600 uppercase tracking-wider font-medium">Critical</p>
+                    <p className="stat-value text-sm text-red-400">{selected.criticalCases}</p>
+                  </div>
                 </div>
 
                 {/* Crime Type Breakdown */}
-                <div className="shrink-0 px-4 py-3 border-b border-white/[0.06]">
-                  <p className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold mb-2">
-                    Crime Type Breakdown
-                  </p>
-                  <div className="space-y-2 max-h-36 overflow-y-auto custom-scrollbar">
-                    {Object.entries(selected.byType)
-                      .sort((a, b) => b[1] - a[1])
-                      .map(([type, count]) => (
-                        <div key={type} className="flex items-center gap-2">
-                          <span className="text-[10px] text-slate-400 w-28 truncate shrink-0">{type}</span>
-                          <div className="flex-1 min-w-0">
-                            <div className="threat-bar">
-                              <div
-                                className="threat-bar-fill"
-                                style={{
-                                  width: `${(count / maxTypeCount) * 100}%`,
-                                  background: count > 3
-                                    ? 'linear-gradient(90deg, #ef4444, #f97316)'
-                                    : count > 1
-                                      ? 'linear-gradient(90deg, #f59e0b, #eab308)'
-                                      : 'linear-gradient(90deg, #10b981, #22d3ee)',
-                                }}
-                              />
-                            </div>
+                <p className="text-[9px] text-slate-500 uppercase tracking-wider font-semibold mb-1.5">
+                  Crime Type Breakdown
+                </p>
+                <div className="space-y-1.5 max-h-28 overflow-y-auto custom-scrollbar">
+                  {Object.entries(selected.byType)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([type, count]) => (
+                      <div key={type} className="flex items-center gap-2">
+                        <span className="text-[9px] text-slate-400 w-24 truncate shrink-0">{type}</span>
+                        <div className="flex-1 min-w-0">
+                          <div className="threat-bar">
+                            <div
+                              className="threat-bar-fill"
+                              style={{
+                                width: `${(count / maxTypeCount) * 100}%`,
+                                background: count > 3
+                                  ? 'linear-gradient(90deg, #ef4444, #f97316)'
+                                  : count > 1
+                                    ? 'linear-gradient(90deg, #f59e0b, #eab308)'
+                                    : 'linear-gradient(90deg, #10b981, #22d3ee)',
+                              }}
+                            />
                           </div>
-                          <span className="text-[10px] font-mono text-slate-400 w-5 text-right shrink-0">{count}</span>
                         </div>
-                      ))}
-                  </div>
+                        <span className="text-[9px] font-mono text-slate-400 w-4 text-right shrink-0">{count}</span>
+                      </div>
+                    ))}
                 </div>
 
                 {/* Recent FIRs */}
-                <div className="flex-1 overflow-y-auto custom-scrollbar px-4 py-3">
-                  <p className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold mb-2">
-                    Recent FIRs
-                  </p>
-                  <div className="space-y-1.5">
-                    {selected.recentFirs.length === 0 ? (
-                      <p className="text-[11px] text-slate-600 italic">No cases recorded</p>
-                    ) : (
-                      selected.recentFirs.map(fir => (
-                        <div
-                          key={fir.ROWID}
-                          className={`p-2 rounded-md border-l-2 ${getPriorityBorderColor(fir.case_priority)} bg-white/[0.015]`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-mono text-slate-400">{fir.fir_number}</span>
-                            <Badge
-                              variant={getPriorityBadgeVariant(fir.case_priority)}
-                              className="h-3.5 px-1 text-[8px] font-bold tracking-wider"
-                            >
-                              {fir.case_priority}
-                            </Badge>
-                          </div>
-                          <p className="text-[11px] text-white font-medium mt-0.5">
+                <p className="text-[9px] text-slate-500 uppercase tracking-wider font-semibold mb-1.5 mt-3">
+                  Recent FIRs
+                </p>
+                <div className="space-y-1 max-h-28 overflow-y-auto custom-scrollbar">
+                  {selected.recentFirs.length === 0 ? (
+                    <p className="text-[10px] text-slate-600 italic">No cases recorded</p>
+                  ) : (
+                    selected.recentFirs.map(fir => (
+                      <div
+                        key={fir.ROWID}
+                        className={`p-1.5 rounded-md border-l-2 ${getPriorityBorderColor(fir.case_priority)} bg-white/[0.015]`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[9px] font-mono text-slate-400">{fir.fir_number}</span>
+                          <Badge
+                            variant={getPriorityBadgeVariant(fir.case_priority)}
+                            className="h-3 px-1 text-[7px] font-bold tracking-wider"
+                          >
+                            {fir.case_priority}
+                          </Badge>
+                        </div>
+                        <div className="flex items-center justify-between mt-0.5">
+                          <p className="text-[10px] text-white font-medium truncate max-w-[160px]">
                             {getDemoCrimeTypeName(fir.crime_type_rowid)}
                           </p>
-                          <div className="flex items-center justify-between mt-1">
-                            <span className="text-[9px] text-slate-600 truncate max-w-[140px]">
-                              {fir.place_of_occurrence}
-                            </span>
-                            <span className="text-[9px] text-slate-600 shrink-0">
-                              {timeAgo(fir.complaint_datetime)}
-                            </span>
-                          </div>
+                          <span className="text-[8px] text-slate-600 shrink-0">
+                            {timeAgo(fir.complaint_datetime)}
+                          </span>
                         </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-
-                {/* Footer action */}
-                <div className="shrink-0 px-4 py-2.5 border-t border-white/[0.06]">
-                  <button
-                    className="w-full flex items-center justify-center gap-2 h-8 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-medium hover:bg-emerald-500/15 transition-colors"
-                    onClick={() => setSelected(null)}
-                  >
-                    <Shield className="size-3" />
-                    View Full District Report
-                    <ChevronRight className="size-3" />
-                  </button>
+                      </div>
+                    ))
+                  )}
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
-      </div>
+
+        {/* ─── Panel 2: Threat Alerts ─── */}
+        <div className="flex-1 flex flex-col min-h-0">
+          <div className="shrink-0 px-4 pt-3 pb-2 flex items-center gap-2">
+            <AlertTriangle className="size-3.5 text-red-400" />
+            <span className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider">
+              Threat Alerts
+            </span>
+            <Badge className="shrink-0 h-4 px-1.5 text-[9px] font-bold bg-red-500/15 text-red-400 border-red-500/30 border ml-auto">
+              {alerts.length}
+            </Badge>
+          </div>
+
+          <div className="flex-1 overflow-y-auto custom-scrollbar px-3 pb-3 space-y-1.5">
+            <AnimatePresence>
+              {alerts.map((c, i) => (
+                <motion.div
+                  key={c.ROWID}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.03, duration: 0.2 }}
+                  className="p-3 rounded-md border-l-2 border-l-red-500/60 bg-white/[0.015] hover:bg-white/[0.03] cursor-pointer"
+                  onClick={() => {
+                    const d = districts.find(dd => dd.rowid === c.district_rowid)
+                    if (d) setSelected(d)
+                  }}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[11px] font-mono text-slate-400">{c.fir_number}</span>
+                    <Badge className={`h-4 px-1.5 text-[9px] font-bold border ${getSeverityBadgeClass(c.case_priority)}`}>
+                      {c.case_priority}
+                    </Badge>
+                  </div>
+                  <p className="text-[12px] text-white font-medium">
+                    {getDemoDistrictName(c.district_rowid)} - {getDemoCrimeTypeName(c.crime_type_rowid)}
+                  </p>
+                  <div className="flex items-center justify-between mt-1">
+                    <span className="text-[10px] text-slate-500">
+                      {c.complaint_datetime.split('T')[0]}
+                    </span>
+                    <Badge className={`h-4 px-1.5 text-[9px] border ${getStatusBadgeClass(c.case_status)}`}>
+                      {c.case_status === 'Under Investigation' ? 'Open' : c.case_status === 'Charge Sheet Filed' ? 'Chargesheet' : c.case_status}
+                    </Badge>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+        </div>
+      </aside>
     </div>
   )
 }
