@@ -1,254 +1,162 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  Shield,
-  Map,
-  Network,
-  Brain,
-  BarChart3,
-  FileText,
-  Clock,
-  AlertTriangle,
-  Radio,
-  Users,
-  Snowflake,
-  Monitor,
-  Download,
-  Presentation,
+  Shield, BarChart3, TrendingUp, GitBranch, Target, FileText, Brain, Map, Clock,
+  Radio, Lock, Eye
 } from 'lucide-react'
-import CommandCenterMode from '@/components/crimesight/command-center-mode'
+import { Badge } from '@/components/ui/badge'
 import CrimeMapTab from '@/components/crimesight/crime-map-tab'
-import NetworkTab from '@/components/crimesight/network-tab'
-import AIIntelTab from '@/components/crimesight/ai-intel-tab'
+import DashboardTab from '@/components/crimesight/dashboard-tab'
 import TrendsTab from '@/components/crimesight/trends-tab'
+import NetworkTab from '@/components/crimesight/network-tab'
+import MostWantedTab from '@/components/crimesight/most-wanted-tab'
 import CasesTab from '@/components/crimesight/cases-tab'
-import OfficerIntelTab from '@/components/crimesight/officer-intel-tab'
-import PredictivePatrolTab from '@/components/crimesight/predictive-patrol-tab'
-import ColdCaseTab from '@/components/crimesight/cold-case-tab'
+import AIAnalysisTab from '@/components/crimesight/ai-analysis-tab'
 import AIChatBar from '@/components/crimesight/ai-chat-bar'
-import PrototypeDeck from '@/components/crimesight/prototype-deck'
 
 const tabs = [
-  { value: 'map', label: 'Crime Map', icon: Map },
-  { value: 'network', label: 'Network', icon: Network },
-  { value: 'ai', label: 'AI Analysis', icon: Brain },
-  { value: 'trends', label: 'Trends', icon: BarChart3 },
-  { value: 'cases', label: 'Cases', icon: FileText },
-  { value: 'patrol', label: 'Patrol', icon: Radio },
-  { value: 'officers', label: 'Officers', icon: Users },
-  { value: 'coldcases', label: 'Cold Cases', icon: Snowflake },
+  { value: 'map', label: 'Geo Intelligence', icon: Map, shortLabel: 'GEO' },
+  { value: 'dashboard', label: 'Command Center', icon: BarChart3, shortLabel: 'CMD' },
+  { value: 'trends', label: 'Crime Analytics', icon: TrendingUp, shortLabel: 'ANL' },
+  { value: 'network', label: 'Link Analysis', icon: GitBranch, shortLabel: 'LNK' },
+  { value: 'most-wanted', label: 'Priority Targets', icon: Target, shortLabel: 'TGT' },
+  { value: 'cases', label: 'FIR Registry', icon: FileText, shortLabel: 'FIR' },
+  { value: 'ai', label: 'Predictive Intel', icon: Brain, shortLabel: 'AI' },
 ] as const
 
 const tabComponents: Record<string, React.FC> = {
   map: CrimeMapTab,
-  network: NetworkTab,
-  ai: AIIntelTab,
+  dashboard: DashboardTab,
   trends: TrendsTab,
+  network: NetworkTab,
+  'most-wanted': MostWantedTab,
   cases: CasesTab,
-  patrol: PredictivePatrolTab,
-  officers: OfficerIntelTab,
-  coldcases: ColdCaseTab,
+  ai: AIAnalysisTab,
 }
 
-/* ── Counter Animation ── */
-function Counter({ value }: { value: number }) {
-  const [d, setD] = useState(0)
-  useEffect(() => {
-    if (value === 0) return
-    let n = 0
-    const step = Math.max(Math.ceil(value / 40), 1)
-    const id = setInterval(() => {
-      n += step
-      if (n >= value) { setD(value); clearInterval(id) }
-      else setD(n)
-    }, 25)
-    return () => clearInterval(id)
-  }, [value])
-  return <>{d.toLocaleString()}</>
-}
-
-/* ── Live Clock ── */
 function LiveClock() {
   const [t, setT] = useState('')
   useEffect(() => {
     const tick = () => setT(new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }))
-    tick(); const id = setInterval(tick, 1000); return () => clearInterval(id)
+    tick()
+    const id = setInterval(tick, 1000)
+    return () => clearInterval(id)
   }, [])
   return <>{t}</>
 }
 
-/* ── Boot Screen ── */
-function BootScreen({ onDone }: { onDone: () => void }) {
-  const [pct, setPct] = useState(0)
-  const [done, setDone] = useState(false)
-  const ref = useRef(false)
-
-  // Skip boot animation if already booted
+function LiveDate() {
+  const [d, setD] = useState('')
   useEffect(() => {
-    try {
-      if (sessionStorage.getItem('crimesight-booted')) {
-        onDone()
-        return
-      }
-    } catch {}
-    const id = setInterval(() => setPct(p => { const n = p + 4; return n >= 100 ? 100 : n }), 50)
-    const t = setTimeout(() => { clearInterval(id); setPct(100); setDone(true) }, 1300)
-    return () => { clearInterval(id); clearTimeout(t) }
-  }, [onDone])
-
-  useEffect(() => {
-    if (done && !ref.current) { ref.current = true; setTimeout(onDone, 400) }
-  }, [done, onDone])
-
-  return (
-    <div className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#030712] transition-opacity duration-300 ${done ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
-      <Shield className="size-10 text-emerald-500 mb-6" />
-      <h1 className="text-2xl font-bold tracking-widest text-white mb-2">CRIMESIGHT <span className="text-emerald-500">AI</span></h1>
-      <p className="text-xs text-slate-500 tracking-wider mb-8">Karnataka State Police</p>
-      <div className="w-48 h-1 bg-white/5 rounded-full overflow-hidden">
-        <div className="h-full bg-emerald-500 rounded-full transition-all duration-100" style={{ width: `${pct}%` }} />
-      </div>
-      <p className="text-[10px] text-slate-600 mt-3 tracking-wider font-mono">LOADING SYSTEMS… {pct}%</p>
-    </div>
-  )
+    const tick = () => setD(new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }))
+    tick()
+    const id = setInterval(tick, 60000)
+    return () => clearInterval(id)
+  }, [])
+  return <>{d}</>
 }
 
-/* ── Main Page ── */
 export default function Home() {
-  const [booted, setBooted] = useState(false)
-  const [showDeck, setShowDeck] = useState(false)
   const [activeTab, setActiveTab] = useState('map')
-  const [commandCenter, setCommandCenter] = useState(false)
-  const [stats, setStats] = useState<{ totalCases: number; activeInvestigations: number; arrests: number; chargesheets: number } | null>(null)
+  const [stats, setStats] = useState<Record<string, number>>({})
 
-  const handleBoot = useCallback(() => {
-    try { sessionStorage.setItem('crimesight-booted', '1') } catch {}
-    setBooted(true)
+  useEffect(() => {
+    fetch('/api/dashboard')
+      .then(r => r.json())
+      .then(d => setStats(d?.stats ?? {}))
+      .catch(() => {})
   }, [])
-
-  useEffect(() => {
-    if (!booted) return
-    fetch('/api/dashboard').then(r => r.json()).then(d => setStats(d?.stats ?? null)).catch(() => {})
-  }, [booted])
-
-  /* ── Keyboard: F key toggles command center ── */
-  useEffect(() => {
-    if (!booted) return
-    const handleKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
-      if (e.key === 'f' || e.key === 'F') {
-        e.preventDefault()
-        setCommandCenter(prev => !prev)
-      }
-    }
-    window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
-  }, [booted])
 
   const Active = tabComponents[activeTab]
 
   return (
-    <div className="h-screen flex flex-col bg-[#030712] text-slate-200">
-      {/* Boot */}
-      <AnimatePresence>{!booted && <BootScreen onDone={handleBoot} />}</AnimatePresence>
-
-      {/* Prototype Deck */}
-      {showDeck && <PrototypeDeck onClose={() => setShowDeck(false)} />}
-
-      {/* Command Center Mode */}
-      {booted && commandCenter && (
-        <CommandCenterMode onExit={() => setCommandCenter(false)} />
-      )}
-
-      {/* Header (hidden in command center) */}
-      {booted && !commandCenter && (
-        <motion.header
-          initial={false}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="shrink-0 border-b border-white/[0.06]"
-        >
-          {/* Top bar */}
-          <div className="flex items-center justify-between h-13 px-4 lg:px-6">
-            {/* Brand */}
-            <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                <Shield className="size-4 text-emerald-500" />
-              </div>
+    <div className="min-h-screen flex flex-col bg-[#0a0f1a]">
+      {/* ─── Top Bar: Government Header ─── */}
+      <header className="shrink-0 bg-[#060a12] border-b border-white/[0.06]">
+        {/* Tier 1: Organization Branding */}
+        <div className="flex items-center justify-between px-4 lg:px-6 h-12">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center justify-center w-8 h-8 rounded-md bg-emerald-500/10 border border-emerald-500/20">
+              <Shield className="size-4 text-emerald-400" />
+            </div>
+            <div className="flex items-center gap-2.5">
               <div>
-                <h1 className="text-sm font-bold tracking-wider text-white leading-none">
-                  CRIME<span className="text-emerald-500">SIGHT</span>
-                </h1>
-                <p className="text-[9px] text-slate-600 tracking-wider mt-0.5">KSP Datathon 2026</p>
-              </div>
-            </div>
-
-            {/* Stats */}
-            <div className="hidden md:flex items-center gap-6">
-              {[
-                { label: 'Total FIRs', value: stats?.totalCases ?? 0, color: 'text-white' },
-                { label: 'Active', value: stats?.activeInvestigations ?? 0, color: 'text-amber-400' },
-                { label: 'Arrests', value: stats?.arrests ?? 0, color: 'text-emerald-400' },
-                { label: 'Chargesheets', value: stats?.chargesheets ?? 0, color: 'text-cyan-400' },
-              ].map(s => (
-                <div key={s.label} className="text-right">
-                  <p className="text-[9px] text-slate-500 uppercase tracking-wider">{s.label}</p>
-                  <p className={`text-lg font-bold tabular-nums leading-tight ${s.color}`}>
-                    <Counter value={s.value} />
-                  </p>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-[13px] font-bold text-white tracking-wide uppercase">
+                    Karnataka State Police
+                  </h1>
+                  <Badge
+                    variant="outline"
+                    className="h-4 px-1.5 text-[9px] font-bold tracking-wider text-emerald-400 border-emerald-500/30 bg-emerald-500/5"
+                  >
+                    LIVE
+                  </Badge>
                 </div>
-              ))}
-            </div>
-
-            {/* Right */}
-            <div className="flex items-center gap-4 text-slate-500">
-              <a
-                href="/CrimeSight_AI_PRD_Final.pdf"
-                download
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-white/[0.08] hover:border-cyan-500/30 hover:bg-cyan-500/5 transition-colors group"
-                title="Download PRD"
-                aria-label="Download Product Requirements Document"
-              >
-                <Download className="size-3.5 text-slate-500 group-hover:text-cyan-400 transition-colors" />
-                <span className="hidden sm:inline text-[10px] font-medium tracking-wider text-slate-500 group-hover:text-cyan-400 transition-colors">PRD</span>
-              </a>
-              <button
-                onClick={() => setShowDeck(true)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-white/[0.08] hover:border-amber-500/30 hover:bg-amber-500/5 transition-colors group"
-                title="Prototype Deck (PDF)"
-                aria-label="Open Prototype Deck"
-              >
-                <Presentation className="size-3.5 text-slate-500 group-hover:text-amber-400 transition-colors" />
-                <span className="hidden sm:inline text-[10px] font-medium tracking-wider text-slate-500 group-hover:text-amber-400 transition-colors">DECK</span>
-              </button>
-              <button
-                onClick={() => setCommandCenter(true)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-white/[0.08] hover:border-emerald-500/30 hover:bg-emerald-500/5 transition-colors group"
-                title="Command Center Mode (F)"
-                aria-label="Enter Command Center Mode"
-              >
-                <Monitor className="size-3.5 text-slate-500 group-hover:text-emerald-400 transition-colors" />
-                <span className="hidden sm:inline text-[10px] font-medium tracking-wider text-slate-500 group-hover:text-emerald-400 transition-colors">CC</span>
-              </button>
-              <div className="hidden sm:flex items-center gap-1.5">
-                <div className="relative flex items-center justify-center">
-                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                  <div className="absolute w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping opacity-60" />
-                </div>
-                <span className="text-[10px] font-medium tracking-wider">LIVE</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Clock className="size-3" />
-                <span className="text-[11px] font-mono tabular-nums"><LiveClock /></span>
+                <p className="text-[10px] text-slate-500 tracking-wide">
+                  State Crime Records Bureau &mdash; SCRB
+                </p>
               </div>
             </div>
           </div>
 
-          {/* Tabs */}
-          <nav className="flex items-center px-4 lg:px-6 border-t border-white/[0.04]" aria-label="Main navigation">
+          {/* Center: Live KPIs */}
+          <div className="hidden lg:flex items-center gap-6">
+            {[
+              { label: 'Total FIRs', value: stats.totalCases ?? 0, color: 'text-white', delta: '+12.4%', up: true },
+              { label: 'Active Cases', value: stats.activeInvestigations ?? 0, color: 'text-amber-400', delta: '-3.1%', up: false },
+              { label: 'Arrests Made', value: stats.arrests ?? 0, color: 'text-emerald-400', delta: '+8.7%', up: true },
+              { label: 'Chargesheets', value: stats.chargesheets ?? 0, color: 'text-cyan-400', delta: '+5.2%', up: true },
+            ].map(s => (
+              <div key={s.label} className="flex items-center gap-3">
+                <div className="text-right">
+                  <p className="text-[9px] text-slate-600 uppercase tracking-wider font-medium">{s.label}</p>
+                  <p className={`text-base font-bold tabular-nums ${s.color}`}>
+                    {(s.value ?? 0).toLocaleString()}
+                  </p>
+                </div>
+                <div className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${
+                  s.up
+                    ? 'text-emerald-400 bg-emerald-500/10'
+                    : 'text-red-400 bg-red-500/10'
+                }`}>
+                  {s.delta}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Right: Classification + Clock */}
+          <div className="flex items-center gap-3">
+            <Badge
+              variant="outline"
+              className="hidden sm:flex h-5 px-2 text-[9px] font-bold tracking-wider text-amber-400 border-amber-500/30 bg-amber-500/5 items-center gap-1"
+            >
+              <Lock className="size-2.5" />
+              RESTRICTED
+            </Badge>
+            <div className="flex items-center gap-1.5 text-slate-500">
+              <Clock className="size-3" />
+              <span className="text-[11px] font-mono tabular-nums"><LiveClock /></span>
+            </div>
+          </div>
+        </div>
+
+        {/* Tier 2: Platform + Navigation */}
+        <div className="flex items-center justify-between px-4 lg:px-6 border-t border-white/[0.04]">
+          <div className="flex items-center gap-3 py-0.5">
+            <div className="flex items-center gap-1.5">
+              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="text-[11px] font-semibold text-slate-300 tracking-wide">CrimeSight AI</span>
+            </div>
+            <span className="text-[10px] text-slate-600">|</span>
+            <span className="text-[10px] text-slate-500">KSP Datathon 2026</span>
+            <span className="text-[10px] text-slate-600">|</span>
+            <span className="text-[10px] text-slate-500"><LiveDate /></span>
+          </div>
+
+          <nav className="flex items-center" aria-label="Main navigation">
             {tabs.map(tab => {
               const active = activeTab === tab.value
               return (
@@ -256,53 +164,76 @@ export default function Home() {
                   key={tab.value}
                   onClick={() => setActiveTab(tab.value)}
                   className={`
-                    relative flex items-center gap-2 px-4 h-10 text-xs font-medium
-                    transition-colors duration-200
-                    ${active ? 'text-emerald-400' : 'text-slate-500 hover:text-slate-300'}
+                    relative flex items-center gap-1.5 px-3 h-9 text-[11px] font-medium
+                    transition-all duration-200
+                    ${active
+                      ? 'text-emerald-400'
+                      : 'text-slate-500 hover:text-slate-300'
+                    }
                   `}
                   role="tab"
                   aria-selected={active}
                 >
-                  <tab.icon className="size-3.5" />
-                  <span>{tab.label}</span>
+                  <tab.icon className="size-3" />
+                  <span className="hidden md:inline">{tab.label}</span>
+                  <span className="md:hidden text-[9px] font-bold tracking-wider">{tab.shortLabel}</span>
                   {active && (
                     <motion.div
-                      layoutId="tab-line"
-                      className="absolute bottom-0 left-3 right-3 h-px bg-emerald-500"
-                      transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                      layoutId="tab-indicator"
+                      className="absolute bottom-0 left-1 right-1 h-0.5 bg-emerald-400 rounded-full"
+                      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                     />
                   )}
                 </button>
               )
             })}
           </nav>
-        </motion.header>
-      )}
+        </div>
+      </header>
 
-      {/* Main Content (hidden in command center) */}
-      {booted && !commandCenter && (
+      {/* ─── Main Content ─── */}
       <main className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
-            initial={false}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="p-4 lg:p-6"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.15 }}
+            className={activeTab === 'map' ? '' : 'p-4 lg:p-6 max-w-[1400px] mx-auto w-full'}
           >
             <Active />
           </motion.div>
         </AnimatePresence>
       </main>
-      )}
 
-      {/* Bottom AI Bar (hidden in command center) */}
-      {booted && !commandCenter && (
-        <footer className="shrink-0 border-t border-white/[0.06]">
+      {/* ─── System Status Footer ─── */}
+      <footer className="shrink-0">
+        <div className="flex items-center justify-between px-4 lg:px-6 h-6 bg-[#060a12] border-t border-white/[0.04] text-[9px] text-slate-600 uppercase tracking-wider">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1">
+              <Radio className="size-2.5 text-emerald-500" />
+              <span>System Operational</span>
+            </div>
+            <span className="text-slate-700">|</span>
+            <span>31 Districts Connected</span>
+            <span className="text-slate-700">|</span>
+            <span>107 Police Stations Online</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span>CrimeSight AI v2.0</span>
+            <span className="text-slate-700">|</span>
+            <div className="flex items-center gap-1">
+              <Eye className="size-2.5" />
+              <span>Audited &mdash; SCRB</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t border-white/[0.06] bg-[#080c16]">
           <AIChatBar />
-        </footer>
-      )}
+        </div>
+      </footer>
     </div>
   )
 }

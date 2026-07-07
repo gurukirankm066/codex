@@ -1,73 +1,271 @@
-# CrimeSight AI — Worklog
+# CrimeSight AI v2 — Worklog
 
 ---
 
-## SESSION HANDOFF NOTE (Current State)
+## SESSION START — 2025-07-08
 
-**Date**: 2025-07-07
+**Role**: Palantir Technologies — hired by Karnataka State Police for CrimeSight AI v2
+**Rule**: ALWAYS ask user permission before doing ANYTHING
+**Deadline**: July 19, 2026
 
-### ⚠️ CRITICAL ROLE RULES (NEVER FORGET):
-- **You are Palantir Technologies** — hired by Karnataka State Police for this government project
-- **ALWAYS ask the user's permission BEFORE doing ANYTHING** — even a single line of code
-- **Present options, get approval, then execute** — never assume or go ahead
-- This rule is PERMANENT — every session, every task, no exceptions
-**Decision**: User wants to BUILD V2 FROM SCRATCH in a new chat session.
-**Reason**: Current disk has v1+v2 files mixed together — too confusing to merge. Clean slate needed.
+### v2 Spec (Confirmed by User):
+- **7 tabs**: Geo Intelligence, Command Center, Crime Analytics, Link Analysis, Priority Targets, FIR Registry, Predictive Intel
+- **Theme**: Government dark `#0a0f1a` (bg), `#060a12` (header/footer)
+- **Style**: Two-tier header, KSP/SCRB branding, KPI deltas, RESTRICTED badge, system status footer
+- **NO**: Boot screen, Command Center mode, Patrol tab, Officers tab, Cold Cases tab
 
-### What V2 Is (User Confirmed):
-1. **7 tabs**: Geo Intelligence, Command Center, Crime Analytics, Link Analysis, Priority Targets, FIR Registry, Predictive Intel
-2. **Government dark blue theme**: `#0a0f1a` (bg), `#060a12` (header/footer)
-3. **Style**: KSP/SCRB branding, two-tier header, KPI deltas, system status footer, RESTRICTED badge
-4. **Features**: AI Chat bar, SVG Karnataka map, Command Palette, Alerts Panel, Morning Brief, Incident Ticker
-5. **NO**: Boot screen, Command Center mode toggle, Prototype Deck, PRD download button, Patrol tab, Officers tab, Cold Cases tab
-
-### V2 page.tsx (uploaded by user — save this for next session):
-- Header Tier 1: "Karnataka State Police" + LIVE badge + 4 KPIs with deltas + RESTRICTED badge + clock
-- Header Tier 2: "CrimeSight AI" branding + date + 7 tab buttons with short labels for mobile
-- Main: AnimatePresence tab switching, map tab has no padding, others have p-4/p-6 max-w-[1400px]
-- Footer Tier 1: System status bar ("31 Districts Connected, 107 Police Stations Online, CrimeSight AI v2.0")
-- Footer Tier 2: AI Chat bar
-
-### Files on disk that ARE v2 and should be kept/reused:
-- `src/components/crimesight/dashboard-tab.tsx` ✅
-- `src/components/crimesight/most-wanted-tab.tsx` ✅
-- `src/components/crimesight/ai-analysis-tab.tsx` ✅
-- `src/components/crimesight/alerts-panel.tsx` ✅
-- `src/components/crimesight/command-palette.tsx` ✅
-- `src/components/crimesight/morning-brief-tab.tsx` ✅
-- `src/components/crimesight/incident-ticker.tsx` ✅
-- `src/components/crimesight/crime-map-tab.tsx` ✅
-- `src/components/crimesight/trends-tab.tsx` ✅
-- `src/components/crimesight/network-tab.tsx` ✅
-- `src/components/crimesight/cases-tab.tsx` ✅
-- `src/components/crimesight/ai-chat-bar.tsx` ✅
-
-### Files on disk that are V1 ONLY (should NOT be used in v2):
-- `src/components/crimesight/command-center-mode.tsx` ❌ v1
-- `src/components/crimesight/officer-intel-tab.tsx` ❌ v1
-- `src/components/crimesight/predictive-patrol-tab.tsx` ❌ v1
-- `src/components/crimesight/cold-case-tab.tsx` ❌ v1
-- `src/components/crimesight/prototype-deck.tsx` ❌ v1
-- `src/components/crimesight/ai-intel-tab.tsx` ❌ v1 (v2 uses ai-analysis-tab instead)
-
-### Database Situation:
-- Schema: PostgreSQL/Supabase (prisma/schema.prisma)
-- Supabase DB is UNREACHABLE from sandbox
-- A demo data module was started at `src/lib/demo-data.ts` (150 cases, 31 districts, 60 suspects, etc.)
-- Dashboard API was updated with demo fallback — OTHER APIs still return empty
-- For prototype: all APIs need demo data fallback
-
-### API Routes that exist (29 total):
-All under src/app/api/ — dashboard, cases, cases/[id], cases/[id]/crack, fir/voice, ai/chat, ai/risk-scores, ai/anomalies, map/stats, map/district-detail, districts, districts/[id], network/graph, network/repeat-offenders, dashboard, trends/monthly, trends/crime-types, trends/time-of-day, trends/district-comparison, cold-cases/match, health, master/[type], patrol/predict, officers/leaderboard, alerts, briefing, ticker, most-wanted
-
-### Key Decisions for Next Session:
-1. Replace page.tsx with v2 version (user uploaded the content — see session context)
-2. Check/replace globals.css and layout.tsx for v2 theme
-3. Wire up demo data to ALL API routes so prototype shows data
-4. Verify each v2 tab renders properly
-5. Fix any components that reference v1-only imports
-
-### Deadline: July 19 (KSP Datathon submission)
-### User has exams — limited availability
+### Build Plan:
+1. Foundation: layout.tsx, globals.css, page.tsx
+2. Demo data module
+3. API routes with demo fallback
+4. 7 tab components (Palantir grade)
+5. AI Chat Bar
+6. Verify everything renders
 
 ---
+Task ID: 11
+Agent: Frontend
+Task: Build AI Chat Bar component
+
+Work Log:
+- Rewrote ai-chat-bar.tsx with clean government-grade design
+- Compact single-line input with bg #111827, border rgba(255,255,255,0.06)
+- Emerald accent (#10b981) on send button
+- Placeholder: "Ask CrimeSight AI anything about crime data..."
+- Expand/collapse toggle for scrollable chat history (max-h-80, custom-scrollbar)
+- User messages: right-aligned, emerald bg (chat-msg-user class)
+- AI messages: left-aligned, left emerald border (chat-msg-ai class)
+- Typing indicator with 3 bouncing emerald dots and "Analyzing" label
+- Static demo AI responses (5 contextual mock responses, selected by query length)
+- Removed Framer Motion — no flashy animations, government-grade minimal
+- Added @keyframes bounce in globals.css for typing dots
+- ESLint passes clean
+
+Stage Summary:
+- Produced /home/z/my-project/src/components/crimesight/ai-chat-bar.tsx
+- Updated /home/z/my-project/src/app/globals.css (typing dot bounce keyframes)
+---
+Task ID: 5
+Agent: Frontend
+Task: Build Command Center dashboard tab
+
+Work Log:
+- Created Command Center tab with 4 KPI stat cards (Total FIRs, Active Investigations, Arrests Made, Chargesheets Filed)
+- Each KPI card: 9px uppercase slate-500 label, large bold tabular-nums value, delta badge with +/- percentage and TrendingUp icon
+- Cards use `glass-card` class with subtle hover border effect, stagger animated via Framer Motion (70ms delay)
+- Recent Alerts feed: scrollable list (max-h-96) showing latest 10 cases from alerts+recentCases merged
+- Each alert: FIR number (mono font), crime type, district with MapPin icon, priority Badge (Critical=red, High=amber, Medium=yellow, Low=slate), time-ago utility
+- District Overview section: top 5 districts by case count with thin progress bars (threat-bar CSS class), animated bar fills
+- Loading state: Skeleton placeholders for all 3 sections (KPI cards, alerts, districts)
+- Demo data fallback: hardcoded reasonable Karnataka crime numbers if /api/dashboard fetch fails
+- District counts dynamically aggregated from available alert data, falls back to hardcoded demo if insufficient
+- Uses Badge from @/components/ui/badge, Skeleton from @/components/ui/skeleton, lucide icons (AlertTriangle, TrendingUp, Shield, Users, MapPin)
+- Theme: dark bg (#0a0f1a), glass-card styling, slate tones throughout
+- ESLint passes clean
+
+Stage Summary:
+- Produced /home/z/my-project/src/components/crimesight/dashboard-tab.tsx
+---
+Task ID: 2
+Agent: Data Engineering
+Task: Create demo-data.ts module
+
+Work Log:
+- Rewrote /home/z/my-project/src/lib/demo-data.ts from scratch with proper TypeScript interfaces
+- Seeded PRNG (Park-Miller, seed=42) for fully reproducible data generation
+- DEMO_DISTRICTS: all 31 Karnataka districts (added missing Vijayanagara district) with ROWID, district_name, district_code, latitude, longitude
+- DEMO_CRIME_TYPES: 21 crime types (Theft through Others) with ROWID, crime_type_name, crime_type_code
+- DEMO_CASES: 150 FIR cases with weighted distribution (Bengaluru Urban ~25%, Mysuru ~8%, rest spread across 29 districts), FIR format FIR/2025/KSP/NNNN
+- DEMO_OFFICERS: 25 KSP officers with realistic ranks (PSI/SI/Inspector/DSP/SP), designations, unit names, district assignments, email/phone
+- DEMO_SUSPECTS: 60 suspects (45 male, 15 female) with realistic Karnataka names, addresses, occupations, arrest statuses, 15% repeat offender rate
+- DEMO_ARRESTS: 40 arrest records linked to cases and suspects
+- DEMO_CHARGESHEETS: 30 chargesheets filed only against Closed/Charge Sheet Filed cases, with 10 court names and 8 judge names
+- Fixed complaint_datetime generation bug (complaint now correctly follows occurrence date)
+- 30 unique AI analysis summaries covering pattern matching, CCTV/ANPR, geospatial analysis, cyber forensics, interstate coordination, predictive modeling
+- Realistic place names: 20 Bengaluru localities (Koramangala, Indiranagar, Whitefield, etc.), 10 Mysuru localities, 15 generic places for other districts
+- Lazy-cached district/crimeType maps for helper function performance
+- Exported typed interfaces: DemoDistrict, DemoCrimeType, DemoCase, DemoOfficer, DemoSuspect, DemoArrest, DemoChargesheet
+- Helper functions: getDemoDistrictName(rowid), getDemoCrimeTypeName(rowid)
+- ESLint passes clean
+
+Stage Summary:
+- Produced /home/z/my-project/src/lib/demo-data.ts
+---
+Task ID: 10
+Agent: Palantir Technologies — Frontend
+Task: Build Predictive Intel (AI Analysis) tab
+
+Work Log:
+- Created /home/z/my-project/src/components/crimesight/ai-analysis-tab.tsx with 3 vertically-stacked sections
+- Section 1 "ANOMALY DETECTION":
+  - Large emerald "Run Analysis" button (Brain icon) as focal point — size lg, shadow-emerald-500/20
+  - Click triggers 2-second scan animation via setInterval, Progress component fills from 0→100%
+  - AnimatePresence wraps scanning progress card (fade/slide in/out)
+  - After scan completes, 10 anomaly cards appear with Framer Motion stagger (100ms per card)
+  - Each anomaly card: colored left border (red/amber/cyan) by severity, anomaly-pulse class on Critical cards
+  - Severity badge (Critical=red, Warning=amber, Info=cyan) + Type badge (Spike=rose, Pattern=violet, Outlier=sky)
+  - Description, district (MapPin), metric (BarChart3), timestamp (Clock) metadata footer
+  - Empty state before first run: Brain icon in emerald circle, instructional text
+  - 10 hardcoded Karnataka-specific anomalies: Bengaluru theft spike, Mysuru/Mandya burglary pattern, Dakshina Kannada vehicle theft, Belagavi UPI fraud, Shivamogga chain snatching, Kalaburagi narcotics, Ballari arms, NH-4 accidents, Dharwad fraud, Bidar rioting correlation
+- Section 2 "RISK ASSESSMENT":
+  - 3 summary cards: High Risk (red, ≥70), Medium Risk (amber, 40-69), Low Risk (emerald, <40) — counts computed from DEMO_CASES.ai_risk_score
+  - Distribution bar: 3-segment horizontal bar (red/amber/emerald) with percentage labels and legend
+  - Top 5 highest risk cases: sorted by ai_risk_score descending from DEMO_CASES
+  - Each case row: rank #, FIR number (mono), crime type Badge, AI summary excerpt (120 char truncated), district with MapPin, animated threat-bar + score number
+  - Color-coded risk bar and score text (red ≥70, amber ≥40, green <40)
+- Section 3 "PREDICTIVE INSIGHTS":
+  - 4 insight cards in 2×2 grid (md breakpoint):
+    - Next Week Forecast (TrendingUp, emerald): 12-15% FIR decrease, cyber +8-10%, 82% confidence
+    - Emerging Hotspot (MapPin, amber): Davanagere +25-30% property crime, 74% confidence
+    - Pattern Alert (Clock, rose): Vehicle theft 10PM-2AM weekends near Bengaluru metro, 88% confidence
+    - Resource Recommendation (Users, cyan): Reallocate 2 units Kodagu→Bengaluru, 1 analyst to Belagavi, 71% confidence
+  - Each card: icon, title, confidence threat-bar, detailed prediction text
+  - Model info footer: "CrimeSight AI v2.1 — KSP-ENSEMBLE-2025", last trained timestamp
+- Imports: Badge, Button, Progress from shadcn/ui; Brain, AlertTriangle, Shield, TrendingUp, MapPin, Zap, BarChart3, Clock, Activity, Eye, Radio, Users from lucide
+- Uses CSS classes: glass-card, section-header, threat-bar, threat-bar-fill, anomaly-pulse, custom-scrollbar
+- DEMO_CASES, getDemoDistrictName, getDemoCrimeTypeName imported for client-side computation
+- All data computed client-side (useMemo) — no API calls
+- ESLint passes clean
+
+Stage Summary:
+- Produced /home/z/my-project/src/components/crimesight/ai-analysis-tab.tsx
+---
+Task ID: 8
+Agent: Frontend
+Task: Build Priority Targets (Most Wanted) tab
+
+Work Log:
+- Rewrote /home/z/my-project/src/components/crimesight/most-wanted-tab.tsx from scratch with Palantir government-grade intelligence dossier design
+- Section header: "PRIORITY TARGETS" with Crosshair icon, subtitle "High-risk individuals requiring immediate attention", CLASSIFIED badge
+- Filter bar with 4 buttons: All, Absconding, Repeat Offenders, Critical — each showing dynamic count
+- Client-side priority scoring algorithm:
+  - Crime severity map (21 crime types → Critical/High/Medium/Low with numeric scores)
+  - Arrest status weights (Absconding +30, Released on Bail +15, Arrested -15, In Custody -20)
+  - Repeat offender bonus (+25)
+  - Case priority weighting (Critical +20, High +12, Medium +5)
+- Suspect aggregation by name across multiple case links
+- Risk score (0-100) computed from crime severity + arrest status + repeat offender status, displayed as animated threat-bar
+- Linked cases count: repeat offenders get 2-5 cases via deterministic hash; others get actual count
+- Top 20 targets sorted by composite priority score descending
+
+Each target card (glass-card style):
+- Avatar circle with initials, ring and bg color coded by threat level (red=Critical, amber=High, emerald=Medium, slate=Low)
+- Name (14px font-bold text-white), district with MapPin icon
+- Crime type badge (colored by severity tier) + arrest status badge (red/amber/emerald/blue per status)
+- "Repeat Offender" tag with AlertTriangle icon for repeat offenders
+- Risk score horizontal threat-bar with animated fill matching threat level color
+- "Linked Cases" footer with case count
+
+- Grid: 2 cols mobile, 3 cols tablet (md), 4 cols desktop (xl)
+- Max height scroll container: max-h-[calc(100vh-12rem)] with custom-scrollbar
+- Framer Motion: stagger animation on card mount (40ms delay per card), animated bar fills
+- Imports: Badge from shadcn/ui, lucide icons (User, MapPin, AlertTriangle, Shield, Crosshair)
+- Uses CSS classes: glass-card, threat-bar, threat-bar-fill, custom-scrollbar
+- Deterministic hash function for reproducible repeat-offender case count variation
+- ESLint passes clean
+
+Stage Summary:
+- Produced /home/z/my-project/src/components/crimesight/most-wanted-tab.tsx
+---
+Task ID: 7
+Agent: Palantir Technologies — Frontend
+Task: Build Link Analysis (Network) tab
+
+Work Log:
+- Rewrote /home/z/my-project/src/components/crimesight/network-tab.tsx from scratch with Palantir government-grade card-based design
+- 4 summary stat cards at top: Crime Clusters (emerald), Repeat Offenders (amber), Linked Suspects (cyan), Cross-District (rose)
+- Button group sub-tabs (not shadcn Tabs): Crime Networks, Repeat Offenders, Linked Cases, Cross-District — each with lucide icon, active state has emerald border/bg
+- All data computed client-side via useMemo from imported DEMO_SUSPECTS, DEMO_CASES, DEMO_ARRESTS, getDemoDistrictName, getDemoCrimeTypeName — no API calls
+- Framer Motion: fade-up stagger on sub-tab switch (key-based remount), per-card stagger (40ms delay), animated progress bar fills
+- Imports: Badge, Input from shadcn/ui; Search, Users, Link2, MapPin, AlertTriangle from lucide
+
+Sub-tab 1 — Crime Networks:
+- Groups suspects by crime type of their linked case
+- Card grid (1/2/3 cols responsive), each card: crime type Badge (color-coded), case count label, suspect count (large bold), progress bar (relative cluster size), top 3 suspect names as chips
+- Max height scroll: max-h-96 overflow-y-auto custom-scrollbar
+
+Sub-tab 2 — Repeat Offenders:
+- Filters DEMO_SUSPECTS where is_repeat_offender === true, groups by name for repeat count
+- Search input (Search icon prefix, filters by name/crime type/district)
+- Table with table-dossier class: columns — Suspect (name + age/gender), Crime Types (badges, +N overflow), Districts (MapPin icons), Arrest Status (color-coded badge), Repeat count (red circle)
+- Sticky thead, max-h-96 scroll
+
+Sub-tab 3 — Linked Cases:
+- Finds suspects appearing in 2+ unique cases
+- Each entry: glass-card with Link2 icon avatar, suspect name, case count
+- Visual link indicator: numbered nodes connected by dashed emerald lines
+- FIR number badges (mono font) with inline crime type labels
+- Max-h-96 scroll
+
+Sub-tab 4 — Cross-District:
+- Finds suspects whose cases span 2+ districts
+- Each entry: glass-card with MapPin icon avatar, suspect name, district count badge (rose)
+- District connection visual: district nodes connected by SVG dashed arrows with emerald color, per-district case count
+- Max-h-96 scroll
+
+- Uses CSS classes: glass-card, section-header, table-dossier, custom-scrollbar
+- ESLint passes clean (0 errors, 0 warnings from this file)
+
+Stage Summary:
+- Produced /home/z/my-project/src/components/crimesight/network-tab.tsx
+---
+Task ID: 4
+Agent: Palantir Technologies — Frontend
+Task: Build Geo Intelligence tab (crime-map-tab.tsx)
+
+Work Log:
+- Rewrote /home/z/my-project/src/components/crimesight/crime-map-tab.tsx from scratch (replaced old d3-geo GeoJSON approach)
+- Built SIMPLIFIED SVG-based map of Karnataka using lat/lng projection from DEMO_DISTRICTS
+- Projection: linear mapping of Karnataka bounds (Lat 11.4–18.1, Lng 73.8–78.6) onto 720×680 SVG viewBox
+- 31 district bubbles positioned geographically, radius proportional to sqrt(case count), range 10–38px
+- Color coding: emerald (< 5 cases), amber (5–15), red (> 15) per spec
+- Pulsing ring animation (svg-ping keyframes) on districts with > 15 cases
+- Glow pulse animation (svg-glow-pulse keyframes) on top 5 districts by case count
+- SVG tooltip on hover: district name + case count + active count, positioned at mouse
+- Subtle network lines connecting nearby districts (< 100px apart)
+- Background grid pattern for Palantir-style visual depth
+- Detail panel: spring-animated slide-in from right (w-80), shows:
+  - District name, code badge, total/active/critical case counts
+  - Crime type breakdown with horizontal progress bars (threat-bar class), color-graded by count
+  - Top 5 recent FIRs with priority border, FIR number, crime type, place, time-ago
+  - "View Full District Report" CTA button
+- Left sidebar (w-72): LIVE INCIDENTS feed with 15 latest cases
+  - Each alert: FIR number (mono), crime type, district with MapPin, priority Badge, time-ago
+  - Color-coded left border: red=Critical, amber=High, yellow=Medium, slate=Low
+  - Max height scroll with custom-scrollbar class
+  - Clickable — navigates to district detail panel
+  - Staggered Framer Motion entrance (40ms delay per card)
+- Top stats bar: 4 glass-card mini stat cards (Total Cases, Active, Arrests, Chargesheets)
+  - Framer Motion fade-in with stagger (80ms delay)
+  - Each shows: icon, label, stat-value, delta badge (+/- percentage)
+  - Color legend for map severity levels
+- API fetch from /api/map/stats and /api/dashboard with full demo data fallback
+- Data aggregation: DEMO_CASES aggregated into per-district DistrictMapData (total, active, critical, byType, recentFirs)
+- Added svg-ping and svg-glow-pulse keyframes to globals.css
+- Removed d3-geo dependency entirely — no GeoJSON needed
+- ESLint passes clean (0 errors, 0 warnings)
+
+Stage Summary:
+- Produced /home/z/my-project/src/components/crimesight/crime-map-tab.tsx
+- Updated /home/z/my-project/src/app/globals.css (svg-ping, svg-glow-pulse keyframes)
+------
+Task ID: 1
+Agent: Main
+Task: Diagnose and fix "preview not working" issue
+
+Work Log:
+- Found dev server was NOT running (no process on port 3000)
+- Checked boot timeline at /tmp/boot-timeline.log
+- Root cause: `bun run db:push` hung on unreachable Supabase PostgreSQL during container boot
+- This blocked `bun run dev` from ever starting
+- Caddy (port 81) was returning 502 Bad Gateway to the preview panel
+- Created /home/z/my-project/.zscripts/dev.sh with respawn loop (skips db:push, auto-restarts dev server)
+- Verified all 16 API routes return 200 with demo data fallback
+- Verified all 7 tabs render and switch correctly via agent-browser
+- Took screenshots of all 7 tabs as proof
+
+Stage Summary:
+- Preview issue caused by boot sequence failure (db:push hanging on unreachable DB)
+- Permanent fix: .zscripts/dev.sh will be used by init system on next container restart
+- App is fully functional: all tabs, all APIs, all demo data working correctly
+- Screenshots saved: geo-tab.png, tab-command-center.png, tab-crime-analytics.png, tab-link-analysis.png, tab-priority-targets.png, tab-fir-registry.png, tab-predictive-intel.png

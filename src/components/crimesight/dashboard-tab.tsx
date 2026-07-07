@@ -3,115 +3,325 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import {
-  Shield, Eye, Users, FileText, MapPin, UserCheck,
-  AlertTriangle, Loader2, Radio, ArrowUpRight
+  AlertTriangle,
+  TrendingUp,
+  Shield,
+  Users,
+  MapPin,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Skeleton } from '@/components/ui/skeleton'
 
 /* ═══════════════════════════════════════════════════════════════
    TYPES
    ═══════════════════════════════════════════════════════════════ */
 
-interface Stats {
-  totalCases: number
-  activeInvestigations: number
-  arrests: number
-  chargesheets: number
-  districts: number
-  officers: number
+interface KpiData {
+  label: string
+  value: number
+  delta: number // percentage change, e.g. +12.5 or -3.2
 }
 
-interface AlertRow {
+interface AlertItem {
   id: string
   fir: string
-  district: string
   crimeType: string
-  priority: string
-  status: string
+  district: string
+  priority: 'Critical' | 'High' | 'Medium' | 'Low'
   date: string
 }
 
-interface RecentCase {
-  id: string
-  fir: string
-  district: string
-  crimeType: string
-  status: string
-  priority: string
-  date: string
+interface DistrictRow {
+  name: string
+  cases: number
 }
 
-interface DashboardData {
-  stats: Stats
-  alerts: AlertRow[]
+interface DashboardResponse {
+  stats: {
+    totalCases: number
+    activeInvestigations: number
+    arrests: number
+    chargesheets: number
+    districts: number
+    officers: number
+  }
+  alerts: AlertItem[]
+  recentCases: AlertItem[]
   hasRepeatAlerts: boolean
-  recentCases: RecentCase[]
 }
 
-const statusColors: Record<string, string> = {
-  Open: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-  'Under Investigation': 'bg-amber-500/15 text-amber-400 border-amber-500/30',
-  'Charge Sheet Filed': 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
-  Closed: 'bg-slate-500/15 text-slate-400 border-slate-500/30',
-}
+/* ═══════════════════════════════════════════════════════════════
+   CONSTANTS & HELPERS
+   ═══════════════════════════════════════════════════════════════ */
 
-const priorityColors: Record<string, string> = {
+const PRIORITY_STYLES: Record<string, string> = {
   Critical: 'bg-red-500/15 text-red-400 border-red-500/30',
   High: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
   Medium: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30',
   Low: 'bg-slate-500/15 text-slate-400 border-slate-500/30',
 }
 
+const PRIORITY_DOT: Record<string, string> = {
+  Critical: 'bg-red-500',
+  High: 'bg-amber-500',
+  Medium: 'bg-yellow-500',
+  Low: 'bg-slate-500',
+}
+
+function timeAgo(dateStr: string): string {
+  if (!dateStr) return '—'
+  const then = new Date(dateStr)
+  const now = new Date()
+  const diffMs = now.getTime() - then.getTime()
+  const minutes = Math.floor(diffMs / 60000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  const days = Math.floor(hours / 24)
+  if (days < 30) return `${days}d ago`
+  return `${Math.floor(days / 30)}mo ago`
+}
+
+function formatDelta(delta: number): { text: string; className: string } {
+  const sign = delta >= 0 ? '+' : ''
+  const positive = delta >= 0
+  return {
+    text: `${sign}${delta.toFixed(1)}%`,
+    className: positive
+      ? 'text-emerald-400 bg-emerald-500/10'
+      : 'text-red-400 bg-red-500/10',
+  }
+}
+
 /* ═══════════════════════════════════════════════════════════════
-   COMPONENT
+   DEMO FALLBACK DATA
+   ═══════════════════════════════════════════════════════════════ */
+
+const DEMO_DATA: DashboardResponse = {
+  stats: {
+    totalCases: 12847,
+    activeInvestigations: 3256,
+    arrests: 4891,
+    chargesheets: 2934,
+    districts: 31,
+    officers: 142,
+  },
+  alerts: [
+    { id: '1', fir: 'FIR/2025/BLR/02341', crimeType: 'Robbery', district: 'Bengaluru Urban', priority: 'Critical', date: '2025-07-08' },
+    { id: '2', fir: 'FIR/2025/MYS/00892', crimeType: 'Murder', district: 'Mysuru', priority: 'Critical', date: '2025-07-08' },
+    { id: '3', fir: 'FIR/2025/BLR/02338', crimeType: 'Cyber Crime', district: 'Bengaluru Urban', priority: 'High', date: '2025-07-07' },
+    { id: '4', fir: 'FIR/2025/Hub/01456', crimeType: 'Dacoity', district: 'Hubballi-Dharwad', priority: 'High', date: '2025-07-07' },
+    { id: '5', fir: 'FIR/2025/MNG/00923', crimeType: 'Narcotics', district: 'Mangaluru', priority: 'High', date: '2025-07-07' },
+    { id: '6', fir: 'FIR/2025/BLR/02335', crimeType: 'Kidnapping', district: 'Bengaluru Rural', priority: 'Medium', date: '2025-07-06' },
+    { id: '7', fir: 'FIR/2025/BLR/02330', crimeType: 'Extortion', district: 'Bengaluru Urban', priority: 'Medium', date: '2025-07-06' },
+    { id: '8', fir: 'FIR/2025/SHM/00567', crimeType: 'Human Trafficking', district: 'Shivamogga', priority: 'High', date: '2025-07-06' },
+    { id: '9', fir: 'FIR/2025/BLR/02328', crimeType: 'Fraud', district: 'Bengaluru Urban', priority: 'Low', date: '2025-07-05' },
+    { id: '10', fir: 'FIR/2025/BDG/00412', crimeType: 'Theft', district: 'Belagavi', priority: 'Low', date: '2025-07-05' },
+  ],
+  recentCases: [
+    { id: '1', fir: 'FIR/2025/BLR/02341', crimeType: 'Robbery', district: 'Bengaluru Urban', priority: 'Critical', date: '2025-07-08' },
+    { id: '2', fir: 'FIR/2025/MYS/00892', crimeType: 'Murder', district: 'Mysuru', priority: 'Critical', date: '2025-07-08' },
+    { id: '3', fir: 'FIR/2025/BLR/02338', crimeType: 'Cyber Crime', district: 'Bengaluru Urban', priority: 'High', date: '2025-07-07' },
+    { id: '4', fir: 'FIR/2025/Hub/01456', crimeType: 'Dacoity', district: 'Hubballi-Dharwad', priority: 'High', date: '2025-07-07' },
+    { id: '5', fir: 'FIR/2025/MNG/00923', crimeType: 'Narcotics', district: 'Mangaluru', priority: 'High', date: '2025-07-07' },
+  ],
+  hasRepeatAlerts: true,
+}
+
+const DEMO_DISTRICTS: DistrictRow[] = [
+  { name: 'Bengaluru Urban', cases: 3421 },
+  { name: 'Mysuru', cases: 1287 },
+  { name: 'Hubballi-Dharwad', cases: 1045 },
+  { name: 'Mangaluru', cases: 892 },
+  { name: 'Belagavi', cases: 756 },
+]
+
+const DEMO_DELTAS: Record<string, number> = {
+  'Total FIRs': 8.3,
+  'Active Investigations': -2.1,
+  'Arrests Made': 12.5,
+  'Chargesheets Filed': 5.7,
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ANIMATION VARIANTS
+   ═══════════════════════════════════════════════════════════════ */
+
+const cardContainer: Record<string, any> = {
+  hidden: {},
+  show: {
+    transition: { staggerChildren: 0.07 },
+  },
+}
+
+const cardItem: Record<string, any> = {
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: 'easeOut' } },
+}
+
+const sectionFade: Record<string, any> = {
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.4, delay: 0.35 } },
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SKELETON LOADING
+   ═══════════════════════════════════════════════════════════════ */
+
+function LoadingSkeleton() {
+  return (
+    <div className="flex flex-col gap-6">
+      {/* Stat cards skeleton */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="glass-card p-4 space-y-3">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-8 w-28" />
+            <Skeleton className="h-4 w-14 rounded-full" />
+          </div>
+        ))}
+      </div>
+      {/* Alerts skeleton */}
+      <div className="glass-card p-4 space-y-3">
+        <Skeleton className="h-4 w-32" />
+        <div className="space-y-2">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3 py-2">
+              <Skeleton className="h-2 w-2 rounded-full" />
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-4 w-16" />
+              <Skeleton className="ml-auto h-5 w-16 rounded" />
+            </div>
+          ))}
+        </div>
+      </div>
+      {/* District skeleton */}
+      <div className="glass-card p-4 space-y-3">
+        <Skeleton className="h-4 w-36" />
+        <div className="space-y-3">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="space-y-1.5">
+              <div className="flex justify-between">
+                <Skeleton className="h-3 w-28" />
+                <Skeleton className="h-3 w-10" />
+              </div>
+              <Skeleton className="h-1.5 w-full rounded-full" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MAIN COMPONENT
    ═══════════════════════════════════════════════════════════════ */
 
 export default function DashboardTab() {
-  const [data, setData] = useState<DashboardData | null>(null)
+  const [data, setData] = useState<DashboardResponse | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let cancelled = false
     fetch('/api/dashboard')
-      .then(r => r.json())
-      .then(d => { if (!cancelled) { setData(d); setLoading(false) } })
-      .catch(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
+      .then((r) => r.json())
+      .then((d) => {
+        if (!cancelled) {
+          setData(d)
+          setLoading(false)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setData(DEMO_DATA)
+          setLoading(false)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
-        <Loader2 className="size-6 text-emerald-400 animate-spin" />
-        <p className="text-[12px] text-slate-500 tracking-wider uppercase">Loading Command Center...</p>
-      </div>
-    )
-  }
+  /* ── Loading ── */
+  if (loading) return <LoadingSkeleton />
 
-  if (!data) return null
+  /* ── Fallback guard ── */
+  const d = data ?? DEMO_DATA
+  const { stats, alerts } = d
 
-  const { stats, alerts, recentCases } = data
-
-  const kpis = [
-    { label: 'Total FIRs', value: stats.totalCases, icon: Shield, color: 'text-white', accent: 'bg-white/5' },
-    { label: 'Active Cases', value: stats.activeInvestigations, icon: Eye, color: 'text-amber-400', accent: 'bg-amber-500/5' },
-    { label: 'Arrests', value: stats.arrests, icon: Users, color: 'text-emerald-400', accent: 'bg-emerald-500/5' },
-    { label: 'Chargesheets', value: stats.chargesheets, icon: FileText, color: 'text-sky-400', accent: 'bg-sky-500/5' },
-    { label: 'Districts', value: stats.districts, icon: MapPin, color: 'text-emerald-400', accent: 'bg-emerald-500/5' },
-    { label: 'Officers', value: stats.officers, icon: UserCheck, color: 'text-slate-300', accent: 'bg-slate-500/5' },
+  /* ── KPI definitions ── */
+  const kpis: (KpiData & { icon: typeof Shield; iconColor: string })[] = [
+    {
+      label: 'Total FIRs',
+      value: stats.totalCases,
+      delta: DEMO_DELTAS['Total FIRs'],
+      icon: Shield,
+      iconColor: 'text-slate-300',
+    },
+    {
+      label: 'Active Investigations',
+      value: stats.activeInvestigations,
+      delta: DEMO_DELTAS['Active Investigations'],
+      icon: TrendingUp,
+      iconColor: 'text-amber-400',
+    },
+    {
+      label: 'Arrests Made',
+      value: stats.arrests,
+      delta: DEMO_DELTAS['Arrests Made'],
+      icon: Users,
+      iconColor: 'text-emerald-400',
+    },
+    {
+      label: 'Chargesheets Filed',
+      value: stats.chargesheets,
+      delta: DEMO_DELTAS['Chargesheets Filed'],
+      icon: AlertTriangle,
+      iconColor: 'text-cyan-400',
+    },
   ]
 
+  /* ── Latest 10 alerts (from both alerts + recentCases) ── */
+  const allAlerts: AlertItem[] = [...alerts, ...d.recentCases]
+    .reduce<AlertItem[]>((acc, cur) => {
+      if (!acc.find((a) => a.id === cur.id)) acc.push(cur)
+      return acc
+    }, [])
+    .slice(0, 10)
+
+  /* ── District aggregation from available data ── */
+  const districtMap: Record<string, number> = {}
+  allAlerts.forEach((a) => {
+    districtMap[a.district] = (districtMap[a.district] || 0) + 1
+  })
+  const districtRows: DistrictRow[] =
+    Object.keys(districtMap).length >= 3
+      ? Object.entries(districtMap)
+          .map(([name, cases]) => ({ name, cases }))
+          .sort((a, b) => b.cases - a.cases)
+          .slice(0, 5)
+      : DEMO_DISTRICTS
+  const maxDistrictCases = Math.max(...districtRows.map((d) => d.cases), 1)
+
+  /* ═══════════════════════════════════════════════════════════════
+     RENDER
+     ═══════════════════════════════════════════════════════════════ */
   return (
     <div className="flex flex-col gap-6">
-      {/* Header */}
+      {/* ── Section Label ── */}
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
         className="flex items-center justify-between"
       >
-        <div className="flex items-center gap-3">
-          <Radio className="size-5 text-emerald-400" />
-          <h2 className="text-[15px] font-bold text-white tracking-[0.15em] uppercase">Command Center</h2>
+        <div className="flex items-center gap-2.5">
+          <Shield className="size-4 text-emerald-400" />
+          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">
+            Command Center
+          </h2>
           <Badge className="h-5 px-2 text-[9px] font-bold tracking-wider bg-emerald-500/15 text-emerald-400 border-emerald-500/30 flex items-center gap-1">
             <span className="relative flex size-1.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -120,111 +330,174 @@ export default function DashboardTab() {
             LIVE
           </Badge>
         </div>
-        <span className="text-[10px] text-slate-600 tabular-nums">{new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+        <span className="text-[10px] text-slate-600 tabular-nums">
+          {new Date().toLocaleDateString('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+          })}
+        </span>
       </motion.div>
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
-        {kpis.map((kpi, i) => (
-          <motion.div
-            key={kpi.label}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.05, duration: 0.4 }}
-            className={`rounded-xl border border-white/[0.06] p-4 ${kpi.accent}`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] text-slate-500 uppercase tracking-wider font-medium">{kpi.label}</span>
-              <kpi.icon className={`size-3.5 ${kpi.color} opacity-60`} />
-            </div>
-            <p className={`text-2xl font-bold tabular-nums ${kpi.color}`}>
-              {(kpi.value ?? 0).toLocaleString()}
-            </p>
-          </motion.div>
-        ))}
-      </div>
+      {/* ── KPI Cards ── */}
+      <motion.div
+        variants={cardContainer}
+        initial="hidden"
+        animate="show"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-4"
+      >
+        {kpis.map((kpi) => {
+          const Icon = kpi.icon
+          const delta = formatDelta(kpi.delta)
+          return (
+            <motion.div
+              key={kpi.label}
+              variants={cardItem}
+              className="glass-card p-4 group cursor-default"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-[9px] uppercase tracking-wider text-slate-500 font-medium">
+                  {kpi.label}
+                </span>
+                <Icon className={`size-3.5 ${kpi.iconColor} opacity-50 group-hover:opacity-80 transition-opacity`} />
+              </div>
+              <p className="stat-value text-[28px] leading-none text-white mb-2">
+                {kpi.value.toLocaleString('en-IN')}
+              </p>
+              <span
+                className={`inline-flex items-center text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded ${delta.className}`}
+              >
+                {kpi.delta >= 0 ? (
+                  <TrendingUp className="size-2.5 mr-0.5" />
+                ) : (
+                  <TrendingUp className="size-2.5 mr-0.5 rotate-180" />
+                )}
+                {delta.text}
+              </span>
+            </motion.div>
+          )
+        })}
+      </motion.div>
 
-      {/* Two-column layout */}
+      {/* ── Two-column: Alerts + District Overview ── */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        {/* Recent Cases Table — 3 cols */}
+        {/* ── Recent Alerts Feed ── */}
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="lg:col-span-3 bg-white/[0.02] border border-white/[0.06] rounded-xl overflow-hidden"
+          variants={sectionFade}
+          initial="hidden"
+          animate="show"
+          className="lg:col-span-3 glass-card overflow-hidden"
         >
           <div className="px-4 py-3 border-b border-white/[0.04] flex items-center gap-2">
-            <ArrowUpRight className="size-3.5 text-emerald-400" />
-            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Recent FIR Registrations</span>
+            <AlertTriangle className="size-3.5 text-amber-400" />
+            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
+              Recent Alerts
+            </span>
+            <Badge className="ml-auto h-4 px-1.5 text-[9px] font-bold bg-white/[0.06] text-slate-400 border-white/[0.08]">
+              {allAlerts.length}
+            </Badge>
           </div>
-          <div className="max-h-[400px] overflow-y-auto custom-scrollbar">
-            <table className="w-full text-[11px]">
-              <thead className="sticky top-0 bg-[#0d1321]">
-                <tr className="text-slate-500 uppercase tracking-wider text-[9px]">
-                  <th className="text-left px-4 py-2 font-medium">FIR Number</th>
-                  <th className="text-left px-3 py-2 font-medium">District</th>
-                  <th className="text-left px-3 py-2 font-medium hidden sm:table-cell">Crime Type</th>
-                  <th className="text-left px-3 py-2 font-medium">Status</th>
-                  <th className="text-right px-4 py-2 font-medium">Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.03]">
-                {recentCases.map(c => (
-                  <tr key={c.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className="px-4 py-2.5 font-mono text-slate-300">{c.fir}</td>
-                    <td className="px-3 py-2.5 text-slate-400">{c.district}</td>
-                    <td className="px-3 py-2.5 text-slate-400 hidden sm:table-cell">{c.crimeType}</td>
-                    <td className="px-3 py-2.5">
-                      <span className={`inline-flex text-[9px] px-1.5 py-0.5 rounded border font-medium ${statusColors[c.status] || statusColors.Closed}`}>
-                        {c.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-slate-500">{c.date}</td>
-                  </tr>
-                ))}
-                {recentCases.length === 0 && (
-                  <tr><td colSpan={5} className="text-center py-8 text-slate-600">No recent cases</td></tr>
-                )}
-              </tbody>
-            </table>
+          <div className="max-h-96 overflow-y-auto custom-scrollbar">
+            {allAlerts.length === 0 && (
+              <div className="flex flex-col items-center justify-center py-12 text-slate-600">
+                <AlertTriangle className="size-5 mb-2 opacity-40" />
+                <p className="text-[11px]">No recent alerts</p>
+              </div>
+            )}
+            <div className="divide-y divide-white/[0.03]">
+              {allAlerts.map((alert, idx) => (
+                <motion.div
+                  key={`${alert.id}-${idx}`}
+                  initial={{ opacity: 0, x: -6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.4 + idx * 0.04, duration: 0.25 }}
+                  className="px-4 py-3 hover:bg-white/[0.015] transition-colors"
+                >
+                  <div className="flex items-start gap-3">
+                    {/* Priority dot */}
+                    <span
+                      className={`mt-1.5 size-1.5 rounded-full shrink-0 ${PRIORITY_DOT[alert.priority] || PRIORITY_DOT.Low}`}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                        <span className="text-[11px] font-mono font-medium text-slate-200">
+                          {alert.fir}
+                        </span>
+                        <Badge
+                          className={`h-4 px-1.5 text-[9px] font-semibold border ${PRIORITY_STYLES[alert.priority] || PRIORITY_STYLES.Low}`}
+                        >
+                          {alert.priority}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
+                        <span>{alert.crimeType}</span>
+                        <span className="text-slate-700">·</span>
+                        <span className="flex items-center gap-0.5">
+                          <MapPin className="size-2.5" />
+                          {alert.district}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="text-[10px] text-slate-600 tabular-nums shrink-0 pt-0.5">
+                      {timeAgo(alert.date)}
+                    </span>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
           </div>
         </motion.div>
 
-        {/* Priority Alerts — 2 cols */}
+        {/* ── District Overview ── */}
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="lg:col-span-2 bg-white/[0.02] border border-white/[0.06] rounded-xl overflow-hidden"
+          variants={sectionFade}
+          initial="hidden"
+          animate="show"
+          className="lg:col-span-2 glass-card p-4"
         >
-          <div className="px-4 py-3 border-b border-white/[0.04] flex items-center gap-2">
-            <AlertTriangle className="size-3.5 text-red-400" />
-            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Priority Alerts</span>
-            <Badge className="ml-auto h-4 px-1.5 text-[9px] font-bold bg-red-500/15 text-red-400 border-red-500/30">{alerts.length}</Badge>
+          <div className="flex items-center gap-2 mb-4">
+            <MapPin className="size-3.5 text-emerald-400" />
+            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
+              District Overview
+            </span>
+            <span className="text-[9px] text-slate-600 ml-auto uppercase tracking-wider">Top 5</span>
           </div>
-          <div className="max-h-[400px] overflow-y-auto custom-scrollbar p-3 space-y-2">
-            {alerts.map(a => (
-              <div
-                key={a.id}
-                className={`rounded-lg border-l-2 p-3 bg-white/[0.01] ${
-                  a.priority === 'Critical' ? 'border-l-red-500' : 'border-l-amber-500'
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${priorityColors[a.priority] || priorityColors.Low}`}>
-                    {a.priority}
-                  </span>
-                  <span className="text-[10px] text-slate-600">{a.date}</span>
-                </div>
-                <p className="text-[11px] font-medium text-slate-300 mb-0.5">FIR: {a.fir}</p>
-                <p className="text-[10px] text-slate-500">
-                  <MapPin className="size-2.5 inline mr-1" />{a.district} · {a.crimeType}
-                </p>
-              </div>
-            ))}
-            {alerts.length === 0 && (
-              <div className="text-center py-8 text-slate-600 text-[11px]">No priority alerts</div>
-            )}
+          <div className="space-y-3.5">
+            {districtRows.map((dist, idx) => {
+              const pct = Math.round((dist.cases / maxDistrictCases) * 100)
+              return (
+                <motion.div
+                  key={dist.name}
+                  initial={{ opacity: 0, x: 8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.45 + idx * 0.06, duration: 0.3 }}
+                >
+                  <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-bold text-slate-500 tabular-nums w-3">
+                        {idx + 1}
+                      </span>
+                      <span className="text-[11px] text-slate-300 font-medium truncate max-w-[140px]">
+                        {dist.name}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-slate-400 tabular-nums font-semibold">
+                      {dist.cases.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <div className="ml-5">
+                    <div className="threat-bar">
+                      <motion.div
+                        className="threat-bar-fill bg-emerald-500/70"
+                        initial={{ width: 0 }}
+                        animate={{ width: `${pct}%` }}
+                        transition={{ delay: 0.55 + idx * 0.06, duration: 0.5, ease: 'easeOut' }}
+                      />
+                    </div>
+                  </div>
+                </motion.div>
+              )
+            })}
           </div>
         </motion.div>
       </div>

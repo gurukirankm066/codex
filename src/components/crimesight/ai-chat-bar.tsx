@@ -3,23 +3,29 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { Send, ChevronUp, ChevronDown } from 'lucide-react'
-import { motion, AnimatePresence } from 'framer-motion'
 
 interface ChatMessage {
   id: string
-  role: 'user' | 'ai' | 'error'
+  role: 'user' | 'ai'
   content: string
   timestamp: Date
 }
 
-function formatTimestamp(date: Date): string {
-  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const DEMO_RESPONSES = [
+  'Based on current crime data, I can see a 12.4% increase in property crimes across Bengaluru Urban district this quarter. The highest concentration is in the Southeast division. Shall I pull up the detailed breakdown?',
+  'Query acknowledged. Cross-referencing FIR records from the past 90 days — I\'m detecting an emerging pattern of chain-snatching incidents between 1700-1900 hours in Koramangala and HSR Layout sectors.',
+  'I\'ve analyzed the link network for the specified suspects. There are 14 shared associations across 3 districts. The strongest connection node is through a known intermediary in Mysuru district.',
+  'CrimeSight AI has indexed 847 FIRs matching your criteria. 62% are theft-related, 23% are cybercrime, and 15% fall under IPC Section 506 (criminal intimidation). Generating detailed report now.',
+  'Predictive analysis indicates elevated risk in 4 police station jurisdictions over the next 72 hours based on historical pattern matching and seasonal trends. Recommend increased patrol deployment.',
+]
+
+function getDemoResponse(query: string): string {
+  const idx = query.length % DEMO_RESPONSES.length
+  return DEMO_RESPONSES[idx]
 }
 
-const messageVariants = {
-  hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.25, ease: 'easeOut' } },
-  exit: { opacity: 0, y: -4, transition: { duration: 0.12 } },
+function formatTime(date: Date): string {
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
 export default function AIChatBar() {
@@ -28,10 +34,8 @@ export default function AIChatBar() {
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([])
   const [isTyping, setIsTyping] = useState(false)
   const [sending, setSending] = useState(false)
-  const [isFocused, setIsFocused] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
-  const hasAutoExpanded = useRef(false)
 
   const scrollToBottom = useCallback(() => {
     requestAnimationFrame(() => {
@@ -63,49 +67,27 @@ export default function AIChatBar() {
       setIsTyping(true)
 
       // Auto-expand on first message
-      if (!hasAutoExpanded.current) {
-        hasAutoExpanded.current = true
+      if (!isExpanded) {
         setIsExpanded(true)
       }
 
-      try {
-        const res = await fetch('/api/ai/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ question: trimmed }),
-        })
+      // Simulate AI processing delay (800-1500ms)
+      const delay = 800 + Math.random() * 700
+      await new Promise((resolve) => setTimeout(resolve, delay))
 
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({}))
-          throw new Error(errData.error || `Request failed (${res.status})`)
-        }
-
-        const data = await res.json()
-
-        const aiMsg: ChatMessage = {
-          id: `ai-${Date.now()}`,
-          role: 'ai',
-          content: data.answer || 'No response generated.',
-          timestamp: new Date(),
-        }
-
-        setChatHistory((prev) => [...prev, aiMsg])
-      } catch (err: unknown) {
-        const error = err instanceof Error ? err : new Error('Unknown error')
-        const errMsg: ChatMessage = {
-          id: `error-${Date.now()}`,
-          role: 'error',
-          content: error.message || 'Failed to get response. Please try again.',
-          timestamp: new Date(),
-        }
-        setChatHistory((prev) => [...prev, errMsg])
-      } finally {
-        setIsTyping(false)
-        setSending(false)
-        inputRef.current?.focus()
+      const aiMsg: ChatMessage = {
+        id: `ai-${Date.now()}`,
+        role: 'ai',
+        content: getDemoResponse(trimmed),
+        timestamp: new Date(),
       }
+
+      setChatHistory((prev) => [...prev, aiMsg])
+      setIsTyping(false)
+      setSending(false)
+      inputRef.current?.focus()
     },
-    [sending],
+    [sending, isExpanded, scrollToBottom],
   )
 
   const handleSend = () => {
@@ -124,145 +106,119 @@ export default function AIChatBar() {
     setTimeout(() => {
       inputRef.current?.focus()
       scrollToBottom()
-    }, 150)
+    }, 50)
   }
 
   return (
-    <div className="flex flex-col bg-slate-950/95">
-      {/* ============ Expanded Chat Area ============ */}
-      <AnimatePresence mode="wait">
-        {isExpanded && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 208, opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: 'easeInOut' }}
-            className="overflow-hidden shrink-0"
-          >
-            <div className="h-[208px] px-3 pt-2 pb-1 bg-slate-950/80">
-              {chatHistory.length === 0 && !isTyping ? (
-                <div className="w-full h-full flex items-center justify-center">
-                  <p className="text-[10px] font-mono text-slate-700 uppercase tracking-widest">Awaiting query input...</p>
-                </div>
-              ) : (
-                <div ref={scrollRef} className="w-full h-full overflow-y-auto custom-scrollbar px-1">
-                  <div className="space-y-2.5 py-1">
-                    <AnimatePresence initial={false}>
-                      {chatHistory.map((msg) => (
-                        <motion.div
-                          key={msg.id}
-                          variants={messageVariants}
-                          initial="hidden"
-                          animate="visible"
-                          exit="exit"
-                          layout
-                          className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+    <div className="relative flex flex-col">
+      {/* ── Expanded Chat Area ── */}
+      {isExpanded && (
+        <div className="max-h-80 overflow-hidden border-b border-white/[0.06]">
+          <div className="h-80 px-3 py-2 bg-[#080c16]">
+            {chatHistory.length === 0 && !isTyping ? (
+              <div className="w-full h-full flex items-center justify-center">
+                <p className="text-[10px] font-mono text-slate-600 uppercase tracking-widest">
+                  Awaiting query input...
+                </p>
+              </div>
+            ) : (
+              <div
+                ref={scrollRef}
+                className="w-full h-full overflow-y-auto custom-scrollbar"
+              >
+                <div className="space-y-3 py-1">
+                  {chatHistory.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                    >
+                      <div className="max-w-[85%]">
+                        <p
+                          className={`text-[9px] font-mono text-slate-600 mb-1 ${
+                            msg.role === 'user' ? 'text-right' : 'text-left'
+                          }`}
                         >
-                          <div className={`max-w-[80%] ${msg.role === 'error' ? '' : ''}`}>
-                            {/* Timestamp */}
-                            <p className={`text-[9px] font-mono text-slate-600 mb-1 ${msg.role === 'user' ? 'text-right' : 'text-left'}`}>
-                              {formatTimestamp(msg.timestamp)}
-                            </p>
-                            {/* Message card */}
-                            <div
-                              className={`rounded-sm px-3 py-2 ${
-                                msg.role === 'user'
-                                  ? 'bg-slate-900 border-l-[3px] border-l-emerald-500'
-                                  : msg.role === 'error'
-                                    ? 'bg-red-500/10 border-l-[3px] border-l-red-500'
-                                    : 'bg-slate-900 border-l-[3px] border-l-cyan-500'
-                              }`}
-                            >
-                              <p className={`text-xs font-mono leading-relaxed ${
-                                msg.role === 'user'
-                                  ? 'text-slate-300'
-                                  : msg.role === 'error'
-                                    ? 'text-red-400'
-                                    : 'text-slate-300'
-                              }`}>
-                                {msg.content}
-                              </p>
-                            </div>
-                          </div>
-                        </motion.div>
-                      ))}
-                    </AnimatePresence>
-
-                    {/* Typing indicator */}
-                    <AnimatePresence>
-                      {isTyping && (
-                        <motion.div
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -4 }}
-                          transition={{ duration: 0.2 }}
-                          className="flex justify-start"
+                          {formatTime(msg.timestamp)}
+                        </p>
+                        <div
+                          className={
+                            msg.role === 'user'
+                              ? 'chat-msg-user px-3 py-2'
+                              : 'chat-msg-ai px-3 py-2'
+                          }
                         >
-                          <div>
-                            <p className="text-[9px] font-mono text-slate-600 mb-1">
-                              {formatTimestamp(new Date())}
-                            </p>
-                            <div className="bg-slate-900 border-l-[3px] border-l-cyan-500 rounded-sm px-3 py-2.5 flex items-center gap-2">
-                              <span className="text-[10px] font-mono text-emerald-500 uppercase tracking-wider">Analyzing</span>
-                              <span className="flex gap-1">
-                                <span className="typing-dot size-1 rounded-full bg-emerald-400 inline-block" />
-                                <span className="typing-dot size-1 rounded-full bg-emerald-400 inline-block" />
-                                <span className="typing-dot size-1 rounded-full bg-emerald-400 inline-block" />
-                              </span>
-                            </div>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                </div>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                          <p className="text-[13px] leading-relaxed">
+                            {msg.content}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
 
-      {/* ============ Input Bar ============ */}
-      <div className={`h-10 flex items-center gap-2 px-3 shrink-0 ${isExpanded ? 'border-t border-slate-800/50' : ''}`}>
-        {/* Blinking cursor + label (collapsed only) */}
-        {!isExpanded && (
-          <div className="flex items-center gap-1.5 shrink-0 mr-1">
-            <span className="inline-block w-[6px] h-[14px] bg-emerald-400 animate-pulse" />
-            <span className="text-[10px] font-mono text-slate-600 uppercase tracking-wider whitespace-nowrap">
-              Crimesight AI Query &gt;
-            </span>
+                  {/* Typing Indicator */}
+                  {isTyping && (
+                    <div className="flex justify-start">
+                      <div>
+                        <p className="text-[9px] font-mono text-slate-600 mb-1">
+                          {formatTime(new Date())}
+                        </p>
+                        <div className="chat-msg-ai px-4 py-2.5 flex items-center gap-2">
+                          <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-wider">
+                            Analyzing
+                          </span>
+                          <span className="flex gap-1">
+                            <span
+                              className="typing-dot inline-block size-1 rounded-full bg-emerald-400"
+                              style={{ animation: 'bounce 1.4s infinite ease-in-out both', animationDelay: '0s' }}
+                            />
+                            <span
+                              className="typing-dot inline-block size-1 rounded-full bg-emerald-400"
+                              style={{ animation: 'bounce 1.4s infinite ease-in-out both', animationDelay: '0.16s' }}
+                            />
+                            <span
+                              className="typing-dot inline-block size-1 rounded-full bg-emerald-400"
+                              style={{ animation: 'bounce 1.4s infinite ease-in-out both', animationDelay: '0.32s' }}
+                            />
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Input */}
+      {/* ── Input Bar ── */}
+      <div
+        className="h-11 flex items-center gap-2 px-3 shrink-0 bg-[#080c16] border-t border-white/[0.06]"
+      >
         <input
           ref={inputRef}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={isExpanded ? 'Enter query...' : ''}
+          placeholder="Ask CrimeSight AI anything about crime data..."
           disabled={sending}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
-          className="flex-1 bg-transparent font-mono text-sm text-slate-200 placeholder:text-slate-700 outline-none disabled:opacity-40"
+          className="flex-1 h-8 bg-[#111827] border border-white/[0.06] rounded px-3 text-[13px] text-slate-200 placeholder:text-slate-600 outline-none focus:border-emerald-500/30 transition-colors disabled:opacity-40"
         />
 
-        {/* Send button */}
         <Button
           size="icon"
           onClick={handleSend}
           disabled={sending || !message.trim()}
-          className="h-7 w-7 bg-emerald-600 hover:bg-emerald-500 text-white shrink-0 disabled:opacity-30 rounded-sm"
+          className="h-8 w-8 bg-emerald-600 hover:bg-emerald-500 text-white shrink-0 disabled:opacity-30 rounded-sm"
         >
-          <Send className="size-3" />
+          <Send className="size-3.5" />
         </Button>
 
-        {/* Expand button */}
         <Button
           size="icon"
           variant="ghost"
           onClick={toggleExpand}
-          className="h-7 w-7 text-slate-600 hover:text-slate-400 hover:bg-transparent shrink-0"
+          className="h-8 w-8 text-slate-600 hover:text-slate-400 hover:bg-transparent shrink-0"
         >
           {isExpanded ? (
             <ChevronDown className="size-3.5" />
@@ -271,11 +227,6 @@ export default function AIChatBar() {
           )}
         </Button>
       </div>
-
-      {/* Emerald focus glow */}
-      {isFocused && (
-        <div className="absolute inset-0 pointer-events-none rounded-none shadow-[0_0_12px_rgba(16,185,129,0.08)]" />
-      )}
     </div>
   )
 }

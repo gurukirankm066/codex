@@ -71,10 +71,10 @@ export async function GET() {
 
     const highPriority = DEMO_CASES
       .filter(c => c.case_priority === 'High' || c.case_priority === 'Critical')
-      .sort((a, b) => b.CREATEDTIME.localeCompare(a.CREATEDTIME))
+      .sort((a, b) => (b.complaint_datetime || '').localeCompare(a.complaint_datetime || ''))
       .slice(0, 8)
 
-    const recent = [...DEMO_CASES].sort((a, b) => b.CREATEDTIME.localeCompare(a.CREATEDTIME)).slice(0, 10)
+    const recent = [...DEMO_CASES].sort((a, b) => (b.complaint_datetime || '').localeCompare(a.complaint_datetime || '')).slice(0, 10)
 
     return NextResponse.json({
       stats: { totalCases, activeInvestigations, arrests, chargesheets, districts: DEMO_DISTRICTS.length, officers: 25 },

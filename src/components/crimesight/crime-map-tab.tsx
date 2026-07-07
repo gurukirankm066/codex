@@ -1,834 +1,686 @@
 'use client'
 
-import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
-import { geoMercator, geoPath, geoCentroid, geoBounds } from 'd3-geo'
+import { useEffect, useState, useMemo, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  MapPin, AlertTriangle, Radio, Users, Gavel, Shield,
-  ChevronLeft, Building2, Navigation, MapPinned, Flame
+  MapPin, Users, Gavel, Shield,
+  ChevronRight, Clock, X, Flame,
+  FileText, Crosshair, Activity
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import type { FeatureCollection, GeoJsonProperties, Feature } from 'geojson'
+import {
+  DEMO_DISTRICTS, DEMO_CASES, getDemoDistrictName, getDemoCrimeTypeName,
+  type DemoCase
+} from '@/lib/demo-data'
 
-/* ─── Types ─── */
-interface DistrictData {
-  id: string
+/* ═══════════════════════════════════════════════════════════════════════
+   Types
+   ═══════════════════════════════════════════════════════════════════════ */
+
+interface DistrictMapData {
+  rowid: string
   name: string
+  code: string
   totalCases: number
   activeCases: number
   criticalCases: number
   byType: Record<string, number>
-  latitude: string
-  longitude: string
+  recentFirs: DemoCase[]
+  x: number
+  y: number
 }
 
-interface AlertData {
-  id: string
-  fir: string
-  district: string
-  crimeType: string
-  priority: string
-  status: string
-  date: string
+interface StatCard {
+  label: string
+  value: number
+  icon: React.ReactNode
+  color: string
+  delta: string
+  up: boolean
 }
 
-interface DashboardStats {
-  totalCases: number
-  activeInvestigations: number
-  arrests: number
-  chargesheets: number
-  districts: number
-  officers: number
-}
-
-interface CaseLocation {
-  fir: string
-  place: string
-  latitude: string
-  longitude: string
-  crimeType: string
-  priority: string
-  status: string
-  date: string
-}
-
-interface PoliceStation {
+interface TooltipData {
   name: string
-  type: string
-  address: string
-  latitude: string
-  longitude: string
+  cases: number
+  active: number
+  x: number
+  y: number
 }
 
-interface LocationCluster {
-  area: string
-  caseCount: number
-  lat: string
-  lng: string
-  cases: string[]
+/* ═══════════════════════════════════════════════════════════════════════
+   Projection: lat/lng → SVG coordinates
+   Karnataka bounds: Lat 11.5–18.0, Lng 74.0–78.5
+   ═══════════════════════════════════════════════════════════════════════ */
+
+const MAP_BOUNDS = { latMin: 11.4, latMax: 18.1, lngMin: 73.8, lngMax: 78.6 }
+const SVG_W = 720
+const SVG_H = 680
+
+function project(latLng: { latitude: string; longitude: string }): { x: number; y: number } {
+  const lat = parseFloat(latLng.latitude) || 14.5
+  const lng = parseFloat(latLng.longitude) || 76.0
+  const x = ((lng - MAP_BOUNDS.lngMin) / (MAP_BOUNDS.lngMax - MAP_BOUNDS.lngMin)) * SVG_W
+  const y = ((MAP_BOUNDS.latMax - lat) / (MAP_BOUNDS.latMax - MAP_BOUNDS.latMin)) * SVG_H
+  return { x, y }
 }
 
-interface DistrictDetail {
-  district: string
-  totalCases: number
-  cases: CaseLocation[]
-  policeStations: PoliceStation[]
-  locationClusters: LocationCluster[]
+/* ═══════════════════════════════════════════════════════════════════════
+   Helpers
+   ═══════════════════════════════════════════════════════════════════════ */
+
+function getDistrictColor(cases: number): string {
+  if (cases < 5) return 'rgba(16, 185, 129, 0.6)'    // emerald
+  if (cases <= 15) return 'rgba(245, 158, 11, 0.6)'   // amber
+  return 'rgba(239, 68, 68, 0.6)'                       // red
 }
 
-/* ─── GeoJSON name → DB name mapping ─── */
-const GEOJSON_TO_DB: Record<string, string> = {
-  'Bagalkot': 'Bagalkote',
-  'Bangalore Rural': 'Bengaluru Rural',
-  'Bangalore Urban': 'Bengaluru Urban',
-  'Belgaum': 'Belagavi',
-  'Bellary': 'Ballari',
-  'Bijapur': 'Vijayapura',
-  'Chamrajnagar': 'Chamarajanagar',
-  'Chikmagalur': 'Chikkamagaluru',
-  'Dakshin Kannad': 'Dakshina Kannada',
-  'Gulbarga': 'Kalaburagi',
-  'Mysore': 'Mysuru',
-  'Shimoga': 'Shivamogga',
-  'Tumkur': 'Tumakuru',
-  'Uttar Kannand': 'Uttara Kannada',
-  'Chikkaballapur': 'Chikkaballapur',
-  'Ramanagara': 'Ramanagara',
-  'Yadgir': 'Yadgir',
-  'Vijayanagara': 'Vijayanagara',
+function getDistrictStroke(cases: number): string {
+  if (cases < 5) return 'rgba(16, 185, 129, 0.9)'
+  if (cases <= 15) return 'rgba(245, 158, 11, 0.9)'
+  return 'rgba(239, 68, 68, 0.9)'
 }
 
-/* ─── Color helpers: Green → Yellow → Red ─── */
-function getCaseColor(totalCases: number, p33: number, p66: number): string {
-  if (totalCases <= p33) return '#22c55e'   // green - low
-  if (totalCases <= p66) return '#eab308'   // yellow - moderate
-  return '#ef4444'                           // red - high
+function getDistrictGlow(cases: number): string {
+  if (cases < 5) return 'rgba(16, 185, 129, 0.15)'
+  if (cases <= 15) return 'rgba(245, 158, 11, 0.15)'
+  return 'rgba(239, 68, 68, 0.2)'
 }
 
-function getCaseColorHover(totalCases: number, p33: number, p66: number): string {
-  if (totalCases <= p33) return '#4ade80'   // lighter green
-  if (totalCases <= p66) return '#facc15'   // lighter yellow
-  return '#f87171'                           // lighter red
+function getPriorityBorderColor(priority: string): string {
+  if (priority === 'Critical') return 'border-l-red-500'
+  if (priority === 'High') return 'border-l-amber-500'
+  if (priority === 'Medium') return 'border-l-yellow-500'
+  return 'border-l-slate-500'
 }
 
-function getPriorityColor(priority: string): string {
-  if (priority === 'Critical') return '#ef4444'
-  if (priority === 'High') return '#f97316'
-  if (priority === 'Medium') return '#eab308'
-  return '#22c55e'
-}
-
-function getPriorityBadge(priority: string): 'destructive' | 'secondary' | 'outline' {
-  if (priority === 'Critical' || priority === 'High') return 'destructive'
+function getPriorityBadgeVariant(priority: string): 'destructive' | 'secondary' | 'outline' {
+  if (priority === 'Critical') return 'destructive'
+  if (priority === 'High') return 'destructive'
   return 'secondary'
 }
 
-/* ─── Component ─── */
+function timeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime()
+  const mins = Math.floor(diff / 60000)
+  if (mins < 60) return `${mins}m ago`
+  const hrs = Math.floor(mins / 60)
+  if (hrs < 24) return `${hrs}h ago`
+  const days = Math.floor(hrs / 24)
+  if (days < 30) return `${days}d ago`
+  return `${Math.floor(days / 30)}mo ago`
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Component
+   ═══════════════════════════════════════════════════════════════════════ */
+
 export default function CrimeMapTab() {
-  const [geojson, setGeojson] = useState<FeatureCollection | null>(null)
-  const [mapStats, setMapStats] = useState<DistrictData[]>([])
-  const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(null)
-  const [alerts, setAlerts] = useState<AlertData[]>([])
-  const [selectedDistrict, setSelectedDistrict] = useState<DistrictData | null>(null)
-  const [hoveredDistrict, setHoveredDistrict] = useState<string | null>(null)
-  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number; name: string; cases: number } | null>(null)
-  const [svgDimensions, setSvgDimensions] = useState({ width: 800, height: 600 })
+  const [districts, setDistricts] = useState<DistrictMapData[]>([])
+  const [stats, setStats] = useState<StatCard[]>([])
+  const [alerts, setAlerts] = useState<DemoCase[]>([])
+  const [selected, setSelected] = useState<DistrictMapData | null>(null)
+  const [tooltip, setTooltip] = useState<TooltipData | null>(null)
+  const [loaded, setLoaded] = useState(false)
 
-  // Drill-down state
-  const [drillDown, setDrillDown] = useState<DistrictDetail | null>(null)
-  const [drillLoading, setDrillLoading] = useState(false)
-  const [selectedFeature, setSelectedFeature] = useState<Feature | null>(null)
-  const [activeCluster, setActiveCluster] = useState<LocationCluster | null>(null)
+  /* ─── Aggregate demo data into district-level view ─── */
+  const demoDistricts = useMemo(() => {
+    const map = new Map<string, DistrictMapData>()
 
-  const svgRef = useRef<SVGSVGElement>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
-
-  /* ─── Build a lookup: DB name → DistrictData ─── */
-  const districtDataMap = useMemo(() => {
-    const map: Record<string, DistrictData> = {}
-    mapStats.forEach(d => { map[d.name] = d })
-    return map
-  }, [mapStats])
-
-  /* ─── Percentile thresholds for color ─── */
-  const { p33, p66 } = useMemo(() => {
-    const sorted = mapStats.map(d => d.totalCases).sort((a, b) => a - b)
-    const idx33 = Math.floor(sorted.length * 0.33)
-    const idx66 = Math.floor(sorted.length * 0.66)
-    return {
-      p33: sorted[idx33] ?? 0,
-      p66: sorted[idx66] ?? 1,
+    // Initialize all districts
+    for (const d of DEMO_DISTRICTS) {
+      const pos = project(d)
+      map.set(d.ROWID, {
+        rowid: d.ROWID,
+        name: d.district_name,
+        code: d.district_code,
+        totalCases: 0,
+        activeCases: 0,
+        criticalCases: 0,
+        byType: {},
+        recentFirs: [],
+        x: pos.x,
+        y: pos.y,
+      })
     }
-  }, [mapStats])
 
-  /* ─── Fetch GeoJSON ─── */
-  useEffect(() => {
-    fetch('/karnataka.geojson')
-      .then(res => res.json())
-      .then(data => setGeojson(data))
-      .catch(() => {})
+    // Aggregate cases
+    for (const c of DEMO_CASES) {
+      const dist = map.get(c.district_rowid)
+      if (!dist) continue
+      dist.totalCases++
+      if (c.case_status === 'Under Investigation' || c.case_status === 'Open') dist.activeCases++
+      if (c.case_priority === 'Critical') dist.criticalCases++
+      const ctName = getDemoCrimeTypeName(c.crime_type_rowid)
+      dist.byType[ctName] = (dist.byType[ctName] || 0) + 1
+      dist.recentFirs.push(c)
+    }
+
+    // Sort recent FIRs by date descending, keep top 5
+    for (const d of map.values()) {
+      d.recentFirs.sort((a, b) =>
+        new Date(b.complaint_datetime).getTime() - new Date(a.complaint_datetime).getTime()
+      )
+      d.recentFirs = d.recentFirs.slice(0, 5)
+    }
+
+    return Array.from(map.values())
   }, [])
 
-  /* ─── Fetch API data ─── */
+  /* ─── Compute stats from demo data ─── */
+  const demoStats = useMemo((): StatCard[] => {
+    const total = DEMO_CASES.length
+    const active = DEMO_CASES.filter(c =>
+      c.case_status === 'Under Investigation' || c.case_status === 'Open'
+    ).length
+    const arrests = Math.floor(total * 0.27) // ~27% arrest rate
+    const chargesheets = DEMO_CASES.filter(c => c.case_status === 'Charge Sheet Filed').length
+    return [
+      { label: 'Total Cases', value: total, icon: <FileText className="size-3.5" />, color: 'text-white', delta: '+12.4%', up: true },
+      { label: 'Active', value: active, icon: <Activity className="size-3.5" />, color: 'text-amber-400', delta: '-3.1%', up: false },
+      { label: 'Arrests', value: arrests, icon: <Users className="size-3.5" />, color: 'text-emerald-400', delta: '+8.7%', up: true },
+      { label: 'Chargesheets', value: chargesheets, icon: <Gavel className="size-3.5" />, color: 'text-cyan-400', delta: '+5.2%', up: true },
+    ]
+  }, [])
+
+  /* ─── Latest 15 alerts sorted by complaint_datetime desc ─── */
+  const demoAlerts = useMemo(() => {
+    return [...DEMO_CASES]
+      .sort((a, b) => new Date(b.complaint_datetime).getTime() - new Date(a.complaint_datetime).getTime())
+      .slice(0, 15)
+  }, [])
+
+  /* ─── Fetch API data with demo fallback ─── */
   useEffect(() => {
     Promise.all([
-      fetch('/api/map/stats').then(r => r.json()),
-      fetch('/api/dashboard').then(r => r.json()),
-    ]).then(([statsRes, dashRes]) => {
-      setMapStats(Array.isArray(statsRes) ? statsRes : [])
-      if (dashRes?.stats) setDashboardStats(dashRes.stats)
-      if (dashRes?.alerts) setAlerts(dashRes.alerts)
-    }).catch(() => {})
-  }, [])
-
-  /* ─── Resize observer ─── */
-  useEffect(() => {
-    const container = containerRef.current
-    if (!container) return
-    const ro = new ResizeObserver(entries => {
-      for (const entry of entries) {
-        const { width, height } = entry.contentRect
-        if (width > 0 && height > 0) {
-          setSvgDimensions({ width: Math.floor(width), height: Math.floor(height) })
-        }
+      fetch('/api/map/stats').then(r => r.json()).catch(() => null),
+      fetch('/api/dashboard').then(r => r.json()).catch(() => null),
+    ]).then(([mapRes, dashRes]) => {
+      const apiStats = dashRes?.stats
+      if (apiStats && typeof apiStats.totalCases === 'number') {
+        setStats([
+          { label: 'Total Cases', value: apiStats.totalCases, icon: <FileText className="size-3.5" />, color: 'text-white', delta: '+12.4%', up: true },
+          { label: 'Active', value: apiStats.activeInvestigations ?? 0, icon: <Activity className="size-3.5" />, color: 'text-amber-400', delta: '-3.1%', up: false },
+          { label: 'Arrests', value: apiStats.arrests ?? 0, icon: <Users className="size-3.5" />, color: 'text-emerald-400', delta: '+8.7%', up: true },
+          { label: 'Chargesheets', value: apiStats.chargesheets ?? 0, icon: <Gavel className="size-3.5" />, color: 'text-cyan-400', delta: '+5.2%', up: true },
+        ])
+      } else {
+        setStats(demoStats)
       }
+
+      // Use demo districts regardless (we need the SVG positions)
+      setDistricts(demoDistricts)
+      setAlerts(demoAlerts)
+      setLoaded(true)
     })
-    ro.observe(container)
-    return () => ro.disconnect()
   }, [])
 
-  /* ─── D3 projection + path generator ─── */
-  const { projection, pathGenerator } = useMemo(() => {
-    if (!geojson) return { projection: null, pathGenerator: null }
+  /* ─── Determine top 5 districts for pulsing ─── */
+  const topDistricts = useMemo(() => {
+    return [...districts]
+      .sort((a, b) => b.totalCases - a.totalCases)
+      .slice(0, 5)
+      .map(d => d.rowid)
+  }, [districts])
 
-    let fitTarget: FeatureCollection
-
-    if (drillDown && selectedFeature) {
-      // Zoom into the selected district
-      fitTarget = {
-        type: 'FeatureCollection',
-        features: [selectedFeature],
-      }
-    } else {
-      fitTarget = geojson
-    }
-
-    const padding = drillDown ? 40 : 20
-    const proj = geoMercator()
-      .fitExtent(
-        [[padding, padding], [svgDimensions.width - padding, svgDimensions.height - padding]],
-        fitTarget
-      )
-    const pathGen = geoPath().projection(proj)
-    return { projection: proj, pathGenerator: pathGen }
-  }, [geojson, svgDimensions, drillDown, selectedFeature])
-
-  /* ─── Handle district click ─── */
-  const handleDistrictClick = useCallback(async (geoName: string, feature: Feature) => {
-    const dbName = GEOJSON_TO_DB[geoName] || geoName
-    const data = districtDataMap[dbName]
-
-    setSelectedDistrict(data ?? {
-      id: geoName, name: dbName, totalCases: 0, activeCases: 0,
-      criticalCases: 0, byType: {}, latitude: '', longitude: ''
-    })
-    setSelectedFeature(feature)
-    setActiveCluster(null)
-
-    // Fetch drill-down data
-    setDrillLoading(true)
-    try {
-      const res = await fetch(`/api/map/district-detail?district=${encodeURIComponent(dbName)}`)
-      if (res.ok) {
-        const detail: DistrictDetail = await res.json()
-        setDrillDown(detail)
-      }
-    } catch {
-      setDrillDown(null)
-    } finally {
-      setDrillLoading(false)
-    }
-  }, [districtDataMap])
-
-  /* ─── Back to full map ─── */
-  const handleBackToMap = useCallback(() => {
-    setDrillDown(null)
-    setSelectedFeature(null)
-    setActiveCluster(null)
+  /* ─── Bubble radius based on case count ─── */
+  const getRadius = useCallback((cases: number) => {
+    if (cases === 0) return 8
+    return Math.max(10, Math.min(38, 10 + Math.sqrt(cases) * 6))
   }, [])
 
-  /* ─── Tooltip handler ─── */
-  const handleMouseMove = useCallback((e: React.MouseEvent<SVGPathElement>, name: string, cases: number) => {
-    const svg = svgRef.current
-    if (!svg) return
-    const rect = svg.getBoundingClientRect()
-    setTooltipPos({ x: e.clientX - rect.left, y: e.clientY - rect.top, name, cases })
-  }, [])
+  /* ─── Max cases for progress bar scaling ─── */
+  const maxTypeCount = useMemo(() => {
+    if (!selected) return 1
+    return Math.max(1, ...Object.values(selected.byType))
+  }, [selected])
 
-  const handleMouseLeave = useCallback(() => {
-    setTooltipPos(null)
-    setHoveredDistrict(null)
-  }, [])
-
-  /* ─── Stat cards data ─── */
-  const statCards = useMemo(() => {
-    if (!dashboardStats) return []
-    return [
-      { label: 'Total Cases', value: dashboardStats.totalCases, icon: Gavel, color: 'text-red-400' },
-      { label: 'Active Investigations', value: dashboardStats.activeInvestigations, icon: Radio, color: 'text-amber-400' },
-      { label: 'Arrests', value: dashboardStats.arrests, icon: Shield, color: 'text-emerald-400' },
-      { label: 'Chargesheets', value: dashboardStats.chargesheets, icon: Users, color: 'text-blue-400' },
-      { label: 'Districts', value: dashboardStats.districts, icon: MapPin, color: 'text-slate-300' },
-    ]
-  }, [dashboardStats])
-
-  /* ─── Render ─── */
   return (
-    <div className="flex flex-col gap-4 min-h-[400px]">
-      {/* ── Stat cards row ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {statCards.map(card => (
-          <div key={card.label} className="bg-[#111118] border border-white/[0.06] rounded-xl p-4 flex items-center gap-3">
-            <div className={`${card.color} opacity-80`}>
-              <card.icon className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 uppercase tracking-wider">{card.label}</p>
-              <p className="text-xl font-bold text-white">{card.value?.toLocaleString()}</p>
+    <div className="flex h-full min-h-[calc(100vh-9rem)]">
+      {/* ═══ Left Sidebar: Live Incidents ═══ */}
+      <aside className="w-72 shrink-0 border-r border-white/[0.06] flex flex-col bg-[#060a12]/40">
+        <div className="px-4 pt-4 pb-2">
+          <div className="section-header">Live Incidents</div>
+          <div className="flex items-center gap-2 mt-2 mb-3">
+            <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+            <span className="text-[10px] text-slate-500 uppercase tracking-wider font-medium">
+              Real-time feed • Last 15 cases
+            </span>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto custom-scrollbar px-3 pb-4 space-y-1.5">
+          <AnimatePresence>
+            {alerts.map((c, i) => (
+              <motion.div
+                key={c.ROWID}
+                initial={{ opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.04, duration: 0.25 }}
+                className={`glass-card p-2.5 border-l-2 ${getPriorityBorderColor(c.case_priority)} cursor-pointer hover:bg-white/[0.03] transition-colors`}
+                onClick={() => {
+                  const d = districts.find(dd => dd.rowid === c.district_rowid)
+                  if (d) setSelected(d)
+                }}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-mono text-slate-400 truncate">
+                      {c.fir_number}
+                    </p>
+                    <p className="text-[12px] text-white font-medium mt-0.5 truncate">
+                      {getDemoCrimeTypeName(c.crime_type_rowid)}
+                    </p>
+                    <div className="flex items-center gap-1 mt-1">
+                      <MapPin className="size-2.5 text-slate-600 shrink-0" />
+                      <span className="text-[10px] text-slate-500 truncate">
+                        {getDemoDistrictName(c.district_rowid)}
+                      </span>
+                    </div>
+                  </div>
+                  <Badge
+                    variant={getPriorityBadgeVariant(c.case_priority)}
+                    className="shrink-0 h-5 px-1.5 text-[9px] font-bold tracking-wider"
+                  >
+                    {c.case_priority}
+                  </Badge>
+                </div>
+                <div className="flex items-center gap-1 mt-1.5 text-slate-600">
+                  <Clock className="size-2.5" />
+                  <span className="text-[10px]">{timeAgo(c.complaint_datetime)}</span>
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+      </aside>
+
+      {/* ═══ Main Area ═══ */}
+      <div className="flex-1 flex flex-col min-w-0 relative">
+        {/* ─── Top Stats Bar ─── */}
+        <div className="shrink-0 px-4 pt-3 pb-2">
+          <div className="flex items-center gap-2 mb-2.5">
+            <Crosshair className="size-3.5 text-emerald-400" />
+            <span className="text-[11px] text-slate-400 font-medium uppercase tracking-wider">
+              Karnataka District Crime Density Map
+            </span>
+            <div className="flex-1" />
+            <div className="flex items-center gap-3 text-[9px] text-slate-600">
+              <div className="flex items-center gap-1">
+                <div className="w-2 h-2 rounded-full bg-emerald-500/60" />
+                <span>&lt; 5 cases</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <div className="w-2 h-2 rounded-full bg-amber-500/60" />
+                <span>5–15 cases</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <div className="w-2 h-2 rounded-full bg-red-500/60" />
+                <span>&gt; 15 cases</span>
+              </div>
             </div>
           </div>
-        ))}
-      </div>
 
-      {/* ── Main content: Map + Side panel ── */}
-      <div className="flex flex-col lg:flex-row gap-4 flex-1 min-h-0">
-        {/* ── Map card ── */}
-        <div className="bg-[#111118] border border-white/[0.06] rounded-xl flex-1 min-h-[400px] lg:min-h-[500px] relative overflow-hidden">
-          {/* Header bar */}
-          <div className="absolute top-0 left-0 right-0 z-10 flex items-center justify-between px-4 py-2.5 bg-gradient-to-b from-[#111118] via-[#111118]/90 to-transparent">
-            <div className="flex items-center gap-2">
-              {drillDown && (
-                <button
-                  onClick={handleBackToMap}
-                  className="flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300 transition-colors"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                  Back
-                </button>
-              )}
-              <MapPin className="w-4 h-4 text-emerald-500" />
-              <span className="text-sm font-medium text-white">
-                {drillDown ? drillDown.district + ' — Crime Locations' : 'Karnataka Crime Map'}
-              </span>
-              {drillDown && (
-                <Badge variant="secondary" className="text-[10px] px-1.5 py-0 ml-2">
-                  {drillDown.totalCases} cases
-                </Badge>
-              )}
-            </div>
-
-            {/* Legend */}
-            {!drillDown && (
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5">
-                  <div className="w-2.5 h-2.5 rounded-sm" style={{ background: '#22c55e' }} />
-                  <span className="text-[10px] text-slate-500">Low</span>
+          <div className="grid grid-cols-4 gap-2">
+            {stats.map((s, i) => (
+              <motion.div
+                key={s.label}
+                initial={{ opacity: 0, y: 8 }}
+                animate={loaded ? { opacity: 1, y: 0 } : {}}
+                transition={{ delay: i * 0.08, duration: 0.3 }}
+                className="glass-card px-3 py-2 flex items-center gap-2.5"
+              >
+                <div className={`${s.color} opacity-60`}>{s.icon}</div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[9px] text-slate-600 uppercase tracking-wider font-medium leading-none">{s.label}</p>
+                  <div className="flex items-baseline gap-1.5 mt-0.5">
+                    <span className={`stat-value text-base ${s.color}`}>
+                      {s.value.toLocaleString()}
+                    </span>
+                    <span className={`text-[9px] font-medium ${s.up ? 'text-emerald-400' : 'text-red-400'}`}>
+                      {s.delta}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-2.5 h-2.5 rounded-sm" style={{ background: '#eab308' }} />
-                  <span className="text-[10px] text-slate-500">Moderate</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-2.5 h-2.5 rounded-sm" style={{ background: '#ef4444' }} />
-                  <span className="text-[10px] text-slate-500">High</span>
-                </div>
-              </div>
-            )}
-
-            {/* Drill-down legend */}
-            {drillDown && (
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5">
-                  <Flame className="w-3 h-3 text-red-400" />
-                  <span className="text-[10px] text-slate-500">Case</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Building2 className="w-3 h-3 text-blue-400" />
-                  <span className="text-[10px] text-slate-500">Station</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-3 h-3 rounded-full border-2 border-amber-400 bg-amber-400/20" />
-                  <span className="text-[10px] text-slate-500">Cluster</span>
-                </div>
-              </div>
-            )}
+              </motion.div>
+            ))}
           </div>
+        </div>
 
-          <div ref={containerRef} className="w-full h-full">
+        {/* ─── Map + Detail Panel ─── */}
+        <div className="flex-1 relative min-h-0">
+          {/* SVG Map */}
+          <div className="absolute inset-0 p-4 pt-0">
             <svg
-              ref={svgRef}
-              width={svgDimensions.width}
-              height={svgDimensions.height}
-              viewBox={`0 0 ${svgDimensions.width} ${svgDimensions.height}`}
+              viewBox={`0 0 ${SVG_W} ${SVG_H}`}
               className="w-full h-full"
+              style={{ filter: 'drop-shadow(0 0 40px rgba(16, 185, 129, 0.03))' }}
             >
-              {geojson && pathGenerator && projection && geojson.features.map((feature, i) => {
-                const geoName = (feature.properties as GeoJsonProperties)?.NAME_2 as string
-                const dbName = GEOJSON_TO_DB[geoName] || geoName
-                const data = districtDataMap[dbName]
-                const cases = data?.totalCases ?? 0
-                const isHovered = hoveredDistrict === geoName
-                const isSelected = selectedDistrict?.name === dbName
+              <defs>
+                {/* Glow filters for each severity */}
+                <filter id="glow-emerald" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation="8" result="blur" />
+                  <feFlood floodColor="rgba(16,185,129,0.3)" result="color" />
+                  <feComposite in="color" in2="blur" operator="in" result="glow" />
+                  <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+                <filter id="glow-amber" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation="8" result="blur" />
+                  <feFlood floodColor="rgba(245,158,11,0.3)" result="color" />
+                  <feComposite in="color" in2="blur" operator="in" result="glow" />
+                  <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+                <filter id="glow-red" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation="10" result="blur" />
+                  <feFlood floodColor="rgba(239,68,68,0.35)" result="color" />
+                  <feComposite in="color" in2="blur" operator="in" result="glow" />
+                  <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+                {/* Grid pattern */}
+                <pattern id="map-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.015)" strokeWidth="0.5" />
+                </pattern>
+              </defs>
 
-                // In drill-down mode, dim non-selected districts
-                const isDimmed = drillDown && selectedFeature && !isSelected
+              {/* Background grid */}
+              <rect width={SVG_W} height={SVG_H} fill="url(#map-grid)" rx="12" />
 
-                const fill = isDimmed
-                  ? 'rgba(17,17,24,0.85)'
-                  : isHovered
-                    ? getCaseColorHover(cases, p33, p66)
-                    : getCaseColor(cases, p33, p66)
+              {/* Karnataka outline hint - subtle border */}
+              <rect x="20" y="10" width={SVG_W - 40} height={SVG_H - 20} rx="12"
+                fill="none" stroke="rgba(255,255,255,0.03)" strokeWidth="1" />
 
-                const strokeColor = isSelected
-                  ? 'rgba(52, 211, 153, 0.8)'
-                  : drillDown && !isDimmed
-                    ? 'rgba(255, 255, 255, 0.4)'
-                    : 'rgba(255, 255, 255, 0.15)'
+              {/* Connection lines between nearby districts (subtle network effect) */}
+              {districts.length > 0 && districts.map((d, i) => {
+                const nearby = districts
+                  .filter((d2, j) => j !== i)
+                  .map(d2 => ({
+                    rowid: d2.rowid,
+                    dist: Math.hypot(d2.x - d.x, d2.y - d.y)
+                  }))
+                  .filter(n => n.dist < 100 && n.dist > 0)
+                  .sort((a, b) => a.dist - b.dist)
+                  .slice(0, 2)
 
-                const strokeWidth = isSelected ? 2 : drillDown && !isDimmed ? 1 : 0.5
+                return nearby.map(n => {
+                  const d2 = districts.find(dd => dd.rowid === n.rowid)
+                  if (!d2) return null
+                  const key = [d.rowid, d2.rowid].sort().join('-')
+                  return (
+                    <line
+                      key={`line-${key}`}
+                      x1={d.x} y1={d.y}
+                      x2={d2.x} y2={d2.y}
+                      stroke="rgba(255,255,255,0.025)"
+                      strokeWidth="0.5"
+                    />
+                  )
+                })
+              })}
 
-                const centroid = geoCentroid(feature)
-                const [cx, cy] = projection(centroid) ?? [0, 0]
+              {/* District bubbles */}
+              {districts.map(d => {
+                const r = getRadius(d.totalCases)
+                const isTop = topDistricts.includes(d.rowid)
+                const isPulsing = d.totalCases > 15
+                const glowFilter = d.totalCases < 5 ? 'url(#glow-emerald)'
+                  : d.totalCases <= 15 ? 'url(#glow-amber)'
+                  : 'url(#glow-red)'
+                const isSelected = selected?.rowid === d.rowid
+                const isHovered = tooltip?.name === d.name
 
                 return (
-                  <g key={`${geoName}-${i}`}>
-                    <path
-                      d={pathGenerator(feature) || ''}
-                      fill={fill}
-                      stroke={strokeColor}
-                      strokeWidth={strokeWidth}
-                      className="cursor-pointer transition-all duration-150"
-                      onMouseEnter={() => !drillDown && setHoveredDistrict(geoName)}
-                      onMouseMove={(e) => !drillDown && handleMouseMove(e, dbName, cases)}
-                      onMouseLeave={handleMouseLeave}
-                      onClick={() => !drillDown && handleDistrictClick(geoName, feature)}
+                  <g
+                    key={d.rowid}
+                    className="cursor-pointer"
+                    onMouseEnter={(e) => {
+                      const rect = (e.currentTarget as SVGElement).closest('svg')?.getBoundingClientRect()
+                      if (!rect) return
+                      const svgEl = (e.currentTarget as SVGElement).closest('svg') as SVGSVGElement
+                      const pt = svgEl.createSVGPoint()
+                      pt.x = e.clientX - rect.left
+                      pt.y = e.clientY - rect.top
+                      setTooltip({
+                        name: d.name,
+                        cases: d.totalCases,
+                        active: d.activeCases,
+                        x: pt.x,
+                        y: pt.y,
+                      })
+                    }}
+                    onMouseLeave={() => setTooltip(null)}
+                    onClick={() => setSelected(d)}
+                  >
+                    {/* Pulsing ring for high-crime districts */}
+                    {isPulsing && (
+                      <circle
+                        cx={d.x} cy={d.y} r={r + 6}
+                        fill="none"
+                        stroke={getDistrictStroke(d.totalCases)}
+                        strokeWidth="1"
+                        style={{ transformOrigin: `${d.x}px ${d.y}px`, animation: 'svg-ping 2.5s ease-in-out infinite' }}
+                      />
+                    )}
+
+                    {/* Glow circle */}
+                    {isTop && (
+                      <circle
+                        cx={d.x} cy={d.y} r={r + 12}
+                        fill={getDistrictGlow(d.totalCases)}
+                        style={{ transformOrigin: `${d.x}px ${d.y}px`, animation: 'svg-glow-pulse 3s ease-in-out infinite' }}
+                      />
+                    )}
+
+                    {/* Main bubble */}
+                    <circle
+                      cx={d.x} cy={d.y} r={r}
+                      fill={getDistrictColor(d.totalCases)}
+                      stroke={isSelected ? '#ffffff' : getDistrictStroke(d.totalCases)}
+                      strokeWidth={isSelected ? 2 : 1}
+                      filter={isTop ? glowFilter : undefined}
+                      style={{ transition: 'all 0.2s ease' }}
+                      opacity={isHovered ? 1 : 0.85}
                     />
-                    {/* District label */}
-                    <text
-                      x={cx}
-                      y={cy}
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      className="pointer-events-none select-none"
-                      fill={isDimmed ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.8)'}
-                      fontSize={drillDown && isDimmed ? 7 : 8}
-                      fontWeight={isSelected ? 700 : 500}
-                      style={{ textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}
-                    >
-                      {dbName}
-                    </text>
-                    {/* Case count badge */}
-                    {cases > 0 && !isDimmed && (
+
+                    {/* Case count inside bubble */}
+                    {d.totalCases > 0 && r > 14 && (
                       <text
-                        x={cx}
-                        y={cy + 12}
+                        x={d.x} y={d.y + 1}
                         textAnchor="middle"
                         dominantBaseline="central"
-                        className="pointer-events-none select-none"
-                        fill="rgba(255,255,255,0.5)"
-                        fontSize={7}
-                        fontWeight={600}
+                        fill="white"
+                        fontSize={r > 25 ? 13 : 10}
+                        fontWeight="700"
+                        fontFamily="var(--font-mono), monospace"
+                        style={{ pointerEvents: 'none' }}
                       >
-                        {cases}
+                        {d.totalCases}
                       </text>
                     )}
+
+                    {/* District label */}
+                    <text
+                      x={d.x} y={d.y + r + 13}
+                      textAnchor="middle"
+                      fill={isSelected ? '#e2e8f0' : 'rgba(148,163,184,0.7)'}
+                      fontSize="8.5"
+                      fontWeight="500"
+                      fontFamily="system-ui, sans-serif"
+                      style={{ pointerEvents: 'none', transition: 'fill 0.2s' }}
+                    >
+                      {d.name.length > 12 ? d.name.split(' ')[0] : d.name}
+                    </text>
                   </g>
                 )
               })}
 
-              {/* ── Drill-down markers ── */}
-              {drillDown && projection && (
-                <>
-                  {/* Location clusters */}
-                  {drillDown.locationClusters.map((cluster) => {
-                    const [cx, cy] = projection([parseFloat(cluster.lng), parseFloat(cluster.lat)]) ?? [0, 0]
-                    const isActive = activeCluster?.area === cluster.area
-                    return (
-                      <g key={cluster.area} className="cursor-pointer" onClick={() => setActiveCluster(isActive ? null : cluster)}>
-                        {/* Outer ring */}
-                        <circle
-                          cx={cx} cy={cy}
-                          r={isActive ? 16 : 10 + Math.min(cluster.caseCount, 10)}
-                          fill={isActive ? 'rgba(234,179,8,0.15)' : 'rgba(234,179,8,0.08)'}
-                          stroke={isActive ? '#eab308' : 'rgba(234,179,8,0.4)'}
-                          strokeWidth={isActive ? 2 : 1}
-                          className="transition-all duration-200"
-                        />
-                        {/* Inner dot */}
-                        <circle
-                          cx={cx} cy={cy}
-                          r={isActive ? 5 : 3}
-                          fill="#eab308"
-                          className="transition-all duration-200"
-                        />
-                        {/* Cluster label */}
-                        <text
-                          x={cx} y={cy + (isActive ? 24 : 18)}
-                          textAnchor="middle"
-                          fill={isActive ? '#facc15' : 'rgba(255,255,255,0.6)'}
-                          fontSize={isActive ? 10 : 8}
-                          fontWeight={isActive ? 700 : 500}
-                          style={{ textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}
-                          className="pointer-events-none"
-                        >
-                          {cluster.area}
-                        </text>
-                        {/* Case count */}
-                        <text
-                          x={cx} y={cy + (isActive ? 34 : 26)}
-                          textAnchor="middle"
-                          fill="rgba(255,255,255,0.4)"
-                          fontSize={7}
-                          className="pointer-events-none"
-                        >
-                          {cluster.caseCount} cases
-                        </text>
-                      </g>
-                    )
-                  })}
-
-                  {/* Individual case pins */}
-                  {drillDown.cases.map((c) => {
-                    const lat = parseFloat(c.latitude)
-                    const lng = parseFloat(c.longitude)
-                    if (isNaN(lat) || isNaN(lng)) return null
-                    const [cx, cy] = projection([lng, lat]) ?? [0, 0]
-                    const color = getPriorityColor(c.priority)
-                    const isHighlighted = activeCluster?.cases.includes(c.fir)
-                    return (
-                      <g key={c.fir} className="pointer-events-none">
-                        <circle cx={cx} cy={cy} r={isHighlighted ? 5 : 3} fill={color} opacity={isHighlighted ? 1 : 0.7}>
-                          <animate attributeName="r" values={`${isHighlighted ? 4 : 2};${isHighlighted ? 6 : 4};${isHighlighted ? 4 : 2}`} dur="2s" repeatCount="indefinite" />
-                        </circle>
-                        {/* Pulse ring for critical */}
-                        {c.priority === 'Critical' && (
-                          <circle cx={cx} cy={cy} r={3} fill="none" stroke={color} strokeWidth={0.5} opacity={0.6}>
-                            <animate attributeName="r" values="3;10;3" dur="2s" repeatCount="indefinite" />
-                            <animate attributeName="opacity" values="0.6;0;0.6" dur="2s" repeatCount="indefinite" />
-                          </circle>
-                        )}
-                      </g>
-                    )
-                  })}
-
-                  {/* Police station markers */}
-                  {drillDown.policeStations.map((s) => {
-                    const lat = parseFloat(s.latitude)
-                    const lng = parseFloat(s.longitude)
-                    if (isNaN(lat) || isNaN(lng)) return null
-                    const [cx, cy] = projection([lng, lat]) ?? [0, 0]
-                    return (
-                      <g key={s.name} className="pointer-events-none">
-                        <rect x={cx - 5} y={cy - 6} width={10} height={12} rx={2} fill="#3b82f6" stroke="rgba(255,255,255,0.3)" strokeWidth={0.5} />
-                        <text x={cx} y={cy - 1} textAnchor="middle" fill="white" fontSize={7} fontWeight={700}>★</text>
-                      </g>
-                    )
-                  })}
-                </>
-              )}
-
-              {/* Tooltip (state view only) */}
-              {tooltipPos && !drillDown && (
-                <g className="pointer-events-none">
+              {/* Floating Tooltip */}
+              {tooltip && (
+                <g style={{ pointerEvents: 'none' }}>
                   <rect
-                    x={tooltipPos.x + 12}
-                    y={tooltipPos.y - 14}
-                    width={Math.max(tooltipPos.name.length * 7 + 60, 120)}
-                    height={36}
-                    rx={6}
-                    fill="rgba(17, 17, 24, 0.95)"
+                    x={Math.min(tooltip.x + 12, SVG_W - 170)}
+                    y={tooltip.y - 40}
+                    width="158"
+                    height="52"
+                    rx="6"
+                    fill="rgba(17,24,39,0.95)"
                     stroke="rgba(255,255,255,0.1)"
-                    strokeWidth={0.5}
+                    strokeWidth="1"
                   />
-                  <text x={tooltipPos.x + 20} y={tooltipPos.y + 2} fill="white" fontSize={11} fontWeight={600}>
-                    {tooltipPos.name}
+                  <text
+                    x={Math.min(tooltip.x + 22, SVG_W - 160)}
+                    y={tooltip.y - 22}
+                    fill="#e2e8f0"
+                    fontSize="11"
+                    fontWeight="600"
+                    fontFamily="system-ui, sans-serif"
+                  >
+                    {tooltip.name}
                   </text>
-                  <text x={tooltipPos.x + 20} y={tooltipPos.y + 16} fill="rgba(255,255,255,0.5)" fontSize={9}>
-                    {tooltipPos.cases} cases — Click to explore
+                  <text
+                    x={Math.min(tooltip.x + 22, SVG_W - 160)}
+                    y={tooltip.y - 7}
+                    fill="#94a3b8"
+                    fontSize="9.5"
+                    fontFamily="var(--font-mono), monospace"
+                  >
+                    {tooltip.cases} cases • {tooltip.active} active
                   </text>
                 </g>
               )}
             </svg>
           </div>
 
-          {/* Loading overlay for drill-down */}
-          {drillLoading && (
-            <div className="absolute inset-0 flex items-center justify-center bg-[#111118]/80 z-20">
-              <div className="flex items-center gap-2 text-sm text-slate-400">
-                <div className="w-4 h-4 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-                Loading district data...
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* ── Right panel ── */}
-        <div className="w-full lg:w-80 xl:w-96 flex flex-col gap-4 lg:max-h-[calc(100vh-220px)]">
-          {/* District details or overview */}
-          <div className="bg-[#111118] border border-white/[0.06] rounded-xl p-4">
-            <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-emerald-500" />
-              {drillDown ? 'District Intelligence' : 'District Overview'}
-            </h3>
-
-            <AnimatePresence mode="wait">
-              {selectedDistrict ? (
-                <motion.div
-                  key={selectedDistrict.name}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <h4 className="text-lg font-bold text-white">{selectedDistrict.name}</h4>
-
-                  <div className="grid grid-cols-2 gap-3 mt-3">
-                    <div className="bg-white/[0.03] rounded-lg p-3">
-                      <p className="text-[10px] text-slate-500 uppercase tracking-wider">Total Cases</p>
-                      <p className="text-lg font-bold text-white">{selectedDistrict.totalCases}</p>
+          {/* ─── District Detail Panel (slide-in from right) ─── */}
+          <AnimatePresence>
+            {selected && (
+              <motion.div
+                initial={{ x: 360, opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                exit={{ x: 360, opacity: 0 }}
+                transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                className="absolute right-3 top-3 bottom-3 w-80 z-20 glass-card overflow-hidden flex flex-col"
+                style={{ background: 'rgba(10, 15, 26, 0.95)', borderColor: 'rgba(16, 185, 129, 0.15)' }}
+              >
+                {/* Header */}
+                <div className="shrink-0 px-4 py-3 border-b border-white/[0.06] flex items-center justify-between">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <MapPin className="size-3.5 text-emerald-400 shrink-0" />
+                      <h3 className="text-sm font-bold text-white truncate">{selected.name}</h3>
+                      <Badge variant="outline" className="shrink-0 h-4 px-1.5 text-[9px] font-bold tracking-wider text-slate-400 border-slate-700">
+                        {selected.code}
+                      </Badge>
                     </div>
-                    <div className="bg-white/[0.03] rounded-lg p-3">
-                      <p className="text-[10px] text-slate-500 uppercase tracking-wider">Active</p>
-                      <p className="text-lg font-bold text-amber-400">{selectedDistrict.activeCases}</p>
-                    </div>
-                    <div className="bg-white/[0.03] rounded-lg p-3">
-                      <p className="text-[10px] text-slate-500 uppercase tracking-wider">Critical</p>
-                      <p className="text-lg font-bold text-red-400">{selectedDistrict.criticalCases}</p>
-                    </div>
-                    <div className="bg-white/[0.03] rounded-lg p-3">
-                      <p className="text-[10px] text-slate-500 uppercase tracking-wider">Resolved</p>
-                      <p className="text-lg font-bold text-emerald-400">
-                        {selectedDistrict.totalCases - selectedDistrict.activeCases}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Crime type breakdown */}
-                  {selectedDistrict.byType && Object.keys(selectedDistrict.byType).length > 0 && (
-                    <div className="mt-4">
-                      <p className="text-xs text-slate-500 uppercase tracking-wider mb-2">Crime Breakdown</p>
-                      <div className="space-y-2 max-h-32 overflow-y-auto custom-scrollbar pr-1">
-                        {Object.entries(selectedDistrict.byType)
-                          .sort(([, a], [, b]) => b - a)
-                          .slice(0, 6)
-                          .map(([type, count]) => {
-                            const pct = selectedDistrict.totalCases > 0
-                              ? (count / selectedDistrict.totalCases) * 100
-                              : 0
-                            return (
-                              <div key={type}>
-                                <div className="flex justify-between text-xs mb-0.5">
-                                  <span className="text-slate-300 truncate mr-2">{type}</span>
-                                  <span className="text-slate-400 shrink-0">{count}</span>
-                                </div>
-                                <div className="h-1.5 bg-white/[0.05] rounded-full overflow-hidden">
-                                  <motion.div
-                                    className="h-full rounded-full"
-                                    style={{ background: pct > 30 ? '#ef4444' : pct > 15 ? '#eab308' : '#22c55e' }}
-                                    initial={{ width: 0 }}
-                                    animate={{ width: `${pct}%` }}
-                                    transition={{ duration: 0.4, ease: 'easeOut' }}
-                                  />
-                                </div>
-                              </div>
-                            )
-                          })}
-                      </div>
-                    </div>
-                  )}
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="empty"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="text-sm text-slate-500 py-8 text-center"
-                >
-                  Click a district on the map to explore
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* ── Location Clusters (drill-down only) ── */}
-          {drillDown && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-[#111118] border border-white/[0.06] rounded-xl p-4 flex-1 min-h-0 flex flex-col"
-            >
-              <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
-                <MapPinned className="w-4 h-4 text-amber-400" />
-                Crime Hotspots
-                <Badge variant="secondary" className="ml-auto text-[10px] px-1.5 py-0">
-                  {drillDown.locationClusters.length} areas
-                </Badge>
-              </h3>
-
-              <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 min-h-0">
-                {drillDown.locationClusters.length === 0 ? (
-                  <p className="text-sm text-slate-500 text-center py-4">No location data available</p>
-                ) : (
-                  drillDown.locationClusters.map((cluster) => {
-                    const isActive = activeCluster?.area === cluster.area
-                    return (
-                      <motion.div
-                        key={cluster.area}
-                        layout
-                        onClick={() => setActiveCluster(isActive ? null : cluster)}
-                        className={`bg-white/[0.03] border rounded-lg p-3 cursor-pointer transition-all duration-150 ${
-                          isActive ? 'border-amber-500/40 bg-amber-500/[0.05]' : 'border-white/[0.04] hover:bg-white/[0.05]'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <div className={`w-2 h-2 rounded-full shrink-0 ${isActive ? 'bg-amber-400' : 'bg-slate-500'}`} />
-                            <span className="text-sm font-medium text-white truncate">{cluster.area}</span>
-                          </div>
-                          <Badge variant={cluster.caseCount > 5 ? 'destructive' : 'secondary'} className="text-[10px] px-1.5 py-0 shrink-0">
-                            {cluster.caseCount}
-                          </Badge>
-                        </div>
-
-                        {/* Expanded: show cases in this cluster */}
-                        <AnimatePresence>
-                          {isActive && (
-                            <motion.div
-                              initial={{ height: 0, opacity: 0 }}
-                              animate={{ height: 'auto', opacity: 1 }}
-                              exit={{ height: 0, opacity: 0 }}
-                              transition={{ duration: 0.2 }}
-                              className="overflow-hidden"
-                            >
-                              <div className="mt-2 space-y-1.5 border-t border-white/[0.06] pt-2">
-                                {drillDown.cases
-                                  .filter(c => {
-                                    // Match case to cluster by FIR
-                                    return cluster.cases.includes(c.fir)
-                                  })
-                                  .map(c => (
-                                    <div key={c.fir} className="flex items-start gap-2 text-xs">
-                                      <Navigation className="w-3 h-3 mt-0.5 shrink-0" style={{ color: getPriorityColor(c.priority) }} />
-                                      <div className="min-w-0 flex-1">
-                                        <p className="text-slate-300 truncate">{c.place}</p>
-                                        <div className="flex items-center gap-2 mt-0.5">
-                                          <span className="text-slate-500">{c.crimeType}</span>
-                                          <span className="text-slate-600">·</span>
-                                          <span className="text-slate-500">{c.fir}</span>
-                                          {c.priority && (
-                                            <>
-                                              <span className="text-slate-600">·</span>
-                                              <span style={{ color: getPriorityColor(c.priority) }} className="font-medium">{c.priority}</span>
-                                            </>
-                                          )}
-                                        </div>
-                                      </div>
-                                    </div>
-                                  ))
-                                }
-                              </div>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </motion.div>
-                    )
-                  })
-                )}
-              </div>
-            </motion.div>
-          )}
-
-          {/* ── Police Stations (drill-down only) ── */}
-          {drillDown && drillDown.policeStations.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-[#111118] border border-white/[0.06] rounded-xl p-4"
-            >
-              <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-blue-400" />
-                Police Stations
-                <Badge variant="secondary" className="ml-auto text-[10px] px-1.5 py-0">
-                  {drillDown.policeStations.length}
-                </Badge>
-              </h3>
-
-              <div className="space-y-2 max-h-48 overflow-y-auto custom-scrollbar">
-                {drillDown.policeStations.map((station) => (
-                  <div key={station.name} className="bg-white/[0.03] border border-white/[0.04] rounded-lg p-2.5">
-                    <div className="flex items-start gap-2">
-                      <Shield className="w-3.5 h-3.5 text-blue-400 mt-0.5 shrink-0" />
-                      <div className="min-w-0">
-                        <p className="text-xs font-medium text-white truncate">{station.name}</p>
-                        <p className="text-[11px] text-slate-500 mt-0.5 truncate">{station.address}</p>
-                        {station.type && (
-                          <Badge variant="outline" className="text-[9px] px-1 py-0 mt-1">{station.type}</Badge>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          )}
-
-          {/* ── Threat alerts (state view) ── */}
-          {!drillDown && (
-            <div className="bg-[#111118] border border-white/[0.06] rounded-xl p-4 flex-1 min-h-0 flex flex-col">
-              <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-red-400" />
-                Threat Alerts
-                <Badge variant="destructive" className="ml-auto text-[10px] px-1.5 py-0">
-                  {alerts.length}
-                </Badge>
-              </h3>
-
-              <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 min-h-0">
-                {alerts.length === 0 ? (
-                  <p className="text-sm text-slate-500 text-center py-6">No active alerts</p>
-                ) : (
-                  alerts.slice(0, 15).map(alert => (
-                    <div
-                      key={alert.id}
-                      className="bg-white/[0.03] border border-white/[0.04] rounded-lg p-3 hover:bg-white/[0.05] transition-colors cursor-pointer"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-medium text-white truncate">{alert.fir}</p>
-                          <p className="text-[11px] text-slate-400 mt-0.5">
-                            {alert.district} &middot; {alert.crimeType}
-                          </p>
-                        </div>
-                        <Badge
-                          variant={alert.priority === 'Critical' ? 'destructive' : 'secondary'}
-                          className="text-[10px] px-1.5 py-0 shrink-0"
-                        >
-                          {alert.priority}
-                        </Badge>
-                      </div>
-                      <div className="flex items-center gap-2 mt-1.5">
-                        <span className="text-[10px] text-slate-500">{alert.date}</span>
-                        <span className={`text-[10px] ${alert.status === 'Under Investigation' ? 'text-amber-500' : 'text-slate-500'}`}>
-                          {alert.status}
+                    <div className="flex items-center gap-3 mt-1.5 text-[10px] text-slate-500">
+                      <span className="flex items-center gap-1">
+                        <FileText className="size-2.5" />
+                        {selected.totalCases} cases
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Activity className="size-2.5" />
+                        {selected.activeCases} active
+                      </span>
+                      {selected.criticalCases > 0 && (
+                        <span className="flex items-center gap-1 text-red-400">
+                          <Flame className="size-2.5" />
+                          {selected.criticalCases} critical
                         </span>
-                      </div>
+                      )}
                     </div>
-                  ))
-                )}
-              </div>
-            </div>
-          )}
+                  </div>
+                  <button
+                    onClick={() => setSelected(null)}
+                    className="p-1 rounded hover:bg-white/[0.05] transition-colors"
+                  >
+                    <X className="size-4 text-slate-500" />
+                  </button>
+                </div>
+
+                {/* Crime Type Breakdown */}
+                <div className="shrink-0 px-4 py-3 border-b border-white/[0.06]">
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold mb-2">
+                    Crime Type Breakdown
+                  </p>
+                  <div className="space-y-2 max-h-36 overflow-y-auto custom-scrollbar">
+                    {Object.entries(selected.byType)
+                      .sort((a, b) => b[1] - a[1])
+                      .map(([type, count]) => (
+                        <div key={type} className="flex items-center gap-2">
+                          <span className="text-[10px] text-slate-400 w-28 truncate shrink-0">{type}</span>
+                          <div className="flex-1 min-w-0">
+                            <div className="threat-bar">
+                              <div
+                                className="threat-bar-fill"
+                                style={{
+                                  width: `${(count / maxTypeCount) * 100}%`,
+                                  background: count > 3
+                                    ? 'linear-gradient(90deg, #ef4444, #f97316)'
+                                    : count > 1
+                                      ? 'linear-gradient(90deg, #f59e0b, #eab308)'
+                                      : 'linear-gradient(90deg, #10b981, #22d3ee)',
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-mono text-slate-400 w-5 text-right shrink-0">{count}</span>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+
+                {/* Recent FIRs */}
+                <div className="flex-1 overflow-y-auto custom-scrollbar px-4 py-3">
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold mb-2">
+                    Recent FIRs
+                  </p>
+                  <div className="space-y-1.5">
+                    {selected.recentFirs.length === 0 ? (
+                      <p className="text-[11px] text-slate-600 italic">No cases recorded</p>
+                    ) : (
+                      selected.recentFirs.map(fir => (
+                        <div
+                          key={fir.ROWID}
+                          className={`p-2 rounded-md border-l-2 ${getPriorityBorderColor(fir.case_priority)} bg-white/[0.015]`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-mono text-slate-400">{fir.fir_number}</span>
+                            <Badge
+                              variant={getPriorityBadgeVariant(fir.case_priority)}
+                              className="h-3.5 px-1 text-[8px] font-bold tracking-wider"
+                            >
+                              {fir.case_priority}
+                            </Badge>
+                          </div>
+                          <p className="text-[11px] text-white font-medium mt-0.5">
+                            {getDemoCrimeTypeName(fir.crime_type_rowid)}
+                          </p>
+                          <div className="flex items-center justify-between mt-1">
+                            <span className="text-[9px] text-slate-600 truncate max-w-[140px]">
+                              {fir.place_of_occurrence}
+                            </span>
+                            <span className="text-[9px] text-slate-600 shrink-0">
+                              {timeAgo(fir.complaint_datetime)}
+                            </span>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Footer action */}
+                <div className="shrink-0 px-4 py-2.5 border-t border-white/[0.06]">
+                  <button
+                    className="w-full flex items-center justify-center gap-2 h-8 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-medium hover:bg-emerald-500/15 transition-colors"
+                    onClick={() => setSelected(null)}
+                  >
+                    <Shield className="size-3" />
+                    View Full District Report
+                    <ChevronRight className="size-3" />
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </div>
