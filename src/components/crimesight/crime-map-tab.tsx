@@ -337,7 +337,7 @@ export default function CrimeMapTab() {
   }, [selected])
 
   return (
-    <div className="flex h-full min-h-[calc(100vh-9rem)]">
+    <div className="flex h-full">
       {/* ═══ Main Area: Stats + Map ═══ */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* ─── Stats Bar with KPI Cards + Legend ─── */}

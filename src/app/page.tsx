@@ -72,7 +72,7 @@ export default function Home() {
   const Active = tabComponents[activeTab]
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0a0f1a]">
+    <div className="h-screen flex flex-col bg-[#0a0f1a]">
       {/* ─── Top Bar: Government Header ─── */}
       <header className="shrink-0 bg-[#060a12] border-b border-white/[0.06]">
         {/* Tier 1: Organization Branding */}
