@@ -60,7 +60,7 @@ interface GeoDistrict {
 const MAP_BOUNDS = { latMin: 11.4, latMax: 18.6, lngMin: 73.8, lngMax: 78.8 }
 const PADDING = 15
 const SVG_W = 900
-const SVG_H = 520
+const SVG_H = 780
 
 function projectLng(lng: number): number {
   return PADDING + ((lng - MAP_BOUNDS.lngMin) / (MAP_BOUNDS.lngMax - MAP_BOUNDS.lngMin)) * (SVG_W - 2 * PADDING)
@@ -338,60 +338,42 @@ export default function CrimeMapTab() {
 
   return (
     <div className="flex h-full min-h-0">
-      {/* ═══ Main Area: Stats + Map ═══ */}
+      {/* ═══ Main Area: Map (dominant) ═══ */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* ─── Stats Bar with KPI Cards + Legend ─── */}
-        <div className="shrink-0 px-4 pt-3 pb-2">
-          <div className="flex items-center gap-2 mb-2.5">
-            <Crosshair className="size-3.5 text-emerald-400" />
-            <span className="text-[11px] text-slate-400 font-medium uppercase tracking-wider">
-              Karnataka District Crime Density Map — 31 Districts
-            </span>
-            <div className="flex-1" />
-            <div className="flex items-center gap-3 text-[9px] text-slate-600">
-              <div className="flex items-center gap-1">
-                <div className="w-2.5 h-2.5 rounded-sm bg-emerald-500/40 border border-emerald-500/60" />
-                <span>Low</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <div className="w-2.5 h-2.5 rounded-sm bg-amber-500/40 border border-amber-500/60" />
-                <span>Moderate</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <div className="w-2.5 h-2.5 rounded-sm bg-red-500/40 border border-red-500/60" />
-                <span>High</span>
-              </div>
+        {/* ─── Compact Title Bar with Legend ─── */}
+        <div className="shrink-0 px-4 pt-2 pb-1 flex items-center gap-2">
+          <MapPin className="size-3.5 text-emerald-400" />
+          <span className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider">
+            Karnataka District Crime Density Map
+          </span>
+          <span className="text-[10px] text-slate-600">— 31 Districts</span>
+          <div className="flex-1" />
+          {/* Stat pills inline */}
+          {stats.map((s) => (
+            <div key={s.label} className="hidden lg:flex items-center gap-1 px-2 py-0.5 rounded bg-white/[0.02]">
+              <div className={`${s.color} opacity-50`}>{s.icon}</div>
+              <span className="text-[9px] text-slate-500 uppercase tracking-wider font-medium">{s.label}</span>
+              <span className={`stat-value text-[11px] font-bold ${s.color}`}>{s.value.toLocaleString()}</span>
             </div>
-          </div>
-
-          <div className="grid grid-cols-4 gap-2">
-            {stats.map((s, i) => (
-              <motion.div
-                key={s.label}
-                initial={{ opacity: 0, y: 8 }}
-                animate={loaded ? { opacity: 1, y: 0 } : {}}
-                transition={{ delay: i * 0.08, duration: 0.3 }}
-                className="glass-card px-3 py-2 flex items-center gap-2.5"
-              >
-                <div className={`${s.color} opacity-60`}>{s.icon}</div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[9px] text-slate-600 uppercase tracking-wider font-medium leading-none">{s.label}</p>
-                  <div className="flex items-baseline gap-1.5 mt-0.5">
-                    <span className={`stat-value text-base ${s.color}`}>
-                      {s.value.toLocaleString()}
-                    </span>
-                    <span className={`text-[9px] font-medium ${s.up ? 'text-emerald-400' : 'text-red-400'}`}>
-                      {s.delta}
-                    </span>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
+          ))}
+          <div className="hidden sm:flex items-center gap-2.5 text-[9px] text-slate-600 ml-2">
+            <div className="flex items-center gap-1">
+              <div className="w-2 h-2 rounded-sm bg-emerald-500/40 border border-emerald-500/60" />
+              <span>&lt;5</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <div className="w-2 h-2 rounded-sm bg-amber-500/40 border border-amber-500/60" />
+              <span>5–15</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <div className="w-2 h-2 rounded-sm bg-red-500/40 border border-red-500/60" />
+              <span>&gt;15</span>
+            </div>
           </div>
         </div>
 
-        {/* ─── SVG Choropleth Map ─── */}
-        <div className="flex-1 relative min-h-0 p-4 pt-0 flex items-center justify-center">
+        {/* ─── SVG Choropleth Map (fills all remaining space) ─── */}
+        <div className="flex-1 relative min-h-0 px-3 pb-2 flex items-center justify-center">
           <svg
             viewBox={`0 0 ${SVG_W} ${SVG_H}`}
             className="w-full h-auto max-h-full"
@@ -595,7 +577,7 @@ export default function CrimeMapTab() {
       </div>
 
       {/* ═══ Right Sidebar: District Overview + Threat Alerts ═══ */}
-      <aside className="w-80 shrink-0 border-l border-white/[0.06] flex flex-col bg-[#060a12]/40">
+      <aside className="w-64 xl:w-72 shrink-0 border-l border-white/[0.06] flex flex-col bg-[#060a12]/40">
         {/* ─── Panel 1: District Overview ─── */}
         <div className="shrink-0 border-b border-white/[0.06]">
           <div className="section-header px-4 pt-3 pb-1">District Overview</div>
