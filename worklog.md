@@ -396,7 +396,42 @@ Stage Summary:
 - File: /home/z/my-project/src/components/crimesight/crime-map-tab.tsx (rewritten)
 - File: /home/z/my-project/src/app/page.tsx (minor edit)
 - v1 layout fully restored: stat cards + map + district overview sidebar + threat alerts sidebar
-__workspace_agent_exit_code=$?
-printf "\n<<workspace_agent_exit_code:1783490607520:%s>>\n" "$__workspace_agent_exit_code"
-__workspace_agent_exit_code=$?
-printf "\n<<workspace_agent_exit_code:1783491188366:%s>>\n" "$__workspace_agent_exit_code"
+---
+Task ID: 1
+Agent: Main Agent (Palantir Technologies)
+Task: Build Palantir-grade Object Intelligence Graph in Link Analysis tab
+
+Work Log:
+- Completely rewrote /home/z/my-project/src/components/crimesight/network-tab.tsx (1267 lines → full overhaul)
+- Expanded graph ontology from 3 node types to 5: Suspect (circle), FIR Case (rounded rect), District (diamond), Officer (hexagon), Crime Type (pill)
+- Added FIR case nodes (49 visible) with priority-based coloring (Critical=red, High=orange, Medium=yellow, Low=slate)
+- Added Officer nodes (12 visible) from previously unused DEMO_OFFICERS data, linked via DEMO_ARRESTS arresting_officer_rowid
+- Implemented full-height graph layout: h-[calc(100vh-18rem)] with 1200x800 SVG viewBox
+- Built Entity Detail Panel: spring-animated slide-in from right (360px), shows full dossier per entity type
+  - Suspect: name, age, gender, arrest status badge, occupation, address, repeat offender flag, linked FIRs (clickable → FIR Registry), crime type badges
+  - Case: FIR number, priority/status badges, place, date, AI risk score bar, AI summary, linked suspects (clickable → Priority Targets), investigating officer
+  - District: name, code, case count, crime breakdown bars, "View on Geo Intelligence Map" button (cross-tab nav)
+  - Officer: rank, designation, unit, district, badge number, email
+  - Crime Type: case count, suspect count
+- Implemented search with fly-to: input at top-left, searches suspects/FIRs/officers, dropdown results, click flies camera to node at 2x zoom
+- Added node type filter pills: Suspects | FIR Cases | Districts | Officers | Crime Types with live counts, toggle visibility
+- Added stats bar: "157 entities · 192 connections" at bottom-left
+- Added ontology legend at bottom-right with all 5 node shapes + link types
+- Background grid pattern for Palantir visual depth
+- Click-to-select with dimming: unrelated nodes drop to 8% opacity, related nodes stay at 100%
+- Repeat offender suspects get dashed red ring indicator
+- Selected nodes get glow filter (SVG feGaussianBlur)
+- Link styling by type: shared-case (emerald, solid), officer-case (amber, dotted), case-district (cyan, dashed), case-crime (violet, dotted), suspect-case (white, solid)
+- Zoom (wheel), pan (drag background), drag nodes (with simulation restart)
+- Tooltip on hover with entity type, key stats
+- Cross-tab navigation wired via useCrimeSightStore: navigateToFir, navigateToDistrict, navigateToSuspect
+- Preserved all 4 sub-tabs (Crime Networks, Repeat Offenders, Linked Cases, Cross-District) unchanged
+- Summary stat cards hidden when graph is active (graph takes full height)
+- ESLint passes clean (0 errors)
+- Agent browser verified: 157 nodes, 192 links, search dropdown, fly-to, detail panel, zero console errors
+
+Stage Summary:
+- File: /home/z/my-project/src/components/crimesight/network-tab.tsx (complete rewrite)
+- 5 entity types: 62 suspects + 49 FIR cases + 19 districts + 12 officers + 15 crime types = 157 nodes
+- 192 connections across 5 link types
+- Full-height Palantir-grade intelligence ontology graph with search, filters, detail sidebar, cross-tab navigation

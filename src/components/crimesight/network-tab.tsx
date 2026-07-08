@@ -1,16 +1,14 @@
 'use client'
 
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { useCrimeSightStore } from '@/lib/store'
 import {
-  Search,
-  Users,
-  Link2,
-  MapPin,
-  AlertTriangle,
-  Network,
+  Search, Users, Link2, MapPin, AlertTriangle, Network,
+  X, User, FileText, Shield, ChevronRight, Clock, Activity,
+  Eye, Zap
 } from 'lucide-react'
 import {
   forceSimulation,
@@ -24,16 +22,67 @@ import {
   DEMO_SUSPECTS,
   DEMO_CASES,
   DEMO_ARRESTS,
+  DEMO_OFFICERS,
   getDemoDistrictName,
   getDemoCrimeTypeName,
 } from '@/lib/demo-data'
-import type { DemoSuspect, DemoCase } from '@/lib/demo-data'
+import type { DemoSuspect, DemoCase, DemoOfficer } from '@/lib/demo-data'
 
 /* ═══════════════════════════════════════════════════════════════
    TYPES
    ═══════════════════════════════════════════════════════════════ */
 
 type SubTab = 'graph' | 'networks' | 'repeaters' | 'linked' | 'cross'
+type NodeType = 'suspect' | 'case' | 'crimeType' | 'district' | 'officer'
+type LinkType = 'suspect-case' | 'case-district' | 'case-crime' | 'officer-case' | 'shared-case'
+
+interface GraphNode extends SimulationNodeDatum {
+  id: string
+  type: NodeType
+  label: string
+  color: string
+  size: number
+  // Suspect fields
+  arrestStatus?: string
+  isRepeatOffender?: boolean
+  age?: string
+  gender?: string
+  occupation?: string
+  address?: string
+  crimeTypes?: string[]
+  linkedFirs?: string[]
+  linkedCaseCount?: number
+  // Case fields
+  firNumber?: string
+  casePriority?: string
+  caseStatus?: string
+  place?: string
+  caseDate?: string
+  riskScore?: number
+  aiSummary?: string
+  linkedSuspectNames?: string[]
+  officerName?: string
+  // District fields
+  districtCode?: string
+  districtCaseCount?: number
+  districtCrimeTypeCounts?: Record<string, number>
+  // Officer fields
+  officerRank?: string
+  officerDesignation?: string
+  officerUnit?: string
+  officerDistrict?: string
+  officerBadge?: string
+  officerEmail?: string
+  // Crime type fields
+  crimeTypeCaseCount?: number
+  crimeTypeSuspectCount?: number
+}
+
+interface GraphLink extends SimulationLinkDatum<GraphNode> {
+  source: GraphNode | string
+  target: GraphNode | string
+  type: LinkType
+}
 
 interface CrimeCluster {
   crimeType: string
@@ -63,7 +112,7 @@ interface CrossDistrictEntry {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   STYLES
+   CONSTANTS
    ═══════════════════════════════════════════════════════════════ */
 
 const ARREST_BADGE: Record<string, string> = {
@@ -87,8 +136,34 @@ const CRIME_CLUSTER_COLORS: Record<string, string> = {
   'Vehicle Theft': 'bg-yellow-500/20 text-yellow-400',
 }
 
+const ARREST_NODE_COLORS: Record<string, string> = {
+  'Absconding': '#ef4444',
+  'Arrested': '#10b981',
+  'Released on Bail': '#f59e0b',
+  'In Custody': '#3b82f6',
+  'Surrendered': '#64748b',
+}
+
+const PRIORITY_COLORS: Record<string, string> = {
+  'Critical': '#ef4444',
+  'High': '#f97316',
+  'Medium': '#eab308',
+  'Low': '#64748b',
+}
+
+const SEVERITY_COLORS: Record<string, string> = {
+  'Murder': '#dc2626', 'Attempt to Murder': '#dc2626', 'Rape': '#e11d48',
+  'Dowry Death': '#e11d48', 'Human Trafficking': '#be185d',
+  'Kidnapping': '#f97316', 'Robbery': '#f97316',
+  'Narcotics': '#8b5cf6', 'Arms Act': '#a855f7', 'Rioting': '#ea580c',
+  'Assault': '#d97706', 'Cyber Crime': '#06b6d4', 'Fraud': '#7c3aed',
+  'Cheating': '#a78bfa', 'Theft': '#eab308', 'Burglary': '#ca8a04',
+  'Vehicle Theft': '#eab308', 'Chain Snatching': '#f59e0b',
+  'Excise': '#78716c', 'Road Accident': '#6b7280', 'Others': '#9ca3af',
+}
+
 const SUBTABS: { key: SubTab; label: string; icon: typeof Users }[] = [
-  { key: 'graph', label: 'Network Graph', icon: Network },
+  { key: 'graph', label: 'Intelligence Graph', icon: Network },
   { key: 'networks', label: 'Crime Networks', icon: Users },
   { key: 'repeaters', label: 'Repeat Offenders', icon: AlertTriangle },
   { key: 'linked', label: 'Linked Cases', icon: Link2 },
@@ -101,14 +176,21 @@ const FADE_UP = {
   transition: { duration: 0.25 },
 }
 
+const NODE_TYPE_CONFIG: { type: NodeType; label: string; icon: typeof User; color: string }[] = [
+  { type: 'suspect', label: 'Suspects', icon: User, color: '#f87171' },
+  { type: 'case', label: 'FIR Cases', icon: FileText, color: '#60a5fa' },
+  { type: 'district', label: 'Districts', icon: MapPin, color: '#38bdf8' },
+  { type: 'officer', label: 'Officers', icon: Shield, color: '#fbbf24' },
+  { type: 'crimeType', label: 'Crime Types', icon: Zap, color: '#a78bfa' },
+]
+
 /* ═══════════════════════════════════════════════════════════════
-   DATA COMPUTATION (CLIENT-SIDE)
+   SUB-TAB DATA COMPUTATION
    ═══════════════════════════════════════════════════════════════ */
 
 function computeCrimeClusters(): CrimeCluster[] {
   const caseMap = new Map<string, DemoCase>()
   for (const c of DEMO_CASES) caseMap.set(c.ROWID, c)
-
   const clusterMap = new Map<string, { suspects: Set<string>; cases: Set<string> }>()
   for (const s of DEMO_SUSPECTS) {
     const c = caseMap.get(s.case_rowid)
@@ -119,7 +201,6 @@ function computeCrimeClusters(): CrimeCluster[] {
     entry.suspects.add(s.suspect_name)
     entry.cases.add(c.ROWID)
   }
-
   const clusters: CrimeCluster[] = []
   for (const [ctRowid, data] of clusterMap) {
     clusters.push({
@@ -136,16 +217,12 @@ function computeCrimeClusters(): CrimeCluster[] {
 function computeRepeatOffenders(): RepeatOffenderRow[] {
   const caseMap = new Map<string, DemoCase>()
   for (const c of DEMO_CASES) caseMap.set(c.ROWID, c)
-
   const repeatSuspects = DEMO_SUSPECTS.filter(s => s.is_repeat_offender)
-
-  // Group by suspect name to compute repeat count
   const nameMap = new Map<string, DemoSuspect[]>()
   for (const s of repeatSuspects) {
     if (!nameMap.has(s.suspect_name)) nameMap.set(s.suspect_name, [])
     nameMap.get(s.suspect_name)!.push(s)
   }
-
   const rows: RepeatOffenderRow[] = []
   for (const [name, suspects] of nameMap) {
     const crimeTypes = new Set<string>()
@@ -157,12 +234,7 @@ function computeRepeatOffenders(): RepeatOffenderRow[] {
         districts.add(getDemoDistrictName(c.district_rowid))
       }
     }
-    rows.push({
-      suspect: suspects[0],
-      crimeTypes: Array.from(crimeTypes),
-      districts: Array.from(districts),
-      repeatCount: suspects.length,
-    })
+    rows.push({ suspect: suspects[0], crimeTypes: Array.from(crimeTypes), districts: Array.from(districts), repeatCount: suspects.length })
   }
   return rows.sort((a, b) => b.repeatCount - a.repeatCount)
 }
@@ -170,7 +242,6 @@ function computeRepeatOffenders(): RepeatOffenderRow[] {
 function computeLinkedCases(): LinkedCaseEntry[] {
   const caseMap = new Map<string, DemoCase>()
   for (const c of DEMO_CASES) caseMap.set(c.ROWID, c)
-
   const nameCasesMap = new Map<string, DemoCase[]>()
   for (const s of DEMO_SUSPECTS) {
     const c = caseMap.get(s.case_rowid)
@@ -178,11 +249,8 @@ function computeLinkedCases(): LinkedCaseEntry[] {
     if (!nameCasesMap.has(s.suspect_name)) nameCasesMap.set(s.suspect_name, [])
     nameCasesMap.get(s.suspect_name)!.push(c)
   }
-
   const entries: LinkedCaseEntry[] = []
   for (const [name, cases] of nameCasesMap) {
-    if (cases.length < 2) continue
-    // Deduplicate by case ROWID
     const uniqueCases = new Map<string, DemoCase>()
     for (const c of cases) uniqueCases.set(c.ROWID, c)
     const deduped = Array.from(uniqueCases.values())
@@ -195,7 +263,6 @@ function computeLinkedCases(): LinkedCaseEntry[] {
 function computeCrossDistrict(): CrossDistrictEntry[] {
   const caseMap = new Map<string, DemoCase>()
   for (const c of DEMO_CASES) caseMap.set(c.ROWID, c)
-
   const nameDistrictMap = new Map<string, Map<string, number>>()
   for (const s of DEMO_SUSPECTS) {
     const c = caseMap.get(s.case_rowid)
@@ -205,212 +272,198 @@ function computeCrossDistrict(): CrossDistrictEntry[] {
     const dm = nameDistrictMap.get(s.suspect_name)!
     dm.set(distName, (dm.get(distName) ?? 0) + 1)
   }
-
   const entries: CrossDistrictEntry[] = []
   for (const [name, distMap] of nameDistrictMap) {
     if (distMap.size < 2) continue
     const districts = Array.from(distMap.keys())
     const districtCaseCounts: Record<string, number> = {}
     let totalCases = 0
-    for (const [d, count] of distMap) {
-      districtCaseCounts[d] = count
-      totalCases += count
-    }
+    for (const [d, count] of distMap) { districtCaseCounts[d] = count; totalCases += count }
     entries.push({ suspectName: name, districts, districtCaseCounts, totalCases })
   }
   return entries.sort((a, b) => b.districts.length - a.districts.length)
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   NETWORK GRAPH — Force-Directed SVG Visualisation
+   GRAPH DATA COMPUTATION — Full Ontology with 5 Entity Types
    ═══════════════════════════════════════════════════════════════ */
-
-type NodeType = 'suspect' | 'crimeType' | 'district'
-
-type LinkType = 'suspect-crime' | 'suspect-district' | 'shared-case'
-
-interface GraphNode extends SimulationNodeDatum {
-  id: string
-  type: NodeType
-  label: string
-  color: string
-  size: number
-  arrestStatus?: string
-  crimeTypes?: string[]
-  district?: string
-  linkedCases?: number
-}
-
-interface GraphLink extends SimulationLinkDatum<GraphNode> {
-  source: GraphNode | string
-  target: GraphNode | string
-  type: LinkType
-}
-
-const ARREST_NODE_COLORS: Record<string, string> = {
-  'Absconding': '#ef4444',
-  'Arrested': '#10b981',
-  'Released on Bail': '#f59e0b',
-  'In Custody': '#3b82f6',
-  'Surrendered': '#64748b',
-}
-
-const SEVERITY_COLORS: Record<string, string> = {
-  'Murder': '#dc2626',
-  'Attempt to Murder': '#dc2626',
-  'Rape': '#e11d48',
-  'Dowry Death': '#e11d48',
-  'Human Trafficking': '#be185d',
-  'Kidnapping': '#f97316',
-  'Robbery': '#f97316',
-  'Narcotics': '#8b5cf6',
-  'Arms Act': '#a855f7',
-  'Rioting': '#ea580c',
-  'Assault': '#d97706',
-  'Cyber Crime': '#06b6d4',
-  'Fraud': '#7c3aed',
-  'Cheating': '#a78bfa',
-  'Theft': '#eab308',
-  'Burglary': '#ca8a04',
-  'Vehicle Theft': '#eab308',
-  'Chain Snatching': '#f59e0b',
-  'Excise': '#78716c',
-  'Road Accident': '#6b7280',
-  'Others': '#9ca3af',
-}
-
-function getSeverityColor(crimeType: string): string {
-  return SEVERITY_COLORS[crimeType] ?? '#9ca3af'
-}
-
-const DISTRICT_NODE_COLOR = '#38bdf8'
 
 function computeGraphData(): { nodes: GraphNode[]; links: GraphLink[] } {
   const caseMap = new Map<string, DemoCase>()
   for (const c of DEMO_CASES) caseMap.set(c.ROWID, c)
 
-  // Build suspect → unique crime types and districts
-  const suspectCrimes = new Map<string, Set<string>>()
-  const suspectDistricts = new Map<string, Set<string>>()
-  const suspectCaseCount = new Map<string, number>()
-  const suspectArrestStatus = new Map<string, string>()
+  const officerMap = new Map<string, DemoOfficer>()
+  for (const o of DEMO_OFFICERS) officerMap.set(o.ROWID, o)
+
+  // ── Aggregate suspect data by name ──
+  const suspectData = new Map<string, {
+    arrestStatus: string; isRepeat: boolean; age: string; gender: string
+    occupation: string; address: string; crimeTypes: Set<string>
+    districts: Set<string>; firs: Map<string, string>; caseIds: Set<string>
+  }>()
 
   for (const s of DEMO_SUSPECTS) {
     const c = caseMap.get(s.case_rowid)
     if (!c) continue
-    const ctName = getDemoCrimeTypeName(c.crime_type_rowid)
-    const distName = getDemoDistrictName(c.district_rowid)
-
-    if (!suspectCrimes.has(s.suspect_name)) suspectCrimes.set(s.suspect_name, new Set())
-    suspectCrimes.get(s.suspect_name)!.add(ctName)
-
-    if (!suspectDistricts.has(s.suspect_name)) suspectDistricts.set(s.suspect_name, new Set())
-    suspectDistricts.get(s.suspect_name)!.add(distName)
-
-    suspectCaseCount.set(s.suspect_name, (suspectCaseCount.get(s.suspect_name) ?? 0) + 1)
-    suspectArrestStatus.set(s.suspect_name, s.arrest_status)
+    if (!suspectData.has(s.suspect_name)) {
+      suspectData.set(s.suspect_name, {
+        arrestStatus: s.arrest_status, isRepeat: s.is_repeat_offender,
+        age: s.age, gender: s.gender, occupation: s.occupation, address: s.address,
+        crimeTypes: new Set(), districts: new Set(), firs: new Map(), caseIds: new Set(),
+      })
+    }
+    const d = suspectData.get(s.suspect_name)!
+    if (s.arrest_status === 'Absconding') d.arrestStatus = 'Absconding'
+    if (s.is_repeat_offender) d.isRepeat = true
+    d.crimeTypes.add(getDemoCrimeTypeName(c.crime_type_rowid))
+    d.districts.add(getDemoDistrictName(c.district_rowid))
+    d.firs.set(c.ROWID, c.fir_number)
+    d.caseIds.add(c.ROWID)
   }
 
-  // Collect unique crime types and districts
-  const allCrimeTypes = new Set<string>()
-  const allDistricts = new Set<string>()
-  for (const cts of suspectCrimes.values()) for (const ct of cts) allCrimeTypes.add(ct)
-  for (const ds of suspectDistricts.values()) for (const d of ds) allDistricts.add(d)
+  // ── Collect case nodes (cases with at least one suspect) ──
+  const caseSet = new Set<string>()
+  for (const [, d] of suspectData) for (const cid of d.caseIds) caseSet.add(cid)
 
+  // ── Officer → case links from arrests ──
+  const officerCaseLinks = new Map<string, Set<string>>() // officerRowid -> caseRowid[]
+  const caseOfficerLinks = new Map<string, string>() // caseRowid -> officerName
+  for (const a of DEMO_ARRESTS) {
+    if (!caseSet.has(a.case_rowid)) continue
+    if (!officerCaseLinks.has(a.arresting_officer_rowid)) officerCaseLinks.set(a.arresting_officer_rowid, new Set())
+    officerCaseLinks.get(a.arresting_officer_rowid)!.add(a.case_rowid)
+    const off = officerMap.get(a.arresting_officer_rowid)
+    if (off) caseOfficerLinks.set(a.case_rowid, off.full_name)
+  }
+
+  // ── Build nodes and links ──
   const nodes: GraphNode[] = []
   const links: GraphLink[] = []
   const nodeMap = new Map<string, GraphNode>()
 
-  const getOrAddNode = (id: string, type: NodeType, label: string, color: string, size: number, extra?: Partial<GraphNode>): GraphNode => {
+  const addNode = (id: string, node: GraphNode) => {
     if (nodeMap.has(id)) return nodeMap.get(id)!
-    const node: GraphNode = {
-      id,
-      type,
-      label,
-      color,
-      size,
-      x: undefined as unknown as number,
-      y: undefined as unknown as number,
-      fx: undefined as unknown as number,
-      fy: undefined as unknown as number,
-      vx: 0,
-      vy: 0,
-      index: nodes.length,
-      ...extra,
-    }
     nodes.push(node)
     nodeMap.set(id, node)
     return node
   }
 
-  // Add crime type nodes
+  // 1. Crime type nodes
+  const allCrimeTypes = new Set<string>()
+  for (const [, d] of suspectData) for (const ct of d.crimeTypes) allCrimeTypes.add(ct)
   for (const ct of allCrimeTypes) {
-    getOrAddNode(`ct-${ct}`, 'crimeType', ct, getSeverityColor(ct), 8)
+    const ctCases = DEMO_CASES.filter(c => getDemoCrimeTypeName(c.crime_type_rowid) === ct && caseSet.has(c.ROWID))
+    const ctSuspectCount = Array.from(suspectData.values()).filter(d => d.crimeTypes.has(ct)).length
+    addNode(`ct-${ct}`, {
+      id: `ct-${ct}`, type: 'crimeType', label: ct,
+      color: SEVERITY_COLORS[ct] ?? '#9ca3af', size: 7,
+      crimeTypeCaseCount: ctCases.length, crimeTypeSuspectCount: ctSuspectCount,
+    })
   }
 
-  // Add district nodes
-  for (const d of allDistricts) {
-    getOrAddNode(`dist-${d}`, 'district', d, DISTRICT_NODE_COLOR, 10)
+  // 2. District nodes
+  const allDistricts = new Set<string>()
+  for (const [, d] of suspectData) for (const dd of d.districts) allDistricts.add(dd)
+  for (const dName of allDistricts) {
+    const dCases = DEMO_CASES.filter(c => getDemoDistrictName(c.district_rowid) === dName && caseSet.has(c.ROWID))
+    const ctCounts: Record<string, number> = {}
+    for (const c of dCases) {
+      const ct = getDemoCrimeTypeName(c.crime_type_rowid)
+      ctCounts[ct] = (ctCounts[ct] || 0) + 1
+    }
+    addNode(`dist-${dName}`, {
+      id: `dist-${dName}`, type: 'district', label: dName,
+      color: '#38bdf8', size: 9, districtCaseCount: dCases.length, districtCrimeTypeCounts: ctCounts,
+    })
   }
 
-  // Add suspect nodes and their links
-  for (const [name, crimeTypes] of suspectCrimes) {
-    const caseCount = suspectCaseCount.get(name) ?? 1
-    const arrestStatus = suspectArrestStatus.get(name) ?? 'Unknown'
-    const nodeColor = ARREST_NODE_COLORS[arrestStatus] ?? '#64748b'
-    const size = Math.max(6, Math.min(20, 6 + caseCount * 2.5))
-    const districts = suspectDistricts.get(name)
+  // 3. Officer nodes
+  const usedOfficers = new Set<string>()
+  for (const [offRowid, caseRowids] of officerCaseLinks) {
+    if (usedOfficers.has(offRowid)) continue
+    usedOfficers.add(offRowid)
+    const off = officerMap.get(offRowid)
+    if (!off) continue
+    const rankSize = off.rank === 'SP' ? 8 : off.rank === 'DSP' ? 7 : off.rank === 'Inspector' ? 6.5 : 5.5
+    addNode(`off-${off.ROWID}`, {
+      id: `off-${off.ROWID}`, type: 'officer', label: off.full_name.split(' ').slice(0, 2).join(' '),
+      color: '#fbbf24', size: rankSize,
+      officerRank: off.rank, officerDesignation: off.designation,
+      officerUnit: off.unit_name, officerDistrict: off.district_name,
+      officerBadge: off.badge_number, officerEmail: off.email,
+    })
+  }
 
-    const suspectNode = getOrAddNode(`s-${name}`, 'suspect', name, nodeColor, size, {
-      arrestStatus,
-      crimeTypes: Array.from(crimeTypes),
-      district: districts ? Array.from(districts)[0] : undefined,
-      linkedCases: caseCount,
+  // 4. Case nodes
+  for (const caseRowid of caseSet) {
+    const c = caseMap.get(caseRowid)!
+    const ctName = getDemoCrimeTypeName(c.crime_type_rowid)
+    const distName = getDemoDistrictName(c.district_rowid)
+    const priority = c.case_priority
+    const size = priority === 'Critical' ? 6 : priority === 'High' ? 5 : 4
+    // Find linked suspect names
+    const linkedNames: string[] = []
+    for (const [name, d] of suspectData) { if (d.caseIds.has(caseRowid)) linkedNames.push(name) }
+
+    addNode(`case-${caseRowid}`, {
+      id: `case-${caseRowid}`, type: 'case', label: c.fir_number.replace('FIR/2025/KSP/', '#'),
+      color: PRIORITY_COLORS[priority] ?? '#64748b', size,
+      firNumber: c.fir_number, casePriority: priority, caseStatus: c.case_status,
+      place: c.place_of_occurrence, caseDate: c.complaint_datetime?.substring(0, 10),
+      riskScore: c.ai_risk_score, aiSummary: c.ai_summary,
+      linkedSuspectNames: linkedNames, officerName: caseOfficerLinks.get(caseRowid),
     })
 
-    // Suspect → Crime type links
-    for (const ct of crimeTypes) {
-      links.push({
-        source: suspectNode.id,
-        target: `ct-${ct}`,
-        type: 'suspect-crime',
-      })
-    }
+    // Case → district link
+    links.push({ source: `case-${caseRowid}`, target: `dist-${distName}`, type: 'case-district' })
+    // Case → crime type link
+    links.push({ source: `case-${caseRowid}`, target: `ct-${ctName}`, type: 'case-crime' })
+  }
 
-    // Suspect → District links
-    if (districts) {
-      for (const d of districts) {
-        links.push({
-          source: suspectNode.id,
-          target: `dist-${d}`,
-          type: 'suspect-district',
-        })
-      }
+  // 5. Officer → case links
+  for (const [offRowid, caseRowids] of officerCaseLinks) {
+    for (const caseRowid of caseRowids) {
+      links.push({ source: `off-${offRowid}`, target: `case-${caseRowid}`, type: 'officer-case' })
     }
   }
 
-  // Shared case links: suspects who share the same case
-  const caseSuspects = new Map<string, string[]>()
-  for (const s of DEMO_SUSPECTS) {
-    if (!caseSuspects.has(s.case_rowid)) caseSuspects.set(s.case_rowid, [])
-    const arr = caseSuspects.get(s.case_rowid)!
-    if (!arr.includes(s.suspect_name)) arr.push(s.suspect_name)
+  // 6. Suspect nodes + suspect-case links
+  for (const [name, d] of suspectData) {
+    const caseCount = d.caseIds.size
+    const nodeColor = d.arrestStatus === 'Absconding' ? '#ef4444'
+      : ARREST_NODE_COLORS[d.arrestStatus] ?? '#64748b'
+    const size = Math.max(6, Math.min(18, 5 + caseCount * 2))
+
+    addNode(`s-${name}`, {
+      id: `s-${name}`, type: 'suspect', label: name, color: nodeColor, size,
+      arrestStatus: d.arrestStatus, isRepeatOffender: d.isRepeat,
+      age: d.age, gender: d.gender, occupation: d.occupation, address: d.address,
+      crimeTypes: Array.from(d.crimeTypes), linkedFirs: Array.from(d.firs.values()),
+      linkedCaseCount: caseCount,
+    })
+
+    // Suspect → case links
+    for (const caseRowid of d.caseIds) {
+      links.push({ source: `s-${name}`, target: `case-${caseRowid}`, type: 'suspect-case' })
+    }
   }
 
-  const sharedCasePairs = new Set<string>()
-  for (const [, names] of caseSuspects) {
+  // 7. Shared-case links (suspect-suspect)
+  const caseSuspectNames = new Map<string, string[]>()
+  for (const [name, d] of suspectData) {
+    for (const caseRowid of d.caseIds) {
+      if (!caseSuspectNames.has(caseRowid)) caseSuspectNames.set(caseRowid, [])
+      caseSuspectNames.get(caseRowid)!.push(name)
+    }
+  }
+  const sharedPairs = new Set<string>()
+  for (const [, names] of caseSuspectNames) {
     for (let i = 0; i < names.length; i++) {
       for (let j = i + 1; j < names.length; j++) {
-        const a = names[i]
-        const b = names[j]
-        const pairKey = [a, b].sort().join('|||')
-        if (!sharedCasePairs.has(pairKey)) {
-          sharedCasePairs.add(pairKey)
-          links.push({
-            source: `s-${a}`,
-            target: `s-${b}`,
-            type: 'shared-case',
-          })
+        const key = [names[i], names[j]].sort().join('|||')
+        if (!sharedPairs.has(key)) {
+          sharedPairs.add(key)
+          links.push({ source: `s-${names[i]}`, target: `s-${names[j]}`, type: 'shared-case' })
         }
       }
     }
@@ -419,58 +472,399 @@ function computeGraphData(): { nodes: GraphNode[]; links: GraphLink[] } {
   return { nodes, links }
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   ENTITY DETAIL PANEL — Slides in from right
+   ═══════════════════════════════════════════════════════════════ */
+
+function EntityDetailPanel({ node, onClose }: { node: GraphNode; onClose: () => void }) {
+  const { navigateToFir, navigateToDistrict, navigateToSuspect } = useCrimeSightStore()
+
+  const priorityBadge: Record<string, string> = {
+    'Critical': 'bg-red-500/15 text-red-400 border-red-500/30',
+    'High': 'bg-orange-500/15 text-orange-400 border-orange-500/30',
+    'Medium': 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30',
+    'Low': 'bg-slate-500/15 text-slate-400 border-slate-500/30',
+  }
+
+  const statusBadge: Record<string, string> = {
+    'Under Investigation': 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
+    'Open': 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+    'Closed': 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+    'Charge Sheet Filed': 'bg-violet-500/15 text-violet-400 border-violet-500/30',
+    'Transfer Pending': 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+  }
+
+  const typeLabels: Record<NodeType, string> = {
+    suspect: 'SUSPECT DOSSIER', case: 'CASE INTELLIGENCE', district: 'DISTRICT PROFILE',
+    officer: 'OFFICER RECORD', crimeType: 'CRIME TYPE ANALYSIS',
+  }
+
+  const typeIcons: Record<NodeType, typeof User> = {
+    suspect: User, case: FileText, district: MapPin, officer: Shield, crimeType: Zap,
+  }
+
+  const Icon = typeIcons[node.type]
+
+  return (
+    <motion.div
+      initial={{ x: '100%', opacity: 0 }}
+      animate={{ x: 0, opacity: 1 }}
+      exit={{ x: '100%', opacity: 0 }}
+      transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+      className="absolute right-0 top-0 bottom-0 w-[360px] bg-[#0a0f1a]/95 backdrop-blur-xl border-l border-white/[0.06] z-40 flex flex-col"
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06] shrink-0">
+        <div className="flex items-center gap-2">
+          <Icon className="w-3.5 h-3.5" style={{ color: node.color }} />
+          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+            {typeLabels[node.type]}
+          </span>
+        </div>
+        <button onClick={onClose} className="p-1 rounded hover:bg-white/5 text-slate-500 hover:text-slate-300 transition-colors">
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      {/* Content */}
+      <div className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4">
+        {/* Name / Title */}
+        <div className="flex items-start gap-3">
+          <div
+            className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 text-sm font-bold"
+            style={{ backgroundColor: `${node.color}20`, color: node.color, border: `1px solid ${node.color}40` }}
+          >
+            {node.type === 'suspect' && <span>{node.label.split(' ').map(w => w[0]).join('').slice(0, 2)}</span>}
+            {node.type === 'case' && <FileText className="w-4 h-4" />}
+            {node.type === 'district' && <MapPin className="w-4 h-4" />}
+            {node.type === 'officer' && <Shield className="w-4 h-4" />}
+            {node.type === 'crimeType' && <Zap className="w-4 h-4" />}
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-white truncate">{node.label}</h3>
+            {node.type === 'suspect' && (
+              <p className="text-[11px] text-slate-500">{node.age}y · {node.gender} · {node.occupation}</p>
+            )}
+            {node.type === 'officer' && (
+              <p className="text-[11px] text-slate-500">{node.officerRank} — {node.officerDesignation}</p>
+            )}
+            {node.type === 'district' && (
+              <p className="text-[11px] text-slate-500">{node.districtCode} · {node.districtCaseCount} cases</p>
+            )}
+            {node.type === 'crimeType' && (
+              <p className="text-[11px] text-slate-500">{node.crimeTypeCaseCount} cases · {node.crimeTypeSuspectCount} suspects</p>
+            )}
+          </div>
+        </div>
+
+        {/* ── SUSPECT DETAILS ── */}
+        {node.type === 'suspect' && (
+          <>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">Arrest Status</span>
+                <Badge variant="outline" className={`text-[10px] ${ARREST_BADGE[node.arrestStatus ?? ''] ?? ''}`}>
+                  {node.arrestStatus}
+                </Badge>
+              </div>
+              {node.address && (
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">Address</span>
+                  <p className="text-[12px] text-slate-400 mt-0.5">{node.address}</p>
+                </div>
+              )}
+              {node.isRepeatOffender && (
+                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-red-500/8 border border-red-500/15">
+                  <AlertTriangle className="w-3 h-3 text-red-400" />
+                  <span className="text-[10px] font-semibold text-red-400 uppercase tracking-wider">Repeat Offender</span>
+                </div>
+              )}
+            </div>
+
+            {/* Linked Cases */}
+            {node.linkedFirs && node.linkedFirs.length > 0 && (
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">
+                  Linked Cases ({node.linkedFirs.length})
+                </span>
+                <div className="mt-1.5 space-y-1">
+                  {node.linkedFirs.map(fir => (
+                    <button
+                      key={fir}
+                      onClick={() => { const id = fir.replace('FIR/2025/KSP/', 'case-'); navigateToFir(id) }}
+                      className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded hover:bg-white/[0.03] transition-colors group"
+                    >
+                      <FileText className="w-3 h-3 text-blue-400/60 shrink-0" />
+                      <span className="text-[11px] font-mono text-blue-300 group-hover:text-blue-200">{fir}</span>
+                      <ChevronRight className="w-3 h-3 text-slate-700 ml-auto opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Crime Types */}
+            {node.crimeTypes && node.crimeTypes.length > 0 && (
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">Crime Types</span>
+                <div className="flex flex-wrap gap-1 mt-1.5">
+                  {node.crimeTypes.map(ct => (
+                    <Badge key={ct} variant="outline" className="text-[10px] px-1.5 py-0 bg-white/[0.03] border-white/[0.06] text-slate-300">
+                      {ct}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* ── CASE DETAILS ── */}
+        {node.type === 'case' && (
+          <>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Badge variant="outline" className={`text-[10px] ${priorityBadge[node.casePriority ?? ''] ?? ''}`}>
+                  {node.casePriority}
+                </Badge>
+                <Badge variant="outline" className={`text-[10px] ${statusBadge[node.caseStatus ?? ''] ?? ''}`}>
+                  {node.caseStatus}
+                </Badge>
+              </div>
+              {node.place && (
+                <div className="flex items-center gap-2 text-[12px] text-slate-400">
+                  <MapPin className="w-3 h-3 text-slate-600" />
+                  {node.place}
+                </div>
+              )}
+              {node.caseDate && (
+                <div className="flex items-center gap-2 text-[12px] text-slate-500">
+                  <Clock className="w-3 h-3" />
+                  {node.caseDate}
+                </div>
+              )}
+            </div>
+
+            {/* Risk Score */}
+            {node.riskScore !== undefined && (
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">AI Risk Score</span>
+                  <span className="text-xs font-bold tabular-nums" style={{
+                    color: node.riskScore >= 70 ? '#ef4444' : node.riskScore >= 40 ? '#f59e0b' : '#10b981'
+                  }}>{node.riskScore}</span>
+                </div>
+                <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
+                  <div className="h-full rounded-full transition-all" style={{
+                    width: `${node.riskScore}%`,
+                    backgroundColor: node.riskScore >= 70 ? '#ef4444' : node.riskScore >= 40 ? '#f59e0b' : '#10b981'
+                  }} />
+                </div>
+              </div>
+            )}
+
+            {/* AI Summary */}
+            {node.aiSummary && (
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">AI Assessment</span>
+                <p className="text-[12px] text-slate-400 mt-1 leading-relaxed">{node.aiSummary}</p>
+              </div>
+            )}
+
+            {/* Linked Suspects */}
+            {node.linkedSuspectNames && node.linkedSuspectNames.length > 0 && (
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">
+                  Linked Suspects ({node.linkedSuspectNames.length})
+                </span>
+                <div className="space-y-1 mt-1.5">
+                  {node.linkedSuspectNames.map(name => (
+                    <button
+                      key={name}
+                      onClick={() => navigateToSuspect(name)}
+                      className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded hover:bg-white/[0.03] transition-colors group"
+                    >
+                      <User className="w-3 h-3 text-red-400/60 shrink-0" />
+                      <span className="text-[12px] text-slate-300 group-hover:text-white">{name}</span>
+                      <ChevronRight className="w-3 h-3 text-slate-700 ml-auto opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Investigating Officer */}
+            {node.officerName && (
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">Investigating Officer</span>
+                <div className="flex items-center gap-2 mt-1.5 px-2.5 py-1.5 rounded bg-white/[0.02]">
+                  <Shield className="w-3 h-3 text-amber-400/60" />
+                  <span className="text-[12px] text-slate-300">{node.officerName}</span>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* ── DISTRICT DETAILS ── */}
+        {node.type === 'district' && (
+          <>
+            <button
+              onClick={() => navigateToDistrict(`dist-${node.label}`)}
+              className="flex items-center gap-2 w-full text-left px-3 py-2 rounded bg-emerald-500/8 border border-emerald-500/15 hover:bg-emerald-500/12 transition-colors group"
+            >
+              <MapPin className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="text-[11px] text-emerald-400 font-medium">View on Geo Intelligence Map</span>
+              <ChevronRight className="w-3 h-3 text-emerald-500 ml-auto opacity-0 group-hover:opacity-100 transition-opacity" />
+            </button>
+            {node.districtCrimeTypeCounts && Object.keys(node.districtCrimeTypeCounts).length > 0 && (
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">Crime Breakdown</span>
+                <div className="mt-1.5 space-y-1.5">
+                  {Object.entries(node.districtCrimeTypeCounts)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 8)
+                    .map(([ct, count]) => (
+                      <div key={ct} className="flex items-center gap-2">
+                        <span className="text-[11px] text-slate-400 w-24 truncate">{ct}</span>
+                        <div className="flex-1 h-1 bg-white/5 rounded-full overflow-hidden">
+                          <div
+                            className="h-full rounded-full"
+                            style={{
+                              width: `${Math.min(100, count * 15)}%`,
+                              backgroundColor: SEVERITY_COLORS[ct] ?? '#64748b',
+                            }}
+                          />
+                        </div>
+                        <span className="text-[10px] text-slate-500 tabular-nums w-5 text-right">{count}</span>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* ── OFFICER DETAILS ── */}
+        {node.type === 'officer' && (
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="px-2.5 py-2 rounded bg-white/[0.02]">
+                <span className="text-[9px] uppercase tracking-wider text-slate-600">Rank</span>
+                <p className="text-[12px] text-slate-300 font-medium mt-0.5">{node.officerRank}</p>
+              </div>
+              <div className="px-2.5 py-2 rounded bg-white/[0.02]">
+                <span className="text-[9px] uppercase tracking-wider text-slate-600">Badge</span>
+                <p className="text-[12px] text-slate-300 font-mono mt-0.5">{node.officerBadge}</p>
+              </div>
+            </div>
+            <div>
+              <span className="text-[9px] uppercase tracking-wider text-slate-600">Unit</span>
+              <p className="text-[12px] text-slate-400 mt-0.5">{node.officerUnit}</p>
+            </div>
+            <div>
+              <span className="text-[9px] uppercase tracking-wider text-slate-600">District</span>
+              <p className="text-[12px] text-slate-400 mt-0.5">{node.officerDistrict}</p>
+            </div>
+            {node.officerEmail && (
+              <div>
+                <span className="text-[9px] uppercase tracking-wider text-slate-600">Email</span>
+                <p className="text-[12px] text-slate-500 font-mono mt-0.5">{node.officerEmail}</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── CRIME TYPE DETAILS ── */}
+        {node.type === 'crimeType' && (
+          <div className="grid grid-cols-2 gap-2">
+            <div className="px-2.5 py-2 rounded bg-white/[0.02]">
+              <span className="text-[9px] uppercase tracking-wider text-slate-600">Total Cases</span>
+              <p className="text-lg font-bold tabular-nums mt-0.5" style={{ color: node.color }}>
+                {node.crimeTypeCaseCount}
+              </p>
+            </div>
+            <div className="px-2.5 py-2 rounded bg-white/[0.02]">
+              <span className="text-[9px] uppercase tracking-wider text-slate-600">Suspects</span>
+              <p className="text-lg font-bold tabular-nums text-slate-300 mt-0.5">
+                {node.crimeTypeSuspectCount}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+    </motion.div>
+  )
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   NETWORK GRAPH PANEL — Full-Height Palantir Intelligence Graph
+   ═══════════════════════════════════════════════════════════════ */
+
 function NetworkGraphPanel() {
   const svgRef = useRef<SVGSVGElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const nodesRef = useRef<GraphNode[]>([])
   const linksRef = useRef<GraphLink[]>([])
   const simRef = useRef<ReturnType<typeof forceSimulation<GraphNode>> | null>(null)
-  const [transform, setTransform] = useState({ x: 0, y: 0, k: 1 })
-  const transformRef = useRef({ x: 0, y: 0, k: 1 })
+  const [transform, setTransform] = useState({ x: 0, y: 0, k: 0.85 })
+  const transformRef = useRef({ x: 0, y: 0, k: 0.85 })
   const [tick, setTick] = useState(0)
   const [hoveredNode, setHoveredNode] = useState<GraphNode | null>(null)
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 })
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchResults, setSearchResults] = useState<GraphNode[]>([])
+  const [showSearchDropdown, setShowSearchDropdown] = useState(false)
+  const [visibleTypes, setVisibleTypes] = useState<Set<NodeType>>(new Set(['suspect', 'case', 'crimeType', 'district', 'officer']))
+  const searchInputRef = useRef<HTMLInputElement>(null)
+
   const dragRef = useRef<{ nodeId: string | null; startX: number; startY: number; moved: boolean }>({
-    nodeId: null,
-    startX: 0,
-    startY: 0,
-    moved: false,
+    nodeId: null, startX: 0, startY: 0, moved: false,
   })
 
   const { nodes, links } = useMemo(() => computeGraphData(), [])
 
+  // Node counts by type
+  const nodeCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const n of nodes) counts[n.type] = (counts[n.type] || 0) + 1
+    return counts
+  }, [nodes])
+
+  const visibleNodes = useMemo(() => nodes.filter(n => visibleTypes.has(n.type)), [nodes, visibleTypes])
+  const visibleLinks = useMemo(() => {
+    const vIds = new Set(visibleNodes.map(n => n.id))
+    return links.filter(l => {
+      const sId = typeof l.source === 'string' ? l.source : (l.source as GraphNode).id
+      const tId = typeof l.target === 'string' ? l.target : (l.target as GraphNode).id
+      return vIds.has(sId) && vIds.has(tId)
+    })
+  }, [links, visibleNodes])
+
   useEffect(() => {
     nodesRef.current = nodes
     linksRef.current = links
-
     const sim = forceSimulation<GraphNode>(nodes)
-      .force(
-        'link',
-        forceLink<GraphNode, GraphLink>(links)
-          .id(d => d.id)
-          .distance(d => {
-            if (d.type === 'shared-case') return 60
-            return 120
-          })
-          .strength(d => {
-            if (d.type === 'shared-case') return 0.6
-            if (d.type === 'suspect-district') return 0.1
-            return 0.3
-          })
-      )
-      .force('charge', forceManyBody().strength(-200))
-      .force('center', forceCenter(500, 250))
-      .force('collide', forceCollide<GraphNode>().radius(d => d.size + 4))
+      .force('link', forceLink<GraphNode, GraphLink>(links).id(d => d.id).distance(d => {
+        if (d.type === 'shared-case') return 50
+        if (d.type === 'case-district' || d.type === 'case-crime') return 80
+        if (d.type === 'officer-case') return 100
+        return 60
+      }).strength(d => {
+        if (d.type === 'shared-case') return 0.5
+        if (d.type === 'case-district') return 0.05
+        if (d.type === 'case-crime') return 0.08
+        if (d.type === 'officer-case') return 0.1
+        return 0.3
+      }))
+      .force('charge', forceManyBody().strength(d => d.type === 'district' || d.type === 'crimeType' ? -400 : -150))
+      .force('center', forceCenter(600, 400))
+      .force('collide', forceCollide<GraphNode>().radius(d => d.size + 3))
       .alphaDecay(0.02)
-
     sim.on('tick', () => setTick(t => t + 1))
-
     simRef.current = sim
-
-    return () => {
-      sim.stop()
-    }
+    return () => { sim.stop() }
   }, [nodes, links])
 
   const updateTransform = useCallback((next: { x: number; y: number; k: number }) => {
@@ -478,24 +872,19 @@ function NetworkGraphPanel() {
     setTransform(next)
   }, [])
 
-  // Zoom & pan handlers
   const handleWheel = useCallback((e: React.WheelEvent) => {
     e.preventDefault()
     const t = transformRef.current
     const scale = e.deltaY > 0 ? 0.9 : 1.1
-    const newK = Math.max(0.2, Math.min(4, t.k * scale))
+    const newK = Math.max(0.15, Math.min(5, t.k * scale))
     const rect = (e.currentTarget as SVGSVGElement).getBoundingClientRect()
     const mx = e.clientX - rect.left
     const my = e.clientY - rect.top
-    updateTransform({
-      x: mx - (mx - t.x) * (newK / t.k),
-      y: my - (my - t.y) * (newK / t.k),
-      k: newK,
-    })
+    updateTransform({ x: mx - (mx - t.x) * (newK / t.k), y: my - (my - t.y) * (newK / t.k), k: newK })
   }, [updateTransform])
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    if ((e.target as Element).closest('.graph-node')) return
+    if ((e.target as Element).closest('.graph-node') || (e.target as Element).closest('.graph-overlay')) return
     setSelectedNode(null)
     dragRef.current = { nodeId: '__pan__', startX: e.clientX, startY: e.clientY, moved: false }
     const onMove = (ev: MouseEvent) => {
@@ -507,45 +896,30 @@ function NetworkGraphPanel() {
       dragRef.current.startX = ev.clientX
       dragRef.current.startY = ev.clientY
     }
-    const onUp = () => {
-      window.removeEventListener('mousemove', onMove)
-      window.removeEventListener('mouseup', onUp)
-    }
+    const onUp = () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp) }
     window.addEventListener('mousemove', onMove)
     window.addEventListener('mouseup', onUp)
-  }, [])
+  }, [updateTransform])
 
-  // Drag node handler
   const handleNodeMouseDown = useCallback((nodeId: string, e: React.MouseEvent) => {
     e.stopPropagation()
     dragRef.current = { nodeId, startX: e.clientX, startY: e.clientY, moved: false }
     const sim = simRef.current
     const node = nodesRef.current.find(n => n.id === nodeId)
-    if (sim && node) {
-      node.fx = node.x
-      node.fy = node.y
-      sim.alphaTarget(0.3).restart()
-    }
+    if (sim && node) { node.fx = node.x; node.fy = node.y; sim.alphaTarget(0.3).restart() }
     const onMove = (ev: MouseEvent) => {
       dragRef.current.moved = true
       const dx = (ev.clientX - dragRef.current.startX) / transformRef.current.k
       const dy = (ev.clientY - dragRef.current.startY) / transformRef.current.k
-      if (node) {
-        node.fx = (node.fx ?? node.x) + dx
-        node.fy = (node.fy ?? node.y) + dy
-      }
+      if (node) { node.fx = (node.fx ?? node.x) + dx; node.fy = (node.fy ?? node.y) + dy }
       dragRef.current.startX = ev.clientX
       dragRef.current.startY = ev.clientY
       sim?.alpha(0.3).restart()
     }
     const onUp = () => {
-      if (node) {
-        node.fx = undefined as unknown as number
-        node.fy = undefined as unknown as number
-      }
+      if (node) { node.fx = undefined as unknown as number; node.fy = undefined as unknown as number }
       sim?.alphaTarget(0)
-      window.removeEventListener('mousemove', onMove)
-      window.removeEventListener('mouseup', onUp)
+      window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp)
     }
     window.addEventListener('mousemove', onMove)
     window.addEventListener('mouseup', onUp)
@@ -553,20 +927,16 @@ function NetworkGraphPanel() {
 
   const handleNodeClick = useCallback((node: GraphNode) => {
     if (dragRef.current.moved) return
-    if (selectedNode?.id === node.id) {
-      setSelectedNode(null)
-    } else {
-      setSelectedNode(node)
-    }
-  }, [selectedNode])
+    setSelectedNode(prev => prev?.id === node.id ? null : node)
+  }, [])
 
-  // Determine highlighted set
+  // Highlighted set for selection
   const highlightedIds = useMemo(() => {
     if (!selectedNode) return null
     const ids = new Set<string>([selectedNode.id])
     for (const l of links) {
-      const sId = (typeof l.source === 'string' ? l.source : (l.source as GraphNode).id)
-      const tId = (typeof l.target === 'string' ? l.target : (l.target as GraphNode).id)
+      const sId = typeof l.source === 'string' ? l.source : (l.source as GraphNode).id
+      const tId = typeof l.target === 'string' ? l.target : (l.target as GraphNode).id
       if (sId === selectedNode.id) ids.add(tId)
       if (tId === selectedNode.id) ids.add(sId)
     }
@@ -575,211 +945,390 @@ function NetworkGraphPanel() {
 
   const dimmed = selectedNode !== null
 
+  // Search
+  const handleSearch = useCallback((q: string) => {
+    setSearchQuery(q)
+    if (q.length < 2) { setSearchResults([]); setShowSearchDropdown(false); return }
+    const lq = q.toLowerCase()
+    const results = nodes.filter(n => {
+      const label = n.label.toLowerCase()
+      if (label.includes(lq)) return true
+      if (n.type === 'suspect' && n.linkedFirs?.some(f => f.toLowerCase().includes(lq))) return true
+      if (n.type === 'case' && n.firNumber?.toLowerCase().includes(lq)) return true
+      return false
+    }).slice(0, 8)
+    setSearchResults(results)
+    setShowSearchDropdown(results.length > 0)
+  }, [nodes])
+
+  const flyToNode = useCallback((node: GraphNode) => {
+    if (!node.x || !node.y) return
+    const k = 2
+    const tx = 600 - node.x * k
+    const ty = 400 - node.y * k
+    updateTransform({ x: tx, y: ty, k })
+    setSelectedNode(node)
+    setShowSearchDropdown(false)
+    setSearchQuery('')
+  }, [updateTransform])
+
+  const toggleType = useCallback((type: NodeType) => {
+    setVisibleTypes(prev => {
+      const next = new Set(prev)
+      if (next.has(type)) { if (next.size > 1) next.delete(type) } else next.add(type)
+      return next
+    })
+  }, [])
+
   const tooltipStyle: React.CSSProperties = {
-    position: 'absolute',
-    pointerEvents: 'none',
-    zIndex: 50,
-    transition: 'opacity 0.15s',
-    opacity: hoveredNode ? 1 : 0,
-    left: mousePos.x + 14,
-    top: mousePos.y + 14,
+    position: 'absolute', pointerEvents: 'none', zIndex: 50,
+    transition: 'opacity 0.15s', opacity: hoveredNode ? 1 : 0,
+    left: mousePos.x + 14, top: mousePos.y + 14,
   }
 
+  const linkCount = visibleLinks.length
+
   return (
-    <div>
-      <div className="section-header flex items-center gap-2">
-        <Network className="w-3.5 h-3.5 text-emerald-500" />
-        Force-Directed Network Graph
+    <div className="relative" style={{ height: 'calc(100vh - 18rem)' }}>
+      {/* ── Search Bar ── */}
+      <div className="graph-overlay absolute top-3 left-3 z-30 w-72">
+        <div className="relative">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
+          <Input
+            ref={searchInputRef}
+            value={searchQuery}
+            onChange={e => handleSearch(e.target.value)}
+            onFocus={() => searchResults.length > 0 && setShowSearchDropdown(true)}
+            onBlur={() => setTimeout(() => setShowSearchDropdown(false), 200)}
+            placeholder="Search suspects, FIRs, officers..."
+            className="pl-8 pr-8 h-8 text-[12px] bg-[#0a0f1a]/90 backdrop-blur-sm border-white/[0.08] rounded-md text-slate-200 placeholder:text-slate-600"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => { setSearchQuery(''); setSearchResults([]); setShowSearchDropdown(false) }}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-400"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+        {/* Search dropdown */}
+        {showSearchDropdown && (
+          <div className="absolute top-full left-0 right-0 mt-1 bg-[#0d1117] border border-white/[0.08] rounded-md shadow-xl overflow-hidden z-50">
+            {searchResults.map(node => {
+              const typeLabel = node.type === 'suspect' ? 'Suspect' : node.type === 'case' ? 'FIR Case' : node.type === 'officer' ? 'Officer' : node.type === 'district' ? 'District' : 'Crime Type'
+              return (
+                <button
+                  key={node.id}
+                  onClick={() => flyToNode(node)}
+                  className="flex items-center gap-2.5 w-full px-3 py-2 hover:bg-white/[0.04] transition-colors text-left"
+                >
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: node.color }} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[12px] text-slate-200 truncate">{node.label}</p>
+                    <p className="text-[10px] text-slate-600">{typeLabel}</p>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        )}
       </div>
-      <div ref={containerRef} className="glass-card p-4 relative" style={{ height: 540 }}>
+
+      {/* ── Filter Pills ── */}
+      <div className="graph-overlay absolute top-3 right-3 z-30">
+        <div className="flex items-center gap-1 bg-[#0a0f1a]/90 backdrop-blur-sm border border-white/[0.06] rounded-md p-1">
+          {NODE_TYPE_CONFIG.map(cfg => {
+            const Icon = cfg.icon
+            const active = visibleTypes.has(cfg.type)
+            return (
+              <button
+                key={cfg.type}
+                onClick={() => toggleType(cfg.type)}
+                className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] font-medium transition-all duration-150 ${
+                  active
+                    ? 'bg-white/[0.06] text-slate-200'
+                    : 'text-slate-600 hover:text-slate-400'
+                }`}
+              >
+                <Icon className="w-3 h-3" style={{ color: active ? cfg.color : undefined }} />
+                <span className="hidden lg:inline">{cfg.label}</span>
+                <span className="tabular-nums text-[9px] text-slate-500">{nodeCounts[cfg.type] || 0}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* ── Stats Bar ── */}
+      <div className="graph-overlay absolute bottom-3 left-3 z-30">
+        <div className="flex items-center gap-3 bg-[#0a0f1a]/80 backdrop-blur-sm border border-white/[0.04] rounded-md px-3 py-1.5">
+          <span className="text-[10px] text-slate-600 tabular-nums">
+            <span className="text-slate-400 font-medium">{visibleNodes.length}</span> entities
+          </span>
+          <span className="text-slate-700">·</span>
+          <span className="text-[10px] text-slate-600 tabular-nums">
+            <span className="text-slate-400 font-medium">{linkCount}</span> connections
+          </span>
+        </div>
+      </div>
+
+      {/* ── Legend ── */}
+      <div className="graph-overlay absolute bottom-3 right-3 z-30 pointer-events-none">
+        <div className="bg-[#0a0f1a]/80 backdrop-blur-sm border border-white/[0.04] rounded-md p-2.5 text-[9px] space-y-1.5">
+          <div className="font-semibold text-slate-500 text-[10px] uppercase tracking-wider">Ontology</div>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+            {[
+              { shape: 'circle', color: '#f87171', label: 'Suspect' },
+              { shape: 'rect', color: '#60a5fa', label: 'FIR Case' },
+              { shape: 'diamond', color: '#38bdf8', label: 'District' },
+              { shape: 'hexagon', color: '#fbbf24', label: 'Officer' },
+              { shape: 'pill', color: '#a78bfa', label: 'Crime Type' },
+            ].map(item => (
+              <div key={item.label} className="flex items-center gap-1.5">
+                {item.shape === 'circle' && <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />}
+                {item.shape === 'rect' && <span className="w-3.5 h-2 rounded-sm" style={{ backgroundColor: item.color, opacity: 0.7 }} />}
+                {item.shape === 'diamond' && <span className="w-2.5 h-2.5 rotate-45 rounded-sm" style={{ backgroundColor: item.color, opacity: 0.7 }} />}
+                {item.shape === 'hexagon' && <span className="w-3 h-2.5 rounded-sm" style={{ backgroundColor: item.color, opacity: 0.7, clipPath: 'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)' }} />}
+                {item.shape === 'pill' && <span className="w-4 h-2 rounded-full" style={{ backgroundColor: item.color, opacity: 0.5 }} />}
+                <span className="text-slate-500">{item.label}</span>
+              </div>
+            ))}
+          </div>
+          <div className="border-t border-white/[0.04] pt-1.5 mt-1 space-y-1">
+            <div className="flex items-center gap-1.5">
+              <span className="w-4 h-px bg-emerald-500/60" />
+              <span className="text-slate-600">Shared Case</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-4 h-px bg-white/20" />
+              <span className="text-slate-600">Link</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-4 h-px border-t border-dashed border-white/20" />
+              <span className="text-slate-600">Location</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── SVG Graph ── */}
+      <div ref={containerRef} className="w-full h-full rounded-lg overflow-hidden border border-white/[0.04]" style={{ background: '#080c16' }}>
         <svg
           ref={svgRef}
-          className="w-full h-full cursor-grab active:cursor-grabbing"
-          viewBox="0 0 1000 500"
+          className="w-full h-full cursor-grab active:cursor-grabbing select-none"
+          viewBox="0 0 1200 800"
           onWheel={handleWheel}
           onMouseDown={handleMouseDown}
           onMouseMove={e => {
             const rect = e.currentTarget.getBoundingClientRect()
             setMousePos({ x: e.clientX - rect.left, y: e.clientY - rect.top })
           }}
-          style={{ background: '#0a0f1a', borderRadius: 8 }}
         >
+          {/* Grid pattern */}
           <defs>
+            <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.015)" strokeWidth="0.5" />
+            </pattern>
             <filter id="glow">
-              <feGaussianBlur stdDeviation="3" result="blur" />
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="glow-sm">
+              <feGaussianBlur stdDeviation="2" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
               </feMerge>
             </filter>
           </defs>
-          <g transform={`translate(${transform.x},${transform.y}) scale(${transform.k})`}>
-            {/* Edges */}
-            {links.map((link, i) => {
-              const s = link.source as GraphNode
-              const tgt = link.target as GraphNode
-              const isHighlighted = selectedNode && (
-                (s.id === selectedNode.id || tgt.id === selectedNode.id) &&
-                link.type === 'shared-case'
-              )
-              const isNormalHighlighted = selectedNode && (
-                s.id === selectedNode.id || tgt.id === selectedNode.id
-              )
-              const isDimmed = dimmed && !isNormalHighlighted
+          <rect width="1200" height="800" fill="url(#grid)" />
 
-              let stroke = 'rgba(255,255,255,0.1)'
-              let strokeWidth = 1
-              let strokeDasharray = 'none'
-              let opacity = isDimmed ? 0.03 : 1
+          <g transform={`translate(${transform.x},${transform.y}) scale(${transform.k})`}>
+            {/* ── Links ── */}
+            {visibleLinks.map((link, i) => {
+              const s = link.source as GraphNode
+              const t = link.target as GraphNode
+              const sId = s.id
+              const tId = t.id
+              const isRelated = highlightedIds?.has(sId) && highlightedIds?.has(tId)
+              const isDimmed = dimmed && !isRelated
+
+              let stroke = 'rgba(255,255,255,0.06)'
+              let strokeWidth = 0.5
+              let strokeDasharray = ''
+              let opacity = isDimmed ? 0.02 : 1
 
               if (link.type === 'shared-case') {
-                stroke = isHighlighted ? 'rgba(16,185,129,0.7)' : 'rgba(16,185,129,0.12)'
-                strokeWidth = isHighlighted ? 2.5 : 1.5
-              } else if (link.type === 'suspect-district') {
-                stroke = 'rgba(255,255,255,0.08)'
+                stroke = isRelated ? 'rgba(16,185,129,0.8)' : 'rgba(16,185,129,0.1)'
+                strokeWidth = isRelated ? 2.5 : 1
+              } else if (link.type === 'officer-case') {
+                stroke = isRelated ? 'rgba(251,191,36,0.6)' : 'rgba(251,191,36,0.06)'
+                strokeWidth = isRelated ? 1.5 : 0.5
+                strokeDasharray = '3 2'
+              } else if (link.type === 'case-district') {
+                stroke = isRelated ? 'rgba(56,189,248,0.4)' : 'rgba(56,189,248,0.04)'
+                strokeWidth = isRelated ? 1 : 0.4
                 strokeDasharray = '4 3'
-                strokeWidth = 0.8
-              } else {
-                if (isNormalHighlighted) {
-                  stroke = 'rgba(255,255,255,0.4)'
+              } else if (link.type === 'case-crime') {
+                stroke = isRelated ? 'rgba(167,139,250,0.4)' : 'rgba(167,139,250,0.04)'
+                strokeWidth = isRelated ? 1 : 0.4
+                strokeDasharray = '2 2'
+              } else if (link.type === 'suspect-case') {
+                if (isRelated) {
+                  stroke = 'rgba(255,255,255,0.35)'
                   strokeWidth = 1.2
                 }
               }
 
               return (
                 <line
-                  key={`link-${i}`}
-                  x1={s.x ?? 0}
-                  y1={s.y ?? 0}
-                  x2={tgt.x ?? 0}
-                  y2={tgt.y ?? 0}
+                  key={`l-${i}`}
+                  x1={s.x ?? 0} y1={s.y ?? 0}
+                  x2={t.x ?? 0} y2={t.y ?? 0}
                   stroke={stroke}
                   strokeWidth={strokeWidth / transform.k}
-                  strokeDasharray={strokeDasharray !== 'none' ? `${4 / transform.k} ${3 / transform.k}` : 'none'}
+                  strokeDasharray={strokeDasharray ? `${strokeDasharray.split(' ').map(v => Number(v) / transform.k).join(' ')}` : ''}
                   opacity={opacity}
                 />
               )
             })}
 
-            {/* Nodes */}
-            {nodes.map(node => {
+            {/* ── Nodes ── */}
+            {visibleNodes.map(node => {
               const isSelected = selectedNode?.id === node.id
               const isHovered = hoveredNode?.id === node.id
               const isRelated = highlightedIds?.has(node.id)
               const isDimmed = dimmed && !isRelated
-              const opacity = isDimmed ? 0.12 : 1
-              const glowOpacity = isHovered || isSelected ? 0.6 : 0.3
+              const opacity = isDimmed ? 0.08 : 1
+              const glow = isSelected || isHovered
+              const nx = node.x ?? 0
+              const ny = node.y ?? 0
+              const fs = Math.max(7, 10 / transform.k)
 
+              // ── Suspect Node (circle) ──
               if (node.type === 'suspect') {
                 return (
-                  <g
-                    key={node.id}
-                    className="graph-node"
-                    transform={`translate(${node.x ?? 0},${node.y ?? 0})`}
-                    opacity={opacity}
+                  <g key={node.id} className="graph-node" transform={`translate(${nx},${ny})`} opacity={opacity}
                     onMouseDown={e => handleNodeMouseDown(node.id, e)}
                     onMouseEnter={() => setHoveredNode(node)}
                     onMouseLeave={() => setHoveredNode(null)}
                     onClick={() => handleNodeClick(node)}
                     style={{ cursor: 'pointer' }}
                   >
-                    <circle
-                      r={node.size}
-                      fill={node.color}
-                      fillOpacity={isSelected ? 0.9 : 0.7}
+                    {glow && <circle r={node.size + 6} fill={node.color} fillOpacity={0.15} />}
+                    <circle r={node.size} fill={node.color} fillOpacity={isSelected ? 0.9 : isHovered ? 0.8 : 0.6}
                       stroke={isSelected ? '#fff' : node.color}
-                      strokeWidth={isSelected ? 2.5 / transform.k : 1 / transform.k}
-                      filter={isSelected || isHovered ? 'url(#glow)' : undefined}
-                    />
-                    <text
-                      y={node.size + 12}
-                      textAnchor="middle"
-                      fill="#cbd5e1"
-                      fontSize={9 / transform.k}
-                      fontFamily="system-ui, sans-serif"
-                      style={{ pointerEvents: 'none' }}
-                    >
+                      strokeWidth={(isSelected ? 2 : 0.8) / transform.k}
+                      filter={glow ? 'url(#glow)' : undefined} />
+                    {node.isRepeatOffender && (
+                      <circle r={node.size + 2} fill="none" stroke="#ef4444" strokeWidth={1 / transform.k}
+                        strokeDasharray={`${2 / transform.k} ${2 / transform.k}`} opacity={0.6} />
+                    )}
+                    <text y={node.size + 10} textAnchor="middle" fill="#94a3b8" fontSize={fs}
+                      fontFamily="system-ui, sans-serif" style={{ pointerEvents: 'none' }}>
                       {node.label.length > 18 ? node.label.slice(0, 16) + '…' : node.label}
                     </text>
                   </g>
                 )
               }
 
-              if (node.type === 'crimeType') {
-                const w = Math.max(40, node.label.length * 7 + 16)
-                const h = 22
+              // ── Case Node (small rounded rect with FIR number) ──
+              if (node.type === 'case') {
+                const w = Math.max(28, node.label.length * 6.5 + 10)
+                const h = 16
                 return (
-                  <g
-                    key={node.id}
-                    className="graph-node"
-                    transform={`translate(${node.x ?? 0},${node.y ?? 0})`}
-                    opacity={opacity}
+                  <g key={node.id} className="graph-node" transform={`translate(${nx},${ny})`} opacity={opacity}
                     onMouseDown={e => handleNodeMouseDown(node.id, e)}
                     onMouseEnter={() => setHoveredNode(node)}
                     onMouseLeave={() => setHoveredNode(null)}
                     onClick={() => handleNodeClick(node)}
                     style={{ cursor: 'pointer' }}
                   >
-                    <rect
-                      x={-w / 2}
-                      y={-h / 2}
-                      width={w}
-                      height={h}
-                      rx={6}
-                      ry={6}
-                      fill={node.color}
-                      fillOpacity={isSelected ? 0.35 : 0.2}
-                      stroke={node.color}
-                      strokeWidth={isSelected ? 2 / transform.k : 0.8 / transform.k}
-                      strokeOpacity={isSelected ? 1 : 0.6}
-                    />
-                    <text
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      fill={node.color}
-                      fontSize={9 / transform.k}
-                      fontFamily="system-ui, sans-serif"
-                      fontWeight={600}
-                      style={{ pointerEvents: 'none' }}
-                    >
+                    {glow && <rect x={-w / 2 - 3} y={-h / 2 - 3} width={w + 6} height={h + 6} rx={5} fill={node.color} fillOpacity={0.15} />}
+                    <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={3}
+                      fill={node.color} fillOpacity={isSelected ? 0.25 : 0.12}
+                      stroke={node.color} strokeWidth={(isSelected ? 1.5 : 0.5) / transform.k}
+                      strokeOpacity={isSelected ? 1 : 0.5} />
+                    <text textAnchor="middle" dominantBaseline="central" fill={node.color} fontSize={Math.max(6, 7.5 / transform.k)}
+                      fontFamily="ui-monospace, monospace" fontWeight={500} style={{ pointerEvents: 'none' }}>
                       {node.label}
                     </text>
                   </g>
                 )
               }
 
-              // District node — diamond shape
+              // ── Crime Type Node (pill shape) ──
+              if (node.type === 'crimeType') {
+                const w = Math.max(36, node.label.length * 6 + 14)
+                const h = 18
+                return (
+                  <g key={node.id} className="graph-node" transform={`translate(${nx},${ny})`} opacity={opacity}
+                    onMouseDown={e => handleNodeMouseDown(node.id, e)}
+                    onMouseEnter={() => setHoveredNode(node)}
+                    onMouseLeave={() => setHoveredNode(null)}
+                    onClick={() => handleNodeClick(node)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={h / 2}
+                      fill={node.color} fillOpacity={isSelected ? 0.3 : 0.15}
+                      stroke={node.color} strokeWidth={(isSelected ? 1.5 : 0.6) / transform.k}
+                      strokeOpacity={isSelected ? 1 : 0.5} />
+                    <text textAnchor="middle" dominantBaseline="central" fill={node.color} fontSize={Math.max(7, 8 / transform.k)}
+                      fontFamily="system-ui, sans-serif" fontWeight={600} style={{ pointerEvents: 'none' }}>
+                      {node.label}
+                    </text>
+                  </g>
+                )
+              }
+
+              // ── District Node (diamond) ──
+              if (node.type === 'district') {
+                const r = node.size
+                return (
+                  <g key={node.id} className="graph-node" transform={`translate(${nx},${ny})`} opacity={opacity}
+                    onMouseDown={e => handleNodeMouseDown(node.id, e)}
+                    onMouseEnter={() => setHoveredNode(node)}
+                    onMouseLeave={() => setHoveredNode(null)}
+                    onClick={() => handleNodeClick(node)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <polygon points={`0,${-r} ${r},0 0,${r} ${-r},0`}
+                      fill={node.color} fillOpacity={isSelected ? 0.3 : 0.15}
+                      stroke={node.color} strokeWidth={(isSelected ? 1.5 : 0.6) / transform.k}
+                      strokeOpacity={isSelected ? 1 : 0.4} />
+                    <text y={r + 10} textAnchor="middle" fill={node.color} fontSize={Math.max(6, 7.5 / transform.k)}
+                      fontFamily="system-ui, sans-serif" fontWeight={500} style={{ pointerEvents: 'none' }}>
+                      {node.label.length > 14 ? node.label.slice(0, 12) + '…' : node.label}
+                    </text>
+                  </g>
+                )
+              }
+
+              // ── Officer Node (hexagon) ──
               const r = node.size
+              const hw = r * 1.2
+              const hh = r
+              const hexPoints = `${hw},0 ${hw / 2},${hh} ${-hw / 2},${hh} ${-hw},0 ${-hw / 2},${-hh} ${hw / 2},${-hh}`
               return (
-                <g
-                  key={node.id}
-                  className="graph-node"
-                  transform={`translate(${node.x ?? 0},${node.y ?? 0})`}
-                  opacity={opacity}
+                <g key={node.id} className="graph-node" transform={`translate(${nx},${ny})`} opacity={opacity}
                   onMouseDown={e => handleNodeMouseDown(node.id, e)}
                   onMouseEnter={() => setHoveredNode(node)}
                   onMouseLeave={() => setHoveredNode(null)}
                   onClick={() => handleNodeClick(node)}
                   style={{ cursor: 'pointer' }}
                 >
-                  <polygon
-                    points={`0,${-r} ${r},0 0,${r} ${-r},0`}
-                    fill={node.color}
-                    fillOpacity={isSelected ? 0.35 : 0.2}
-                    stroke={node.color}
-                    strokeWidth={isSelected ? 2 / transform.k : 0.8 / transform.k}
-                    strokeOpacity={isSelected ? 1 : 0.5}
-                  />
-                  <text
-                    y={r + 11}
-                    textAnchor="middle"
-                    fill={node.color}
-                    fontSize={8 / transform.k}
-                    fontFamily="system-ui, sans-serif"
-                    fontWeight={500}
-                    style={{ pointerEvents: 'none' }}
-                  >
-                    {node.label.length > 14 ? node.label.slice(0, 12) + '…' : node.label}
+                  {glow && <polygon points={hexPoints} fill={node.color} fillOpacity={0.12} />}
+                  <polygon points={hexPoints}
+                    fill={node.color} fillOpacity={isSelected ? 0.3 : 0.15}
+                    stroke={node.color} strokeWidth={(isSelected ? 1.5 : 0.6) / transform.k}
+                    strokeOpacity={isSelected ? 1 : 0.5} />
+                  <text y={hh + 10} textAnchor="middle" fill={node.color} fontSize={Math.max(6, 7.5 / transform.k)}
+                    fontFamily="system-ui, sans-serif" fontWeight={500} style={{ pointerEvents: 'none' }}>
+                    {node.label}
                   </text>
                 </g>
               )
@@ -787,93 +1336,47 @@ function NetworkGraphPanel() {
           </g>
         </svg>
 
-        {/* Tooltip */}
-        <div
-          style={tooltipStyle}
-          className="glass-card p-3 text-xs space-y-1.5"
-        >
+        {/* ── Tooltip ── */}
+        <div style={tooltipStyle} className="glass-card p-2.5 text-[11px] space-y-1 max-w-[220px]">
           {hoveredNode && (
             <>
               <div className="flex items-center gap-2">
-                <span
-                  className="inline-block w-2.5 h-2.5 rounded-full flex-shrink-0"
-                  style={{ backgroundColor: hoveredNode.color }}
-                />
-                <span className="font-semibold text-foreground">{hoveredNode.label}</span>
+                <span className="inline-block w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: hoveredNode.color }} />
+                <span className="font-semibold text-foreground truncate">{hoveredNode.label}</span>
+                <span className="text-[9px] text-slate-600 uppercase shrink-0 ml-auto">
+                  {hoveredNode.type === 'suspect' ? 'Suspect' : hoveredNode.type === 'case' ? 'FIR' : hoveredNode.type === 'officer' ? 'Officer' : hoveredNode.type === 'district' ? 'District' : 'Type'}
+                </span>
               </div>
               {hoveredNode.type === 'suspect' && (
-                <>
-                  <div className="text-muted-foreground">
-                    Status:{' '}
-                    <span style={{ color: hoveredNode.color }} className="font-medium">
-                      {hoveredNode.arrestStatus}
-                    </span>
-                  </div>
-                  <div className="text-muted-foreground">
-                    Linked cases: <span className="text-foreground font-medium tabular-nums">{hoveredNode.linkedCases}</span>
-                  </div>
-                  {hoveredNode.crimeTypes && hoveredNode.crimeTypes.length > 0 && (
-                    <div className="text-muted-foreground">
-                      Crime types: <span className="text-foreground">{hoveredNode.crimeTypes.join(', ')}</span>
-                    </div>
-                  )}
-                  {hoveredNode.district && (
-                    <div className="text-muted-foreground">
-                      District: <span className="text-foreground">{hoveredNode.district}</span>
-                    </div>
-                  )}
-                </>
+                <div className="text-muted-foreground">
+                  {hoveredNode.arrestStatus} · {hoveredNode.linkedCaseCount} cases
+                  {hoveredNode.isRepeatOffender && <span className="text-red-400 ml-1">· Repeat</span>}
+                </div>
               )}
-              {hoveredNode.type === 'crimeType' && (
-                <div className="text-muted-foreground">Crime Type Node</div>
+              {hoveredNode.type === 'case' && (
+                <div className="text-muted-foreground font-mono text-[10px]">
+                  {hoveredNode.firNumber} · {hoveredNode.casePriority} · {hoveredNode.caseStatus}
+                </div>
               )}
               {hoveredNode.type === 'district' && (
-                <div className="text-muted-foreground">District Node</div>
+                <div className="text-muted-foreground">{hoveredNode.districtCaseCount} cases</div>
+              )}
+              {hoveredNode.type === 'officer' && (
+                <div className="text-muted-foreground">{hoveredNode.officerRank} — {hoveredNode.officerUnit}</div>
+              )}
+              {hoveredNode.type === 'crimeType' && (
+                <div className="text-muted-foreground">{hoveredNode.crimeTypeCaseCount} cases · {hoveredNode.crimeTypeSuspectCount} suspects</div>
               )}
             </>
           )}
         </div>
 
-        {/* Legend */}
-        <div className="absolute bottom-6 left-6 glass-card p-3 text-[10px] space-y-2 pointer-events-none">
-          <div className="font-semibold text-foreground text-[11px] uppercase tracking-wider mb-1">Legend</div>
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2">
-              <span className="inline-block w-3 h-3 rounded-full" style={{ backgroundColor: '#94a3b8' }} />
-              <span className="text-muted-foreground">Suspect (by arrest status)</span>
-            </div>
-            <div className="flex flex-wrap gap-x-3 gap-y-1 ml-5">
-              {Object.entries(ARREST_NODE_COLORS).map(([status, color]) => (
-                <div key={status} className="flex items-center gap-1">
-                  <span className="inline-block w-2 h-2 rounded-full" style={{ backgroundColor: color }} />
-                  <span className="text-muted-foreground/70">{status}</span>
-                </div>
-              ))}
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="inline-block w-4 h-2.5 rounded" style={{ backgroundColor: '#a855f7', opacity: 0.5 }} />
-              <span className="text-muted-foreground">Crime Type (by severity)</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="inline-block w-3 h-3 rotate-45" style={{ backgroundColor: DISTRICT_NODE_COLOR, opacity: 0.5, borderRadius: 1 }} />
-              <span className="text-muted-foreground">District</span>
-            </div>
-            <div className="border-t border-white/[0.06] pt-1.5 mt-1 flex flex-col gap-1">
-              <div className="flex items-center gap-2">
-                <span className="inline-block w-5 h-px bg-white/20" />
-                <span className="text-muted-foreground">Suspect → Crime Type</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="inline-block w-5 h-px bg-white/10" style={{ borderTop: '1px dashed rgba(255,255,255,0.3)' }} />
-                <span className="text-muted-foreground">Suspect → District</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="inline-block w-5 h-0.5 bg-emerald-500/50" />
-                <span className="text-muted-foreground">Shared Case Link</span>
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* ── Detail Sidebar ── */}
+        <AnimatePresence>
+          {selectedNode && (
+            <EntityDetailPanel node={selectedNode} onClose={() => setSelectedNode(null)} />
+          )}
+        </AnimatePresence>
       </div>
     </div>
   )
@@ -883,11 +1386,8 @@ function NetworkGraphPanel() {
    SUB-TAB COMPONENTS
    ═══════════════════════════════════════════════════════════════ */
 
-// ── 1. Crime Networks ────────────────────────────────────────────────────────
-
 function CrimeNetworksPanel({ clusters }: { clusters: CrimeCluster[] }) {
   const maxCases = Math.max(...clusters.map(c => c.caseCount), 1)
-
   return (
     <div>
       <div className="section-header flex items-center gap-2">
@@ -898,44 +1398,26 @@ function CrimeNetworksPanel({ clusters }: { clusters: CrimeCluster[] }) {
         {clusters.map((cluster, i) => {
           const pct = Math.round((cluster.caseCount / maxCases) * 100)
           const colorClass = CRIME_CLUSTER_COLORS[cluster.crimeType] ?? 'bg-slate-500/20 text-slate-400'
-
           return (
-            <motion.div
-              key={cluster.crimeTypeRowid}
-              {...FADE_UP}
-              transition={{ duration: 0.25, delay: i * 0.04 }}
-              className="glass-card p-4"
-            >
+            <motion.div key={cluster.crimeTypeRowid} {...FADE_UP} transition={{ duration: 0.25, delay: i * 0.04 }} className="glass-card p-4">
               <div className="flex items-center justify-between mb-3">
-                <Badge variant="outline" className={colorClass}>
-                  {cluster.crimeType}
-                </Badge>
+                <Badge variant="outline" className={colorClass}>{cluster.crimeType}</Badge>
                 <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
                   {cluster.caseCount} {cluster.caseCount === 1 ? 'case' : 'cases'}
                 </span>
               </div>
               <div className="flex items-baseline gap-2 mb-3">
-                <span className="text-2xl font-bold text-foreground tabular-nums">
-                  {cluster.suspectCount}
-                </span>
+                <span className="text-2xl font-bold text-foreground tabular-nums">{cluster.suspectCount}</span>
                 <span className="text-xs text-muted-foreground">suspects linked</span>
               </div>
-              {/* Progress bar */}
               <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden mb-3">
-                <motion.div
-                  className="h-full rounded-full bg-emerald-500/60"
-                  initial={{ width: 0 }}
-                  animate={{ width: `${pct}%` }}
-                  transition={{ duration: 0.6, delay: i * 0.04 + 0.15 }}
-                />
+                <motion.div className="h-full rounded-full bg-emerald-500/60" initial={{ width: 0 }}
+                  animate={{ width: `${pct}%` }} transition={{ duration: 0.6, delay: i * 0.04 + 0.15 }} />
               </div>
-              {/* Top suspects */}
               {cluster.topSuspects.length > 0 && (
                 <div className="flex flex-wrap gap-1">
                   {cluster.topSuspects.map(name => (
-                    <span key={name} className="text-[11px] text-muted-foreground bg-white/[0.03] px-1.5 py-0.5 rounded">
-                      {name}
-                    </span>
+                    <span key={name} className="text-[11px] text-muted-foreground bg-white/[0.03] px-1.5 py-0.5 rounded">{name}</span>
                   ))}
                 </div>
               )}
@@ -943,18 +1425,13 @@ function CrimeNetworksPanel({ clusters }: { clusters: CrimeCluster[] }) {
           )
         })}
       </div>
-      {clusters.length === 0 && (
-        <p className="text-sm text-muted-foreground text-center py-8">No cluster data available.</p>
-      )}
+      {clusters.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No cluster data available.</p>}
     </div>
   )
 }
 
-// ── 2. Repeat Offenders ──────────────────────────────────────────────────────
-
 function RepeatOffendersPanel({ offenders }: { offenders: RepeatOffenderRow[] }) {
   const [search, setSearch] = useState('')
-
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim()
     if (!q) return offenders
@@ -964,45 +1441,23 @@ function RepeatOffendersPanel({ offenders }: { offenders: RepeatOffenderRow[] })
       o.districts.some(d => d.toLowerCase().includes(q))
     )
   }, [offenders, search])
-
   return (
     <div>
-      <div className="section-header flex items-center gap-2">
-        <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-        Flagged Repeat Offenders
-      </div>
-
-      {/* Search */}
+      <div className="section-header flex items-center gap-2"><AlertTriangle className="w-3.5 h-3.5 text-amber-500" />Flagged Repeat Offenders</div>
       <div className="relative mb-4 max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Search by name, crime type, or district..."
-          className="pl-9 h-9 bg-white/[0.03] border-white/[0.06] text-sm placeholder:text-muted-foreground/60"
-        />
+        <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name, crime type, or district..."
+          className="pl-9 h-9 bg-white/[0.03] border-white/[0.06] text-sm placeholder:text-muted-foreground/60" />
       </div>
-
-      {/* Table */}
       <div className="max-h-96 overflow-y-auto custom-scrollbar">
         <table className="table-dossier w-full">
-          <thead className="sticky top-0 z-10">
-            <tr className="bg-[#0a0f1a]">
-              <th className="text-left rounded-tl-lg">Suspect</th>
-              <th className="text-left">Crime Types</th>
-              <th className="text-left">Districts</th>
-              <th className="text-center">Status</th>
-              <th className="text-center rounded-tr-lg">Repeat</th>
-            </tr>
-          </thead>
+          <thead className="sticky top-0 z-10"><tr className="bg-[#0a0f1a]">
+            <th className="text-left rounded-tl-lg">Suspect</th><th className="text-left">Crime Types</th>
+            <th className="text-left">Districts</th><th className="text-center">Status</th><th className="text-center rounded-tr-lg">Repeat</th>
+          </tr></thead>
           <tbody>
             {filtered.map((row, i) => (
-              <motion.tr
-                key={row.suspect.ROWID}
-                {...FADE_UP}
-                transition={{ duration: 0.2, delay: i * 0.03 }}
-                className="cursor-default"
-              >
+              <motion.tr key={row.suspect.ROWID} {...FADE_UP} transition={{ duration: 0.2, delay: i * 0.03 }} className="cursor-default">
                 <td>
                   <div className="font-medium text-foreground text-sm">{row.suspect.suspect_name}</div>
                   <div className="text-[11px] text-muted-foreground">{row.suspect.age}y · {row.suspect.gender}</div>
@@ -1010,85 +1465,52 @@ function RepeatOffendersPanel({ offenders }: { offenders: RepeatOffenderRow[] })
                 <td>
                   <div className="flex flex-wrap gap-1">
                     {row.crimeTypes.slice(0, 3).map(ct => (
-                      <Badge key={ct} variant="outline" className="text-[11px] px-1.5 py-0 bg-white/[0.03] border-white/[0.06] text-slate-300">
-                        {ct}
-                      </Badge>
+                      <Badge key={ct} variant="outline" className="text-[11px] px-1.5 py-0 bg-white/[0.03] border-white/[0.06] text-slate-300">{ct}</Badge>
                     ))}
-                    {row.crimeTypes.length > 3 && (
-                      <span className="text-[11px] text-muted-foreground self-center">+{row.crimeTypes.length - 3}</span>
-                    )}
+                    {row.crimeTypes.length > 3 && <span className="text-[11px] text-muted-foreground self-center">+{row.crimeTypes.length - 3}</span>}
                   </div>
                 </td>
                 <td>
                   <div className="flex flex-wrap gap-1">
                     {row.districts.slice(0, 2).map(d => (
-                      <span key={d} className="text-[11px] text-muted-foreground flex items-center gap-0.5">
-                        <MapPin className="w-2.5 h-2.5" />{d}
-                      </span>
+                      <span key={d} className="text-[11px] text-muted-foreground flex items-center gap-0.5"><MapPin className="w-2.5 h-2.5" />{d}</span>
                     ))}
-                    {row.districts.length > 2 && (
-                      <span className="text-[11px] text-muted-foreground">+{row.districts.length - 2}</span>
-                    )}
+                    {row.districts.length > 2 && <span className="text-[11px] text-muted-foreground">+{row.districts.length - 2}</span>}
                   </div>
                 </td>
                 <td className="text-center">
-                  <Badge variant="outline" className={`text-[11px] ${ARREST_BADGE[row.suspect.arrest_status] ?? 'bg-slate-500/15 text-slate-400 border-slate-500/30'}`}>
-                    {row.suspect.arrest_status}
-                  </Badge>
+                  <Badge variant="outline" className={`text-[11px] ${ARREST_BADGE[row.suspect.arrest_status] ?? 'bg-slate-500/15 text-slate-400 border-slate-500/30'}`}>{row.suspect.arrest_status}</Badge>
                 </td>
                 <td className="text-center">
-                  <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-red-500/15 text-red-400 text-xs font-bold tabular-nums">
-                    {row.repeatCount}
-                  </span>
+                  <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-red-500/15 text-red-400 text-xs font-bold tabular-nums">{row.repeatCount}</span>
                 </td>
               </motion.tr>
             ))}
           </tbody>
         </table>
-        {filtered.length === 0 && (
-          <p className="text-sm text-muted-foreground text-center py-8">No repeat offenders match your search.</p>
-        )}
+        {filtered.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No repeat offenders match your search.</p>}
       </div>
     </div>
   )
 }
 
-// ── 3. Linked Cases ──────────────────────────────────────────────────────────
-
 function LinkedCasesPanel({ entries }: { entries: LinkedCaseEntry[] }) {
   return (
     <div>
-      <div className="section-header flex items-center gap-2">
-        <Link2 className="w-3.5 h-3.5 text-cyan-500" />
-        Suspects Connecting Multiple Cases
-      </div>
+      <div className="section-header flex items-center gap-2"><Link2 className="w-3.5 h-3.5 text-cyan-500" />Suspects Connecting Multiple Cases</div>
       <div className="max-h-96 overflow-y-auto custom-scrollbar pr-1 space-y-3">
         {entries.map((entry, i) => (
-          <motion.div
-            key={entry.suspectName}
-            {...FADE_UP}
-            transition={{ duration: 0.25, delay: i * 0.04 }}
-            className="glass-card p-4"
-          >
+          <motion.div key={entry.suspectName} {...FADE_UP} transition={{ duration: 0.25, delay: i * 0.04 }} className="glass-card p-4">
             <div className="flex items-start justify-between mb-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-cyan-500/15 flex items-center justify-center flex-shrink-0">
-                  <Link2 className="w-3.5 h-3.5 text-cyan-400" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-foreground">{entry.suspectName}</p>
-                  <p className="text-[11px] text-muted-foreground">{entry.cases.length} cases linked</p>
-                </div>
+                <div className="w-8 h-8 rounded-full bg-cyan-500/15 flex items-center justify-center flex-shrink-0"><Link2 className="w-3.5 h-3.5 text-cyan-400" /></div>
+                <div><p className="text-sm font-medium text-foreground">{entry.suspectName}</p><p className="text-[11px] text-muted-foreground">{entry.cases.length} cases linked</p></div>
               </div>
             </div>
-
-            {/* Visual link indicator */}
             <div className="flex items-center gap-1.5 mb-3">
               {entry.cases.map((c, ci) => (
                 <div key={c.ROWID} className="flex items-center gap-1.5">
-                  {ci > 0 && (
-                    <div className="w-4 h-px bg-emerald-500/40 flex-shrink-0" />
-                  )}
+                  {ci > 0 && <div className="w-4 h-px bg-emerald-500/40 flex-shrink-0" />}
                   <div className="flex flex-col items-center">
                     <div className="w-6 h-6 rounded bg-white/[0.04] flex items-center justify-center">
                       <span className="text-[10px] font-mono text-muted-foreground">{ci + 1}</span>
@@ -1097,67 +1519,38 @@ function LinkedCasesPanel({ entries }: { entries: LinkedCaseEntry[] }) {
                 </div>
               ))}
             </div>
-
-            {/* FIR badges */}
             <div className="flex flex-wrap gap-1.5">
               {entry.cases.map(c => (
-                <Badge
-                  key={c.ROWID}
-                  variant="outline"
-                  className="text-[11px] font-mono px-2 py-0.5 bg-white/[0.03] border-white/[0.06] text-slate-300"
-                >
-                  {c.fir_number}
-                  <span className="ml-1.5 text-muted-foreground/60">
-                    {getDemoCrimeTypeName(c.crime_type_rowid)}
-                  </span>
+                <Badge key={c.ROWID} variant="outline" className="text-[11px] font-mono px-2 py-0.5 bg-white/[0.03] border-white/[0.06] text-slate-300">
+                  {c.fir_number}<span className="ml-1.5 text-muted-foreground/60">{getDemoCrimeTypeName(c.crime_type_rowid)}</span>
                 </Badge>
               ))}
             </div>
           </motion.div>
         ))}
-        {entries.length === 0 && (
-          <p className="text-sm text-muted-foreground text-center py-8">No linked case data available.</p>
-        )}
+        {entries.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No linked case data available.</p>}
       </div>
     </div>
   )
 }
 
-// ── 4. Cross-District ────────────────────────────────────────────────────────
-
 function CrossDistrictPanel({ entries }: { entries: CrossDistrictEntry[] }) {
   return (
     <div>
-      <div className="section-header flex items-center gap-2">
-        <MapPin className="w-3.5 h-3.5 text-rose-500" />
-        Suspects Operating Across Multiple Districts
-      </div>
+      <div className="section-header flex items-center gap-2"><MapPin className="w-3.5 h-3.5 text-rose-500" />Suspects Operating Across Multiple Districts</div>
       <div className="max-h-96 overflow-y-auto custom-scrollbar pr-1 space-y-3">
         {entries.map((entry, i) => (
-          <motion.div
-            key={entry.suspectName}
-            {...FADE_UP}
-            transition={{ duration: 0.25, delay: i * 0.04 }}
-            className="glass-card p-4"
-          >
+          <motion.div key={entry.suspectName} {...FADE_UP} transition={{ duration: 0.25, delay: i * 0.04 }} className="glass-card p-4">
             <div className="flex items-start justify-between mb-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-rose-500/15 flex items-center justify-center flex-shrink-0">
-                  <MapPin className="w-3.5 h-3.5 text-rose-400" />
-                </div>
+                <div className="w-8 h-8 rounded-full bg-rose-500/15 flex items-center justify-center flex-shrink-0"><MapPin className="w-3.5 h-3.5 text-rose-400" /></div>
                 <div>
                   <p className="text-sm font-medium text-foreground">{entry.suspectName}</p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {entry.districts.length} districts · {entry.totalCases} {entry.totalCases === 1 ? 'case' : 'cases'}
-                  </p>
+                  <p className="text-[11px] text-muted-foreground">{entry.districts.length} districts · {entry.totalCases} {entry.totalCases === 1 ? 'case' : 'cases'}</p>
                 </div>
               </div>
-              <Badge variant="outline" className="text-[11px] bg-rose-500/10 text-rose-400 border-rose-500/20">
-                {entry.districts.length} districts
-              </Badge>
+              <Badge variant="outline" className="text-[11px] bg-rose-500/10 text-rose-400 border-rose-500/20">{entry.districts.length} districts</Badge>
             </div>
-
-            {/* District connection visual */}
             <div className="flex items-center gap-1 mb-3 overflow-x-auto pb-1">
               {entry.districts.map((district, di) => (
                 <div key={district} className="flex items-center gap-1">
@@ -1170,18 +1563,14 @@ function CrossDistrictPanel({ entries }: { entries: CrossDistrictEntry[] }) {
                   <div className="flex flex-col items-center bg-white/[0.03] rounded-lg px-2.5 py-1.5 min-w-0">
                     <MapPin className="w-3 h-3 text-emerald-500/60 mb-0.5" />
                     <span className="text-[11px] text-foreground whitespace-nowrap">{district}</span>
-                    <span className="text-[10px] text-muted-foreground tabular-nums">
-                      {entry.districtCaseCounts[district]} {entry.districtCaseCounts[district] === 1 ? 'case' : 'cases'}
-                    </span>
+                    <span className="text-[10px] text-muted-foreground tabular-nums">{entry.districtCaseCounts[district]} {entry.districtCaseCounts[district] === 1 ? 'case' : 'cases'}</span>
                   </div>
                 </div>
               ))}
             </div>
           </motion.div>
         ))}
-        {entries.length === 0 && (
-          <p className="text-sm text-muted-foreground text-center py-8">No cross-district suspects found.</p>
-        )}
+        {entries.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No cross-district suspects found.</p>}
       </div>
     </div>
   )
@@ -1193,37 +1582,33 @@ function CrossDistrictPanel({ entries }: { entries: CrossDistrictEntry[] }) {
 
 export default function NetworkTab() {
   const [activeTab, setActiveTab] = useState<SubTab>('graph')
-
-  // Compute all data once
   const clusters = useMemo(() => computeCrimeClusters(), [])
   const repeatOffenders = useMemo(() => computeRepeatOffenders(), [])
   const linkedCases = useMemo(() => computeLinkedCases(), [])
   const crossDistrict = useMemo(() => computeCrossDistrict(), [])
-
-  // Summary stats for the header
   const stats = useMemo(() => ({
-    totalClusters: clusters.length,
-    repeatCount: repeatOffenders.length,
-    linkedCount: linkedCases.length,
-    crossDistrictCount: crossDistrict.length,
+    totalClusters: clusters.length, repeatCount: repeatOffenders.length,
+    linkedCount: linkedCases.length, crossDistrictCount: crossDistrict.length,
   }), [clusters, repeatOffenders, linkedCases, crossDistrict])
 
   return (
-    <div className="space-y-5">
-      {/* Summary strip */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {[
-          { label: 'Crime Clusters', value: stats.totalClusters, color: 'text-emerald-400' },
-          { label: 'Repeat Offenders', value: stats.repeatCount, color: 'text-amber-400' },
-          { label: 'Linked Suspects', value: stats.linkedCount, color: 'text-cyan-400' },
-          { label: 'Cross-District', value: stats.crossDistrictCount, color: 'text-rose-400' },
-        ].map(s => (
-          <div key={s.label} className="glass-card p-3 text-center">
-            <p className={`text-xl font-bold tabular-nums ${s.color}`}>{s.value}</p>
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground mt-0.5">{s.label}</p>
-          </div>
-        ))}
-      </div>
+    <div className="space-y-4">
+      {/* Summary strip — hidden when graph is full height */}
+      {activeTab !== 'graph' && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {[
+            { label: 'Crime Clusters', value: stats.totalClusters, color: 'text-emerald-400' },
+            { label: 'Repeat Offenders', value: stats.repeatCount, color: 'text-amber-400' },
+            { label: 'Linked Suspects', value: stats.linkedCount, color: 'text-cyan-400' },
+            { label: 'Cross-District', value: stats.crossDistrictCount, color: 'text-rose-400' },
+          ].map(s => (
+            <div key={s.label} className="glass-card p-3 text-center">
+              <p className={`text-xl font-bold tabular-nums ${s.color}`}>{s.value}</p>
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground mt-0.5">{s.label}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Sub-tab button group */}
       <div className="flex flex-wrap gap-1.5 bg-white/[0.02] border border-white/[0.06] rounded-lg p-1.5">
@@ -1231,17 +1616,11 @@ export default function NetworkTab() {
           const Icon = tab.icon
           const isActive = activeTab === tab.key
           return (
-            <button
-              key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              className={`
-                flex items-center gap-2 px-3.5 py-2 rounded-md text-sm font-medium transition-all duration-150
-                ${isActive
-                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shadow-sm shadow-emerald-500/5'
+            <button key={tab.key} onClick={() => setActiveTab(tab.key)}
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-md text-sm font-medium transition-all duration-150 ${
+                isActive ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shadow-sm shadow-emerald-500/5'
                   : 'text-muted-foreground hover:text-foreground hover:bg-white/[0.03] border border-transparent'
-                }
-              `}
-            >
+              }`}>
               <Icon className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">{tab.label}</span>
             </button>
@@ -1250,12 +1629,7 @@ export default function NetworkTab() {
       </div>
 
       {/* Tab content */}
-      <motion.div
-        key={activeTab}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2 }}
-      >
+      <motion.div key={activeTab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
         {activeTab === 'graph' && <NetworkGraphPanel />}
         {activeTab === 'networks' && <CrimeNetworksPanel clusters={clusters} />}
         {activeTab === 'repeaters' && <RepeatOffendersPanel offenders={repeatOffenders} />}

@@ -1,0 +1,12 @@
+[node]
+version = "20"
+packageManager = "bun"
+
+[build]
+command = "cp prisma/schema.postgres.prisma prisma/schema.prisma && bun install && bun run postinstall && bun run build"
+
+[run]
+command = "HOSTNAME=0.0.0.0 PORT=3000 node .next/standalone/server.js"
+
+[env]
+PORT = "3000"
