@@ -200,7 +200,7 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.15 }}
-            className={activeTab === 'map' ? '' : 'p-4 lg:p-6 max-w-[1400px] mx-auto w-full'}
+            className={activeTab === 'map' ? 'h-full' : 'p-4 lg:p-6 max-w-[1400px] mx-auto w-full'}
           >
             <Active />
           </motion.div>

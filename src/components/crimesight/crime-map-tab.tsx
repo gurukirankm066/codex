@@ -58,9 +58,9 @@ interface GeoDistrict {
    ═══════════════════════════════════════════════════════════════════════ */
 
 const MAP_BOUNDS = { latMin: 11.4, latMax: 18.6, lngMin: 73.8, lngMax: 78.8 }
-const PADDING = 20
-const SVG_W = 800
-const SVG_H = 860
+const PADDING = 15
+const SVG_W = 900
+const SVG_H = 520
 
 function projectLng(lng: number): number {
   return PADDING + ((lng - MAP_BOUNDS.lngMin) / (MAP_BOUNDS.lngMax - MAP_BOUNDS.lngMin)) * (SVG_W - 2 * PADDING)
@@ -268,11 +268,11 @@ export default function CrimeMapTab() {
     ]
   }, [])
 
-  /* ─── Latest 15 alerts sorted by complaint_datetime desc ─── */
+  /* ─── Latest 8 alerts sorted by complaint_datetime desc ─── */
   const demoAlerts = useMemo(() => {
     return [...DEMO_CASES]
       .sort((a, b) => new Date(b.complaint_datetime).getTime() - new Date(a.complaint_datetime).getTime())
-      .slice(0, 15)
+      .slice(0, 8)
   }, [])
 
   /* ─── Fetch API data with demo fallback ─── */
@@ -337,7 +337,7 @@ export default function CrimeMapTab() {
   }, [selected])
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full min-h-0">
       {/* ═══ Main Area: Stats + Map ═══ */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* ─── Stats Bar with KPI Cards + Legend ─── */}
@@ -391,14 +391,12 @@ export default function CrimeMapTab() {
         </div>
 
         {/* ─── SVG Choropleth Map ─── */}
-        <div className="flex-1 relative min-h-0 p-4 pt-0">
-          <motion.svg
+        <div className="flex-1 relative min-h-0 p-4 pt-0 flex items-center justify-center">
+          <svg
             viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-            className="w-full h-full"
+            className="w-full h-auto max-h-full"
+            preserveAspectRatio="xMidYMid meet"
             style={{ filter: 'drop-shadow(0 0 60px rgba(16, 185, 129, 0.04))' }}
-            initial={{ opacity: 0 }}
-            animate={loaded ? { opacity: 1 } : {}}
-            transition={{ duration: 0.8 }}
           >
             <defs>
               {/* Glow filter for selected district */}
@@ -592,7 +590,7 @@ export default function CrimeMapTab() {
 
             {/* Scanline overlay */}
             <rect width={SVG_W} height={SVG_H} fill="url(#scanline)" rx="12" opacity="0.5" style={{ pointerEvents: 'none' }} />
-          </motion.svg>
+          </svg>
         </div>
       </div>
 
@@ -731,7 +729,7 @@ export default function CrimeMapTab() {
             </Badge>
           </div>
 
-          <div className="flex-1 overflow-y-auto custom-scrollbar px-3 pb-3 space-y-1.5">
+          <div className="flex-1 overflow-y-auto custom-scrollbar px-3 pb-3 space-y-1">
             <AnimatePresence>
               {alerts.map((c, i) => (
                 <motion.div
@@ -739,26 +737,26 @@ export default function CrimeMapTab() {
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.03, duration: 0.2 }}
-                  className="p-3 rounded-md border-l-2 border-l-red-500/60 bg-white/[0.015] hover:bg-white/[0.03] cursor-pointer"
+                  className="px-2.5 py-2 rounded-md border-l-2 border-l-red-500/60 bg-white/[0.015] hover:bg-white/[0.03] cursor-pointer"
                   onClick={() => {
                     const name = getDemoDistrictName(c.district_rowid)
                     handleDistrictClick(name)
                   }}
                 >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-[11px] font-mono text-slate-400">{c.fir_number}</span>
-                    <Badge className={`h-4 px-1.5 text-[9px] font-bold border ${getSeverityBadgeClass(c.case_priority)}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[9px] font-mono text-slate-400">{c.fir_number}</span>
+                    <Badge className={`h-3.5 px-1 text-[8px] font-bold border ${getSeverityBadgeClass(c.case_priority)}`}>
                       {c.case_priority}
                     </Badge>
                   </div>
-                  <p className="text-[12px] text-white font-medium">
+                  <p className="text-[10px] text-white font-medium truncate mt-0.5">
                     {getDemoDistrictName(c.district_rowid)} - {getDemoCrimeTypeName(c.crime_type_rowid)}
                   </p>
-                  <div className="flex items-center justify-between mt-1">
-                    <span className="text-[10px] text-slate-500">
+                  <div className="flex items-center justify-between mt-0.5">
+                    <span className="text-[8px] text-slate-500">
                       {c.complaint_datetime.split('T')[0]}
                     </span>
-                    <Badge className={`h-4 px-1.5 text-[9px] border ${getStatusBadgeClass(c.case_status)}`}>
+                    <Badge className={`h-3.5 px-1 text-[8px] border ${getStatusBadgeClass(c.case_status)}`}>
                       {c.case_status === 'Under Investigation' ? 'Open' : c.case_status === 'Charge Sheet Filed' ? 'Chargesheet' : c.case_status}
                     </Badge>
                   </div>
