@@ -1,6 +1,9 @@
 import { db } from '@/lib/db'
 import { NextResponse } from 'next/server'
 import { getDistricts, getCrimeTypes } from '@/lib/dal'
+import {
+  DEMO_CASES, getDemoDistrictName, getDemoCrimeTypeName
+} from '@/lib/demo-data'
 
 export async function GET() {
   try {
@@ -34,6 +37,22 @@ export async function GET() {
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Unknown error'
     console.error('[GET /api/ticker]', message)
-    return NextResponse.json({ incidents: [] })
+
+    // ── DEMO FALLBACK ──
+    const recent = [...DEMO_CASES]
+      .sort((a, b) => (b.complaint_datetime || '').localeCompare(a.complaint_datetime || ''))
+      .slice(0, 30)
+
+    const incidents = recent.map(c => ({
+      id: c.ROWID,
+      fir: c.fir_number,
+      district: getDemoDistrictName(c.district_rowid),
+      crimeType: getDemoCrimeTypeName(c.crime_type_rowid),
+      priority: c.case_priority,
+      status: c.case_status,
+      date: c.complaint_datetime?.split(' ')[0] || '',
+    }))
+
+    return NextResponse.json({ incidents })
   }
 }

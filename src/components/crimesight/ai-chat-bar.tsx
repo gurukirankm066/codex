@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
-import { Send, ChevronUp, ChevronDown } from 'lucide-react'
+import { Send, ChevronUp, ChevronDown, Sparkles } from 'lucide-react'
 
 interface ChatMessage {
   id: string
@@ -11,18 +11,7 @@ interface ChatMessage {
   timestamp: Date
 }
 
-const DEMO_RESPONSES = [
-  'Based on current crime data, I can see a 12.4% increase in property crimes across Bengaluru Urban district this quarter. The highest concentration is in the Southeast division. Shall I pull up the detailed breakdown?',
-  'Query acknowledged. Cross-referencing FIR records from the past 90 days — I\'m detecting an emerging pattern of chain-snatching incidents between 1700-1900 hours in Koramangala and HSR Layout sectors.',
-  'I\'ve analyzed the link network for the specified suspects. There are 14 shared associations across 3 districts. The strongest connection node is through a known intermediary in Mysuru district.',
-  'CrimeSight AI has indexed 847 FIRs matching your criteria. 62% are theft-related, 23% are cybercrime, and 15% fall under IPC Section 506 (criminal intimidation). Generating detailed report now.',
-  'Predictive analysis indicates elevated risk in 4 police station jurisdictions over the next 72 hours based on historical pattern matching and seasonal trends. Recommend increased patrol deployment.',
-]
-
-function getDemoResponse(query: string): string {
-  const idx = query.length % DEMO_RESPONSES.length
-  return DEMO_RESPONSES[idx]
-}
+const FALLBACK_MESSAGE = 'Unable to connect to CrimeSight AI. Retrying...'
 
 function formatTime(date: Date): string {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -71,14 +60,35 @@ export default function AIChatBar() {
         setIsExpanded(true)
       }
 
-      // Simulate AI processing delay (800-1500ms)
-      const delay = 800 + Math.random() * 700
-      await new Promise((resolve) => setTimeout(resolve, delay))
+      // Build conversation history for the API (last 6 messages)
+      const history = chatHistory.slice(-6).map((msg) => ({
+        role: msg.role === 'ai' ? 'assistant' : 'user',
+        content: msg.content,
+      }))
+
+      let answer: string
+
+      try {
+        const res = await fetch('/api/ai/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: trimmed, history }),
+        })
+
+        if (!res.ok) {
+          throw new Error(`API returned ${res.status}`)
+        }
+
+        const data = await res.json()
+        answer = data.answer || FALLBACK_MESSAGE
+      } catch {
+        answer = FALLBACK_MESSAGE
+      }
 
       const aiMsg: ChatMessage = {
         id: `ai-${Date.now()}`,
         role: 'ai',
-        content: getDemoResponse(trimmed),
+        content: answer,
         timestamp: new Date(),
       }
 
@@ -87,7 +97,7 @@ export default function AIChatBar() {
       setSending(false)
       inputRef.current?.focus()
     },
-    [sending, isExpanded, scrollToBottom],
+    [sending, isExpanded, chatHistory, scrollToBottom],
   )
 
   const handleSend = () => {
@@ -115,8 +125,21 @@ export default function AIChatBar() {
       {isExpanded && (
         <div className="max-h-80 overflow-hidden border-b border-white/[0.06]">
           <div className="h-80 px-3 py-2 bg-[#080c16]">
+            {/* CrimeSight AI branding badge */}
+            <div className="flex items-center gap-1.5 mb-2 px-1">
+              <div className="flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/20 rounded px-2 py-0.5">
+                <Sparkles className="size-3 text-emerald-400" />
+                <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-wider font-semibold">
+                  CrimeSight AI
+                </span>
+              </div>
+              <span className="text-[9px] font-mono text-slate-700">
+                Intelligence Assistant
+              </span>
+            </div>
+
             {chatHistory.length === 0 && !isTyping ? (
-              <div className="w-full h-full flex items-center justify-center">
+              <div className="w-full h-[calc(100%-28px)] flex items-center justify-center">
                 <p className="text-[10px] font-mono text-slate-600 uppercase tracking-widest">
                   Awaiting query input...
                 </p>
@@ -124,7 +147,7 @@ export default function AIChatBar() {
             ) : (
               <div
                 ref={scrollRef}
-                className="w-full h-full overflow-y-auto custom-scrollbar"
+                className="w-full h-[calc(100%-28px)] overflow-y-auto custom-scrollbar"
               >
                 <div className="space-y-3 py-1">
                   {chatHistory.map((msg) => (

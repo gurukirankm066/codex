@@ -11,6 +11,7 @@ import {
   getDemoCrimeTypeName,
 } from '@/lib/demo-data'
 import type { DemoSuspect, DemoCase } from '@/lib/demo-data'
+import { useCrimeSightStore } from '@/lib/store'
 
 /* ═══════════════════════════════════════════════════════════════
    CRIME SEVERITY MAP
@@ -139,6 +140,7 @@ const cardItem: Record<string, any> = {
 
 export default function MostWantedTab() {
   const [filter, setFilter] = useState<FilterKey>('all')
+  const { navigateToDistrict } = useCrimeSightStore()
 
   /* ── Process & sort suspects client-side ── */
   const { targets, filterCounts } = useMemo(() => {
@@ -352,7 +354,12 @@ export default function MostWantedTab() {
                       </p>
                       <div className="flex items-center gap-1.5 mt-1 text-[10px] text-slate-500">
                         <MapPin className="size-2.5 shrink-0" />
-                        <span className="truncate">{district}</span>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); navigateToDistrict(target.caseData.district_rowid) }}
+                          className="truncate hover:text-emerald-400 transition-colors text-left"
+                        >
+                          {district}
+                        </button>
                       </div>
                     </div>
                   </div>

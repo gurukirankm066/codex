@@ -11,6 +11,8 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useCrimeSightStore } from '@/lib/store'
+import { DEMO_DISTRICTS as ALL_DISTRICTS } from '@/lib/demo-data'
 
 /* ═══════════════════════════════════════════════════════════════
    TYPES
@@ -222,6 +224,13 @@ function LoadingSkeleton() {
 export default function DashboardTab() {
   const [data, setData] = useState<DashboardResponse | null>(null)
   const [loading, setLoading] = useState(true)
+  const { navigateToFir: storeNavFir, navigateToDistrict: storeNavDistrict } = useCrimeSightStore()
+
+  const navigateToFir = (id: string) => storeNavFir(id)
+  const navigateToDistrict = (districtName: string) => {
+    const d = ALL_DISTRICTS.find(dd => dd.district_name === districtName)
+    if (d) storeNavDistrict(d.ROWID)
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -420,9 +429,12 @@ export default function DashboardTab() {
                     />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                        <span className="text-[11px] font-mono font-medium text-slate-200">
+                        <button
+                          onClick={() => navigateToFir(alert.id)}
+                          className="text-[11px] font-mono font-medium text-emerald-400 hover:text-emerald-300 hover:underline underline-offset-2 transition-colors"
+                        >
                           {alert.fir}
-                        </span>
+                        </button>
                         <Badge
                           className={`h-4 px-1.5 text-[9px] font-semibold border ${PRIORITY_STYLES[alert.priority] || PRIORITY_STYLES.Low}`}
                         >
@@ -432,10 +444,13 @@ export default function DashboardTab() {
                       <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
                         <span>{alert.crimeType}</span>
                         <span className="text-slate-700">·</span>
-                        <span className="flex items-center gap-0.5">
+                        <button
+                          onClick={() => navigateToDistrict(alert.district)}
+                          className="flex items-center gap-0.5 hover:text-emerald-400 transition-colors"
+                        >
                           <MapPin className="size-2.5" />
                           {alert.district}
-                        </span>
+                        </button>
                       </div>
                     </div>
                     <span className="text-[10px] text-slate-600 tabular-nums shrink-0 pt-0.5">
@@ -477,9 +492,12 @@ export default function DashboardTab() {
                       <span className="text-[10px] font-bold text-slate-500 tabular-nums w-3">
                         {idx + 1}
                       </span>
-                      <span className="text-[11px] text-slate-300 font-medium truncate max-w-[140px]">
+                      <button
+                        onClick={() => navigateToDistrict(dist.name)}
+                        className="text-[11px] text-slate-300 font-medium truncate max-w-[140px] hover:text-emerald-400 transition-colors text-left"
+                      >
                         {dist.name}
-                      </span>
+                      </button>
                     </div>
                     <span className="text-[11px] text-slate-400 tabular-nums font-semibold">
                       {dist.cases.toLocaleString('en-IN')}

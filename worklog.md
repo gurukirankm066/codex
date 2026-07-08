@@ -396,3 +396,7 @@ Stage Summary:
 - File: /home/z/my-project/src/components/crimesight/crime-map-tab.tsx (rewritten)
 - File: /home/z/my-project/src/app/page.tsx (minor edit)
 - v1 layout fully restored: stat cards + map + district overview sidebar + threat alerts sidebar
+__workspace_agent_exit_code=$?
+printf "\n<<workspace_agent_exit_code:1783490607520:%s>>\n" "$__workspace_agent_exit_code"
+__workspace_agent_exit_code=$?
+printf "\n<<workspace_agent_exit_code:1783491188366:%s>>\n" "$__workspace_agent_exit_code"

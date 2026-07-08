@@ -6,11 +6,12 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   AreaChart, Area, LineChart, Line, CartesianGrid
 } from 'recharts'
-import { Clock, MapPin, TrendingUp, ShieldAlert } from 'lucide-react'
+import { Clock, MapPin, TrendingUp, ShieldAlert, Calendar } from 'lucide-react'
 import {
   DEMO_CASES, DEMO_DISTRICTS, DEMO_CRIME_TYPES,
   getDemoCrimeTypeName, getDemoDistrictName
 } from '@/lib/demo-data'
+import { useCrimeSightStore } from '@/lib/store'
 
 const SUBTABS = ['Crime Types', 'Districts', 'Time of Day', 'Monthly'] as const
 
@@ -47,18 +48,33 @@ function StatCard({ icon: Icon, label, value, color }: { icon: any; label: strin
 
 export default function TrendsTab() {
   const [activeSub, setActiveSub] = useState<number>(0)
+  const { dateFrom, dateTo, setDateRange, clearDateRange } = useCrimeSightStore()
+
+  // Filter cases by date range
+  const filteredCases = useMemo(() => {
+    let cases = DEMO_CASES
+    if (dateFrom) {
+      cases = cases.filter(c => (c.complaint_datetime || '').split(' ')[0] >= dateFrom)
+    }
+    if (dateTo) {
+      cases = cases.filter(c => (c.complaint_datetime || '').split(' ')[0] <= dateTo)
+    }
+    return cases
+  }, [dateFrom, dateTo])
+
+  const hasDateFilter = !!(dateFrom || dateTo)
 
   const crimeTypeData = useMemo(() => {
     const counts: Record<string, number> = {}
-    DEMO_CASES.forEach(c => { counts[c.crime_type_rowid] = (counts[c.crime_type_rowid] || 0) + 1 })
+    filteredCases.forEach(c => { counts[c.crime_type_rowid] = (counts[c.crime_type_rowid] || 0) + 1 })
     return Object.entries(counts)
       .map(([rowid, count]) => ({ name: getDemoCrimeTypeName(rowid), count }))
       .sort((a, b) => b.count - a.count)
-  }, [])
+  }, [filteredCases])
 
   const districtData = useMemo(() => {
     const counts: Record<string, { total: number; active: number; critical: number }> = {}
-    DEMO_CASES.forEach(c => {
+    filteredCases.forEach(c => {
       if (!counts[c.district_rowid]) counts[c.district_rowid] = { total: 0, active: 0, critical: 0 }
       counts[c.district_rowid].total++
       if (c.case_status === 'Under Investigation' || c.case_status === 'Open') counts[c.district_rowid].active++
@@ -68,40 +84,71 @@ export default function TrendsTab() {
       .map(([rowid, d]) => ({ name: getDemoDistrictName(rowid), ...d }))
       .sort((a, b) => b.total - a.total)
       .slice(0, 12)
-  }, [])
+  }, [filteredCases])
 
   const hourlyData = useMemo(() => {
     const hours = Array.from({ length: 24 }, (_, i) => ({ hour: `${String(i).padStart(2, '0')}:00`, count: 0 }))
-    DEMO_CASES.forEach(c => {
+    filteredCases.forEach(c => {
       const h = parseInt(c.occurrence_datetime?.split(' ')[1]?.split(':')[0] || '12')
       if (h >= 0 && h < 24) hours[h].count++
     })
     return hours
-  }, [])
+  }, [filteredCases])
 
   const monthlyData = useMemo(() => {
     const months: Record<string, number> = {}
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-    DEMO_CASES.forEach(c => {
+    filteredCases.forEach(c => {
       const m = parseInt(c.complaint_datetime?.split('-')[1] || '1')
       const key = monthNames[m - 1] || 'Jan'
       months[key] = (months[key] || 0) + 1
     })
     return monthNames.map(m => ({ month: m, cases: months[m] || 0 }))
-  }, [])
+  }, [filteredCases])
 
   const stats = useMemo(() => {
     const peakHour = hourlyData.reduce((max, h) => h.count > max.count ? h : max, hourlyData[0])
     const topType = crimeTypeData[0]
     const topDistrict = districtData[0]
-    const avgMonthly = Math.round(DEMO_CASES.length / 12)
+    const avgMonthly = Math.round(filteredCases.length / 12)
     return { peakHour: `${peakHour.hour}`, topType: topType?.name || 'N/A', topDistrict: topDistrict?.name || 'N/A', avgMonthly }
-  }, [hourlyData, crimeTypeData, districtData])
+  }, [filteredCases, hourlyData, crimeTypeData, districtData])
 
   return (
     <div>
       <div className="section-header flex items-center justify-between">
         <span>Crime Analytics</span>
+        <div className="flex items-center gap-2">
+          {hasDateFilter && (
+            <span className="text-[9px] text-emerald-400 font-medium">{filteredCases.length} cases in range</span>
+          )}
+          <button
+            onClick={clearDateRange}
+            className={`text-[9px] px-2 py-0.5 rounded transition-colors ${hasDateFilter ? 'text-amber-400 hover:bg-amber-500/10' : 'text-slate-600 hover:text-slate-400'}`}
+          >
+            {hasDateFilter ? 'Clear Filter' : 'All Time'}
+          </button>
+        </div>
+      </div>
+
+      {/* Date Range Picker */}
+      <div className="flex items-center gap-2 mb-4 flex-wrap">
+        <div className="flex items-center gap-1.5">
+          <Calendar className="size-3 text-slate-500" />
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={e => setDateRange(e.target.value, dateTo)}
+            className="h-7 px-2 text-[10px] bg-white/5 border border-white/10 rounded text-slate-300 outline-none focus:border-emerald-500/30 [color-scheme:dark]"
+          />
+          <span className="text-[10px] text-slate-600">to</span>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={e => setDateRange(dateFrom, e.target.value)}
+            className="h-7 px-2 text-[10px] bg-white/5 border border-white/10 rounded text-slate-300 outline-none focus:border-emerald-500/30 [color-scheme:dark]"
+          />
+        </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">

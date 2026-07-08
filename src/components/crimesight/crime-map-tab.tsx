@@ -8,6 +8,8 @@ import {
   Gavel, Radio, Users, Shield, TrendingUp
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { useCrimeSightStore, type TickerItem } from '@/lib/store'
+import { DEMO_DISTRICTS, getDemoDistrictName } from '@/lib/demo-data'
 import type { FeatureCollection, GeoJsonProperties, Feature } from 'geojson'
 
 /* ─── Types ─── */
@@ -158,6 +160,24 @@ export default function CrimeMapTab() {
 
   const svgRef = useRef<SVGSVGElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const { selectedDistrict: storeSelectedDistrict, setSelectedDistrict: storeSetSelectedDistrict } = useCrimeSightStore()
+
+  // Respond to cross-tab district navigation
+  useEffect(() => {
+    if (storeSelectedDistrict && mapStats.length > 0) {
+      const districtName = getDemoDistrictName(storeSelectedDistrict)
+      // Find the matching GeoJSON name
+      const geoName = Object.entries(GEOJSON_TO_DB).find(([_, db]) => db === districtName)?.[0] || districtName
+      const match = mapStats.find(d => d.name === geoName || d.name === districtName)
+      if (match) {
+        setSelectedDistrict(match)
+        setDrillDown(null)
+        setDrillLoading(false)
+        setSelectedFeature(null)
+      }
+      storeSetSelectedDistrict(null)
+    }
+  }, [storeSelectedDistrict, mapStats, storeSetSelectedDistrict])
 
   /* ─── Lookup: DB name -> DistrictData ─── */
   const districtDataMap = useMemo(() => {

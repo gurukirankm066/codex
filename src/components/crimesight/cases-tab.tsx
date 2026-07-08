@@ -13,6 +13,7 @@ import {
   DEMO_CASES, DEMO_DISTRICTS, DEMO_CRIME_TYPES,
   getDemoDistrictName, getDemoCrimeTypeName
 } from '@/lib/demo-data'
+import { useCrimeSightStore } from '@/lib/store'
 
 const ITEMS_PER_PAGE = 15
 
@@ -48,6 +49,10 @@ export default function CasesTab() {
   const [priorityFilter, setPriorityFilter] = useState('all')
   const [page, setPage] = useState(1)
   const [expandedRow, setExpandedRow] = useState<string | null>(null)
+  const { selectedFirId, navigateToDistrict } = useCrimeSightStore()
+
+  // When navigated from another tab, selectedFirId takes precedence for expansion
+  const effectiveExpandedRow = selectedFirId || expandedRow
 
   const filtered = useMemo(() => {
     let data = [...DEMO_CASES]
@@ -128,7 +133,7 @@ export default function CasesTab() {
             <tbody>
               <AnimatePresence>
                 {paged.map((c, i) => {
-                  const expanded = expandedRow === c.ROWID
+                  const expanded = effectiveExpandedRow === c.ROWID
                   const riskColor = getRiskColor(c.ai_risk_score || 0)
                   return (
                     <motion.tr
@@ -152,7 +157,13 @@ export default function CasesTab() {
                         </div>
                       </td>
                       <td className="hidden md:table-cell">
-                        <span className="text-xs text-slate-400">{getDemoDistrictName(c.district_rowid)}</span>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); navigateToDistrict(c.district_rowid) }}
+                          className="text-xs text-slate-400 hover:text-emerald-400 transition-colors flex items-center gap-1"
+                        >
+                          <MapPin className="size-2.5" />
+                          {getDemoDistrictName(c.district_rowid)}
+                        </button>
                       </td>
                       <td>
                         <Badge variant="outline" className={`text-[10px] px-1.5 ${STATUS_STYLES[c.case_status] || ''}`}>
@@ -185,8 +196,8 @@ export default function CasesTab() {
           </table>
         </div>
 
-        {expandedRow && (() => {
-          const c = DEMO_CASES.find(x => x.ROWID === expandedRow)
+        {effectiveExpandedRow && (() => {
+          const c = DEMO_CASES.find(x => x.ROWID === effectiveExpandedRow)
           if (!c) return null
           return (
             <motion.div
