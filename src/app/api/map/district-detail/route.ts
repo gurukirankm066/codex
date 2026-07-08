@@ -139,6 +139,7 @@ export async function GET(req: NextRequest) {
     })
   } catch (error) {
     console.error('[GET /api/map/district-detail]', error)
-    return NextResponse.json({ district: districtName || '', totalCases: 0, cases: [], policeStations: [], locationClusters: [] })
+    const districtParam = req.nextUrl.searchParams.get('district') || ''
+    return NextResponse.json({ district: districtParam, totalCases: 0, cases: [], policeStations: [], locationClusters: [] })
   }
 }

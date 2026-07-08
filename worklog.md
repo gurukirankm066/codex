@@ -350,3 +350,28 @@ Stage Summary:
 - All 31 Karnataka districts rendered as proper boundary polygons instead of dots
 - Choropleth coloring by crime severity
 - Interactive: hover tooltips, click selection, sidebar details
+---
+Task ID: 1
+Agent: Main Agent
+Task: Verify all 7 tabs and features working on home page after map setup
+
+Work Log:
+- Fixed bug in /api/map/district-detail/route.ts: `districtName` was undefined in catch block, replaced with `req.nextUrl.searchParams.get('district')`
+- Verified all API routes return 200: /api/dashboard, /api/map/stats, /api/trends/*, /api/network/graph, /api/most-wanted, /api/cases, /api/ai/anomalies
+- Browser-verified all 7 tabs render with zero console errors:
+  1. Geo Intelligence: Choropleth map with 31 district polygons, drill-down on click, back button, hotspots panel
+  2. Command Center: KPI stat cards, recent alerts feed, district overview bars
+  3. Crime Analytics: 4 chart sub-tabs (Crime Types bar chart, Districts comparison, Time of Day area chart, Monthly line chart)
+  4. Link Analysis: 4 sub-tabs (Crime Networks, Repeat Offenders with search, Linked Cases, Cross-District)
+  5. Priority Targets: Filter buttons (All/Absconding/Repeat Offenders/Critical), priority-scored target cards
+  6. FIR Registry: Search + filter bar, paginated table with expandable rows, AI risk scores
+  7. Predictive Intel: Run Analysis button with scan animation, 10 anomaly cards, Risk Assessment bars, 4 Predictive Insight cards
+- AI Chat Bar functional at bottom
+- Two-tier header with KSP/SCRB branding, live KPIs, clock, RESTRICTED badge
+- System status footer operational
+
+Stage Summary:
+- All 7 tabs fully functional with demo data
+- 1 bug fixed (district-detail API catch block)
+- Zero console errors across all tabs
+- Map drill-down interaction working correctly
