@@ -317,3 +317,36 @@ Stage Summary:
 - Severity legend: Low (green), Moderate (amber), High (red)
 - District Overview shows data on click, placeholder by default
 - Threat Alerts shows 15 recent cases with FIR details, severity, and status badges
+
+---
+Task ID: 1
+Agent: Main Agent
+Task: Replace Geo Intelligence dot/bubble map with proper 31-district Karnataka choropleth map
+
+Work Log:
+- Searched for Karnataka district GeoJSON boundary data via web search
+- Downloaded GeoJSON from github.com/inosaint/StatesOfIndia (27 districts) and github.com/civictech-India (30 districts)
+- Combined sources: civictech as base (30 districts) + approximate Vijayanagara polygon = 31 districts
+- Mapped old district names to current names (e.g., Bangalore→Bengaluru, Gulbarga→Kalaburagi)
+- Created projection function to convert GeoJSON [lng,lat] → SVG [x,y] coordinates
+- Wrote polygon-to-SVG-path converter (supports Polygon and MultiPolygon geometries)
+- Computed centroids for district label placement
+- Rewrote crime-map-tab.tsx with full choropleth rendering:
+  - District polygons colored by crime severity (emerald/amber/red)
+  - Hover effects with brightness increase and stroke highlight
+  - Click-to-select with emerald glow filter
+  - District labels rendered at polygon centroids
+  - Case count badges overlaid on each district
+  - Floating tooltip with severity indicator on hover
+  - High-severity pulsing indicator
+  - Scanline overlay effect
+  - Preserved all sidebar features (District Overview, Crime Type Breakdown, Recent FIRs, Threat Alerts)
+- Fixed useMemo hook error (moved static computations to module-level IIFE)
+- Verified: 31 clickable district polygons, click shows district details, 0 console errors, all 7 tabs functional
+
+Stage Summary:
+- File: /home/z/my-project/src/data/karnataka-districts.json (345KB, 31 district polygon boundaries)
+- File: /home/z/my-project/src/components/crimesight/crime-map-tab.tsx (complete rewrite)
+- All 31 Karnataka districts rendered as proper boundary polygons instead of dots
+- Choropleth coloring by crime severity
+- Interactive: hover tooltips, click selection, sidebar details
