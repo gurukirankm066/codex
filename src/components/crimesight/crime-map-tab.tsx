@@ -4,7 +4,8 @@ import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
 import { geoMercator, geoPath, geoCentroid } from 'd3-geo'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  MapPin, AlertTriangle, ChevronLeft, Building2, Navigation, MapPinned, Flame
+  MapPin, AlertTriangle, ChevronLeft, Building2, Navigation, MapPinned, Flame,
+  Gavel, Radio, Users, Shield, TrendingUp
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import type { FeatureCollection, GeoJsonProperties, Feature } from 'geojson'
@@ -97,7 +98,7 @@ const GEOJSON_TO_DB: Record<string, string> = {
   'Vijayanagara': 'Vijayanagara',
 }
 
-/* ─── Color helpers: Green -> Yellow -> Red ─── */
+/* ─── Color helpers ─── */
 function getCaseColor(totalCases: number, p33: number, p66: number): string {
   if (totalCases <= p33) return '#22c55e'
   if (totalCases <= p66) return '#eab308'
@@ -115,6 +116,27 @@ function getPriorityColor(priority: string): string {
   if (priority === 'High') return '#f97316'
   if (priority === 'Medium') return '#eab308'
   return '#22c55e'
+}
+
+const PRIORITY_DOT: Record<string, string> = {
+  Critical: 'bg-red-500', High: 'bg-amber-500', Medium: 'bg-yellow-500', Low: 'bg-slate-500',
+}
+
+const PRIORITY_BORDER: Record<string, string> = {
+  Critical: 'border-l-red-500', High: 'border-l-amber-500', Medium: 'border-l-yellow-500', Low: 'border-l-slate-500',
+}
+
+function timeAgo(dateStr: string): string {
+  if (!dateStr) return '—'
+  const then = new Date(dateStr)
+  const now = new Date()
+  const diffMs = now.getTime() - then.getTime()
+  const minutes = Math.floor(diffMs / 60000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  return `${Math.floor(hours / 24)}d ago`
 }
 
 /* ─── Component ─── */
@@ -137,30 +159,37 @@ export default function CrimeMapTab() {
   const svgRef = useRef<SVGSVGElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
-  /* ─── Build a lookup: DB name -> DistrictData ─── */
+  /* ─── Lookup: DB name -> DistrictData ─── */
   const districtDataMap = useMemo(() => {
     const map: Record<string, DistrictData> = {}
     mapStats.forEach(d => { map[d.name] = d })
     return map
   }, [mapStats])
 
-  /* ─── Percentile thresholds for color ─── */
+  /* ─── Percentile thresholds ─── */
   const { p33, p66 } = useMemo(() => {
     const sorted = mapStats.map(d => d.totalCases).sort((a, b) => a - b)
-    const idx33 = Math.floor(sorted.length * 0.33)
-    const idx66 = Math.floor(sorted.length * 0.66)
     return {
-      p33: sorted[idx33] ?? 0,
-      p66: sorted[idx66] ?? 1,
+      p33: sorted[Math.floor(sorted.length * 0.33)] ?? 0,
+      p66: sorted[Math.floor(sorted.length * 0.66)] ?? 1,
     }
   }, [mapStats])
 
+  /* ─── Stat cards ─── */
+  const statCards = useMemo(() => {
+    const s = dashboardStats
+    if (!s) return []
+    return [
+      { label: 'Total Cases', value: s.totalCases, icon: Gavel, color: 'text-red-400' },
+      { label: 'Active Investigations', value: s.activeInvestigations, icon: Radio, color: 'text-amber-400' },
+      { label: 'Arrests', value: s.arrests, icon: Shield, color: 'text-emerald-400' },
+      { label: 'Chargesheets', value: s.chargesheets, icon: Users, color: 'text-cyan-400' },
+    ]
+  }, [dashboardStats])
+
   /* ─── Fetch GeoJSON ─── */
   useEffect(() => {
-    fetch('/karnataka.geojson')
-      .then(res => res.json())
-      .then(data => setGeojson(data))
-      .catch(() => {})
+    fetch('/karnataka.geojson').then(res => res.json()).then(data => setGeojson(data)).catch(() => {})
   }, [])
 
   /* ─── Fetch API data ─── */
@@ -182,71 +211,42 @@ export default function CrimeMapTab() {
     const ro = new ResizeObserver(entries => {
       for (const entry of entries) {
         const { width, height } = entry.contentRect
-        if (width > 0 && height > 0) {
-          setSvgDimensions({ width: Math.floor(width), height: Math.floor(height) })
-        }
+        if (width > 0 && height > 0) setSvgDimensions({ width: Math.floor(width), height: Math.floor(height) })
       }
     })
     ro.observe(container)
     return () => ro.disconnect()
   }, [])
 
-  /* ─── D3 projection + path generator ─── */
+  /* ─── D3 projection ─── */
   const { projection, pathGenerator } = useMemo(() => {
     if (!geojson) return { projection: null, pathGenerator: null }
-
-    let fitTarget: FeatureCollection
-
-    if (drillDown && selectedFeature) {
-      fitTarget = { type: 'FeatureCollection', features: [selectedFeature] }
-    } else {
-      fitTarget = geojson
-    }
-
+    const fitTarget = drillDown && selectedFeature
+      ? { type: 'FeatureCollection' as const, features: [selectedFeature] }
+      : geojson
     const padding = drillDown ? 40 : 20
-    const proj = geoMercator()
-      .fitExtent(
-        [[padding, padding], [svgDimensions.width - padding, svgDimensions.height - padding]],
-        fitTarget
-      )
-    const pathGen = geoPath().projection(proj)
-    return { projection: proj, pathGenerator: pathGen }
+    const proj = geoMercator().fitExtent([[padding, padding], [svgDimensions.width - padding, svgDimensions.height - padding]], fitTarget)
+    return { projection: proj, pathGenerator: geoPath().projection(proj) }
   }, [geojson, svgDimensions, drillDown, selectedFeature])
 
   /* ─── Handle district click ─── */
   const handleDistrictClick = useCallback(async (geoName: string, feature: Feature) => {
     const dbName = GEOJSON_TO_DB[geoName] || geoName
     const data = districtDataMap[dbName]
-
-    setSelectedDistrict(data ?? {
-      id: geoName, name: dbName, totalCases: 0, activeCases: 0,
-      criticalCases: 0, byType: {}, latitude: '', longitude: ''
-    })
+    setSelectedDistrict(data ?? { id: geoName, name: dbName, totalCases: 0, activeCases: 0, criticalCases: 0, byType: {}, latitude: '', longitude: '' })
     setSelectedFeature(feature)
     setActiveCluster(null)
-
     setDrillLoading(true)
     try {
       const res = await fetch(`/api/map/district-detail?district=${encodeURIComponent(dbName)}`)
-      if (res.ok) {
-        const detail: DistrictDetail = await res.json()
-        setDrillDown(detail)
-      }
-    } catch {
-      setDrillDown(null)
-    } finally {
-      setDrillLoading(false)
-    }
+      if (res.ok) setDrillDown(await res.json())
+    } catch { setDrillDown(null) } finally { setDrillLoading(false) }
   }, [districtDataMap])
 
-  /* ─── Back to full map ─── */
   const handleBackToMap = useCallback(() => {
-    setDrillDown(null)
-    setSelectedFeature(null)
-    setActiveCluster(null)
+    setDrillDown(null); setSelectedFeature(null); setActiveCluster(null)
   }, [])
 
-  /* ─── Tooltip handler ─── */
   const handleMouseMove = useCallback((e: React.MouseEvent<SVGPathElement>, name: string, cases: number) => {
     const svg = svgRef.current
     if (!svg) return
@@ -254,346 +254,339 @@ export default function CrimeMapTab() {
     setTooltipPos({ x: e.clientX - rect.left, y: e.clientY - rect.top, name, cases })
   }, [])
 
-  const handleMouseLeave = useCallback(() => {
-    setTooltipPos(null)
-    setHoveredDistrict(null)
-  }, [])
+  const handleMouseLeave = useCallback(() => { setTooltipPos(null); setHoveredDistrict(null) }, [])
 
-  /* ─── Render ─── */
+  /* ═══════════════════════════════════════════════════════════════
+     RENDER
+     ═══════════════════════════════════════════════════════════════ */
   return (
-    <div className="relative h-full min-h-0">
-      {/* Full-bleed map container */}
-      <div ref={containerRef} className="absolute inset-0">
-        <svg
-          ref={svgRef}
-          width={svgDimensions.width}
-          height={svgDimensions.height}
-          viewBox={`0 0 ${svgDimensions.width} ${svgDimensions.height}`}
-          className="w-full h-full"
-        >
-          {geojson && pathGenerator && projection && geojson.features.map((feature, i) => {
-            const geoName = (feature.properties as GeoJsonProperties)?.NAME_2 as string
-            const dbName = GEOJSON_TO_DB[geoName] || geoName
-            const data = districtDataMap[dbName]
-            const cases = data?.totalCases ?? 0
-            const isHovered = hoveredDistrict === geoName
-            const isSelected = selectedDistrict?.name === dbName
-
-            const isDimmed = drillDown && selectedFeature && !isSelected
-
-            const fill = isDimmed
-              ? 'rgba(10, 15, 26, 0.85)'
-              : isHovered
-                ? getCaseColorHover(cases, p33, p66)
-                : getCaseColor(cases, p33, p66)
-
-            const strokeColor = isSelected
-              ? 'rgba(52, 211, 153, 0.8)'
-              : drillDown && !isDimmed
-                ? 'rgba(255, 255, 255, 0.4)'
-                : 'rgba(255, 255, 255, 0.15)'
-
-            const strokeWidth = isSelected ? 2 : drillDown && !isDimmed ? 1 : 0.5
-
-            const centroid = geoCentroid(feature)
-            const [cx, cy] = projection(centroid) ?? [0, 0]
-
-            return (
-              <g key={`${geoName}-${i}`}>
-                <path
-                  d={pathGenerator(feature) || ''}
-                  fill={fill}
-                  stroke={strokeColor}
-                  strokeWidth={strokeWidth}
-                  className="cursor-pointer transition-all duration-150"
-                  onMouseEnter={() => !drillDown && setHoveredDistrict(geoName)}
-                  onMouseMove={(e) => !drillDown && handleMouseMove(e, dbName, cases)}
-                  onMouseLeave={handleMouseLeave}
-                  onClick={() => !drillDown && handleDistrictClick(geoName, feature)}
-                />
-                {/* District label */}
-                <text
-                  x={cx}
-                  y={cy}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  className="pointer-events-none select-none"
-                  fill={isDimmed ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.8)'}
-                  fontSize={drillDown && isDimmed ? 7 : 8}
-                  fontWeight={isSelected ? 700 : 500}
-                  style={{ textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}
+    <div className="flex flex-col gap-4 min-h-0">
+      {/* ── 1. Top Stat Cards ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {statCards.length === 0
+          ? Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="bg-[#111118] border border-white/[0.06] rounded-xl p-4 flex items-center gap-3 animate-pulse">
+                <div className="w-5 h-5 bg-white/5 rounded" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-3 bg-white/5 rounded w-16" />
+                  <div className="h-5 bg-white/5 rounded w-12" />
+                </div>
+              </div>
+            ))
+          : statCards.map((card, i) => {
+              const Icon = card.icon
+              return (
+                <motion.div
+                  key={card.label}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.07, duration: 0.3 }}
+                  className="bg-[#111118] border border-white/[0.06] rounded-xl p-4 flex items-center gap-3 hover:border-white/[0.12] transition-colors"
                 >
-                  {dbName}
-                </text>
-                {/* Case count badge */}
-                {cases > 0 && !isDimmed && (
-                  <text
-                    x={cx}
-                    y={cy + 12}
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    className="pointer-events-none select-none"
-                    fill="rgba(255,255,255,0.5)"
-                    fontSize={7}
-                    fontWeight={600}
-                  >
-                    {cases}
-                  </text>
-                )}
-              </g>
-            )
-          })}
+                  <div className={`${card.color} opacity-80`}><Icon className="w-5 h-5" /></div>
+                  <div>
+                    <p className="text-[10px] text-slate-500 uppercase tracking-wider font-medium">{card.label}</p>
+                    <p className="text-xl font-bold text-white tabular-nums">{card.value?.toLocaleString('en-IN')}</p>
+                  </div>
+                </motion.div>
+              )
+            })
+        }
+      </div>
 
-          {/* Drill-down markers */}
-          {drillDown && projection && (
-            <>
-              {/* Location clusters */}
-              {drillDown.locationClusters.map((cluster) => {
-                const [cx, cy] = projection([parseFloat(cluster.lng), parseFloat(cluster.lat)]) ?? [0, 0]
-                const isActive = activeCluster?.area === cluster.area
+      {/* ── 2. Map + Right Sidebar ── */}
+      <div className="flex flex-col lg:flex-row gap-4 flex-1 min-h-0">
+
+        {/* ── MAP ── */}
+        <div className="bg-[#111118] border border-white/[0.06] rounded-xl flex-1 min-h-[400px] lg:min-h-[500px] relative overflow-hidden">
+          {/* Header bar inside map */}
+          <div className="absolute top-0 left-0 right-0 z-10 flex items-center justify-between px-4 py-2.5 bg-gradient-to-b from-[#111118] via-[#111118]/90 to-transparent pointer-events-none">
+            <div className="flex items-center gap-2 pointer-events-auto">
+              {drillDown && (
+                <button onClick={handleBackToMap} className="flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300 transition-colors bg-black/50 backdrop-blur-sm px-2.5 py-1.5 rounded-md border border-white/[0.08]">
+                  <ChevronLeft className="w-3.5 h-3.5" /> Back
+                </button>
+              )}
+              <div className="flex items-center gap-1.5 bg-black/50 backdrop-blur-sm px-2.5 py-1.5 rounded-md border border-white/[0.08]">
+                <MapPin className="w-3.5 h-3.5 text-emerald-500" />
+                <span className="text-xs font-medium text-white">
+                  {drillDown ? drillDown.district + ' — Crime Locations' : 'Karnataka Crime Map'}
+                </span>
+                {drillDown && <Badge variant="secondary" className="text-[10px] px-1.5 py-0 ml-1">{drillDown.totalCases} cases</Badge>}
+              </div>
+            </div>
+            {/* Legend */}
+            <div className="flex items-center gap-3 pointer-events-auto bg-black/50 backdrop-blur-sm px-3 py-1.5 rounded-md border border-white/[0.08]">
+              {!drillDown ? (
+                <>
+                  <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-sm" style={{ background: '#22c55e' }} /><span className="text-[10px] text-slate-400">Low</span></div>
+                  <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-sm" style={{ background: '#eab308' }} /><span className="text-[10px] text-slate-400">Moderate</span></div>
+                  <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-sm" style={{ background: '#ef4444' }} /><span className="text-[10px] text-slate-400">High</span></div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-1.5"><Flame className="w-3 h-3 text-red-400" /><span className="text-[10px] text-slate-400">Case</span></div>
+                  <div className="flex items-center gap-1.5"><Building2 className="w-3 h-3 text-blue-400" /><span className="text-[10px] text-slate-400">Station</span></div>
+                  <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full border-2 border-amber-400 bg-amber-400/20" /><span className="text-[10px] text-slate-400">Cluster</span></div>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* SVG Map */}
+          <div ref={containerRef} className="w-full h-full">
+            <svg ref={svgRef} width={svgDimensions.width} height={svgDimensions.height} viewBox={`0 0 ${svgDimensions.width} ${svgDimensions.height}`} className="w-full h-full">
+              {geojson && pathGenerator && projection && geojson.features.map((feature, i) => {
+                const geoName = (feature.properties as GeoJsonProperties)?.NAME_2 as string
+                const dbName = GEOJSON_TO_DB[geoName] || geoName
+                const data = districtDataMap[dbName]
+                const cases = data?.totalCases ?? 0
+                const isHovered = hoveredDistrict === geoName
+                const isSelected = selectedDistrict?.name === dbName
+                const isDimmed = drillDown && selectedFeature && !isSelected
+                const fill = isDimmed ? 'rgba(17,17,24,0.85)' : isHovered ? getCaseColorHover(cases, p33, p66) : getCaseColor(cases, p33, p66)
+                const strokeColor = isSelected ? 'rgba(52,211,153,0.8)' : drillDown && !isDimmed ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.15)'
+                const strokeWidth = isSelected ? 2 : drillDown && !isDimmed ? 1 : 0.5
+                const centroid = geoCentroid(feature)
+                const [cx, cy] = projection(centroid) ?? [0, 0]
                 return (
-                  <g key={cluster.area} className="cursor-pointer" onClick={() => setActiveCluster(isActive ? null : cluster)}>
-                    <circle
-                      cx={cx} cy={cy}
-                      r={isActive ? 16 : 10 + Math.min(cluster.caseCount, 10)}
-                      fill={isActive ? 'rgba(234,179,8,0.15)' : 'rgba(234,179,8,0.08)'}
-                      stroke={isActive ? '#eab308' : 'rgba(234,179,8,0.4)'}
-                      strokeWidth={isActive ? 2 : 1}
-                      className="transition-all duration-200"
+                  <g key={`${geoName}-${i}`}>
+                    <path d={pathGenerator(feature) || ''} fill={fill} stroke={strokeColor} strokeWidth={strokeWidth} className="cursor-pointer transition-all duration-150"
+                      onMouseEnter={() => !drillDown && setHoveredDistrict(geoName)}
+                      onMouseMove={(e) => !drillDown && handleMouseMove(e, dbName, cases)}
+                      onMouseLeave={handleMouseLeave}
+                      onClick={() => !drillDown && handleDistrictClick(geoName, feature)}
                     />
-                    <circle cx={cx} cy={cy} r={isActive ? 5 : 3} fill="#eab308" className="transition-all duration-200" />
-                    <text
-                      x={cx} y={cy + (isActive ? 24 : 18)}
-                      textAnchor="middle"
-                      fill={isActive ? '#facc15' : 'rgba(255,255,255,0.6)'}
-                      fontSize={isActive ? 10 : 8}
-                      fontWeight={isActive ? 700 : 500}
-                      style={{ textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}
-                      className="pointer-events-none"
-                    >
-                      {cluster.area}
-                    </text>
-                    <text x={cx} y={cy + (isActive ? 34 : 26)} textAnchor="middle" fill="rgba(255,255,255,0.4)" fontSize={7} className="pointer-events-none">
-                      {cluster.caseCount} cases
-                    </text>
-                  </g>
-                )
-              })}
-
-              {/* Individual case pins */}
-              {drillDown.cases.map((c) => {
-                const lat = parseFloat(c.latitude)
-                const lng = parseFloat(c.longitude)
-                if (isNaN(lat) || isNaN(lng)) return null
-                const [cx, cy] = projection([lng, lat]) ?? [0, 0]
-                const color = getPriorityColor(c.priority)
-                const isHighlighted = activeCluster?.cases.includes(c.fir)
-                return (
-                  <g key={c.fir} className="pointer-events-none">
-                    <circle cx={cx} cy={cy} r={isHighlighted ? 5 : 3} fill={color} opacity={isHighlighted ? 1 : 0.7}>
-                      <animate attributeName="r" values={`${isHighlighted ? 4 : 2};${isHighlighted ? 6 : 4};${isHighlighted ? 4 : 2}`} dur="2s" repeatCount="indefinite" />
-                    </circle>
-                    {c.priority === 'Critical' && (
-                      <circle cx={cx} cy={cy} r={3} fill="none" stroke={color} strokeWidth={0.5} opacity={0.6}>
-                        <animate attributeName="r" values="3;10;3" dur="2s" repeatCount="indefinite" />
-                        <animate attributeName="opacity" values="0.6;0;0.6" dur="2s" repeatCount="indefinite" />
-                      </circle>
+                    <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" className="pointer-events-none select-none"
+                      fill={isDimmed ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.8)'} fontSize={drillDown && isDimmed ? 7 : 8} fontWeight={isSelected ? 700 : 500}
+                      style={{ textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}>{dbName}</text>
+                    {cases > 0 && !isDimmed && (
+                      <text x={cx} y={cy + 12} textAnchor="middle" dominantBaseline="central" className="pointer-events-none select-none"
+                        fill="rgba(255,255,255,0.5)" fontSize={7} fontWeight={600}>{cases}</text>
                     )}
                   </g>
                 )
               })}
 
-              {/* Police station markers */}
-              {drillDown.policeStations.map((s) => {
-                const lat = parseFloat(s.latitude)
-                const lng = parseFloat(s.longitude)
-                if (isNaN(lat) || isNaN(lng)) return null
-                const [cx, cy] = projection([lng, lat]) ?? [0, 0]
-                return (
-                  <g key={s.name} className="pointer-events-none">
-                    <rect x={cx - 5} y={cy - 6} width={10} height={12} rx={2} fill="#3b82f6" stroke="rgba(255,255,255,0.3)" strokeWidth={0.5} />
-                    <text x={cx} y={cy - 1} textAnchor="middle" fill="white" fontSize={7} fontWeight={700}>★</text>
-                  </g>
-                )
-              })}
-            </>
-          )}
+              {/* Drill-down markers */}
+              {drillDown && projection && (
+                <>
+                  {drillDown.locationClusters.map((cluster) => {
+                    const [cx, cy] = projection([parseFloat(cluster.lng), parseFloat(cluster.lat)]) ?? [0, 0]
+                    const isActive = activeCluster?.area === cluster.area
+                    return (
+                      <g key={cluster.area} className="cursor-pointer" onClick={() => setActiveCluster(isActive ? null : cluster)}>
+                        <circle cx={cx} cy={cy} r={isActive ? 16 : 10 + Math.min(cluster.caseCount, 10)} fill={isActive ? 'rgba(234,179,8,0.15)' : 'rgba(234,179,8,0.08)'} stroke={isActive ? '#eab308' : 'rgba(234,179,8,0.4)'} strokeWidth={isActive ? 2 : 1} className="transition-all duration-200" />
+                        <circle cx={cx} cy={cy} r={isActive ? 5 : 3} fill="#eab308" className="transition-all duration-200" />
+                        <text x={cx} y={cy + (isActive ? 24 : 18)} textAnchor="middle" fill={isActive ? '#facc15' : 'rgba(255,255,255,0.6)'} fontSize={isActive ? 10 : 8} fontWeight={isActive ? 700 : 500} style={{ textShadow: '0 1px 3px rgba(0,0,0,0.9)' }} className="pointer-events-none">{cluster.area}</text>
+                        <text x={cx} y={cy + (isActive ? 34 : 26)} textAnchor="middle" fill="rgba(255,255,255,0.4)" fontSize={7} className="pointer-events-none">{cluster.caseCount} cases</text>
+                      </g>
+                    )
+                  })}
+                  {drillDown.cases.map((c) => {
+                    const lat = parseFloat(c.latitude); const lng = parseFloat(c.longitude)
+                    if (isNaN(lat) || isNaN(lng)) return null
+                    const [cx, cy] = projection([lng, lat]) ?? [0, 0]
+                    const color = getPriorityColor(c.priority)
+                    const isHighlighted = activeCluster?.cases.includes(c.fir)
+                    return (
+                      <g key={c.fir} className="pointer-events-none">
+                        <circle cx={cx} cy={cy} r={isHighlighted ? 5 : 3} fill={color} opacity={isHighlighted ? 1 : 0.7}>
+                          <animate attributeName="r" values={`${isHighlighted ? 4 : 2};${isHighlighted ? 6 : 4};${isHighlighted ? 4 : 2}`} dur="2s" repeatCount="indefinite" />
+                        </circle>
+                        {c.priority === 'Critical' && (
+                          <circle cx={cx} cy={cy} r={3} fill="none" stroke={color} strokeWidth={0.5} opacity={0.6}>
+                            <animate attributeName="r" values="3;10;3" dur="2s" repeatCount="indefinite" />
+                            <animate attributeName="opacity" values="0.6;0;0.6" dur="2s" repeatCount="indefinite" />
+                          </circle>
+                        )}
+                      </g>
+                    )
+                  })}
+                  {drillDown.policeStations.map((s) => {
+                    const lat = parseFloat(s.latitude); const lng = parseFloat(s.longitude)
+                    if (isNaN(lat) || isNaN(lng)) return null
+                    const [cx, cy] = projection([lng, lat]) ?? [0, 0]
+                    return (
+                      <g key={s.name} className="pointer-events-none">
+                        <rect x={cx - 5} y={cy - 6} width={10} height={12} rx={2} fill="#3b82f6" stroke="rgba(255,255,255,0.3)" strokeWidth={0.5} />
+                        <text x={cx} y={cy - 1} textAnchor="middle" fill="white" fontSize={7} fontWeight={700}>★</text>
+                      </g>
+                    )
+                  })}
+                </>
+              )}
 
-          {/* Tooltip (state view only) */}
-          {tooltipPos && !drillDown && (
-            <g className="pointer-events-none">
-              <rect
-                x={tooltipPos.x + 12}
-                y={tooltipPos.y - 14}
-                width={Math.max(tooltipPos.name.length * 7 + 60, 120)}
-                height={36}
-                rx={6}
-                fill="rgba(10, 15, 26, 0.95)"
-                stroke="rgba(255,255,255,0.1)"
-                strokeWidth={0.5}
-              />
-              <text x={tooltipPos.x + 20} y={tooltipPos.y + 2} fill="white" fontSize={11} fontWeight={600}>
-                {tooltipPos.name}
-              </text>
-              <text x={tooltipPos.x + 20} y={tooltipPos.y + 16} fill="rgba(255,255,255,0.5)" fontSize={9}>
-                {tooltipPos.cases} cases - Click to explore
-              </text>
-            </g>
-          )}
-        </svg>
-      </div>
+              {/* Tooltip */}
+              {tooltipPos && !drillDown && (
+                <g className="pointer-events-none">
+                  <rect x={tooltipPos.x + 12} y={tooltipPos.y - 14} width={Math.max(tooltipPos.name.length * 7 + 60, 120)} height={36} rx={6} fill="rgba(17,17,24,0.95)" stroke="rgba(255,255,255,0.1)" strokeWidth={0.5} />
+                  <text x={tooltipPos.x + 20} y={tooltipPos.y + 2} fill="white" fontSize={11} fontWeight={600}>{tooltipPos.name}</text>
+                  <text x={tooltipPos.x + 20} y={tooltipPos.y + 16} fill="rgba(255,255,255,0.5)" fontSize={9}>{tooltipPos.cases} cases — Click to explore</text>
+                </g>
+              )}
+            </svg>
+          </div>
 
-      {/* Loading overlay for drill-down */}
-      {drillLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#0a0f1a]/80 z-20">
-          <div className="flex items-center gap-2 text-sm text-slate-400">
-            <div className="w-4 h-4 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-            Loading district data...
-          </div>
-        </div>
-      )}
-
-      {/* Floating overlay: Back button + Title + Legend */}
-      <div className="absolute top-3 left-3 z-10 flex items-center gap-2">
-        {drillDown && (
-          <button
-            onClick={handleBackToMap}
-            className="flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300 transition-colors bg-black/50 backdrop-blur-sm px-2.5 py-1.5 rounded-md border border-white/[0.08]"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-            Back
-          </button>
-        )}
-        <div className="flex items-center gap-1.5 bg-black/50 backdrop-blur-sm px-2.5 py-1.5 rounded-md border border-white/[0.08]">
-          <MapPin className="w-3.5 h-3.5 text-emerald-500" />
-          <span className="text-xs font-medium text-white">
-            {drillDown ? drillDown.district + ' - Crime Locations' : 'Karnataka Crime Map'}
-          </span>
-          {drillDown && (
-            <Badge variant="secondary" className="text-[10px] px-1.5 py-0 ml-1">{drillDown.totalCases} cases</Badge>
-          )}
-        </div>
-      </div>
-
-      {/* Floating Legend */}
-      {!drillDown && (
-        <div className="absolute top-3 right-3 z-10 flex items-center gap-3 bg-black/50 backdrop-blur-sm px-3 py-1.5 rounded-md border border-white/[0.08]">
-          <div className="flex items-center gap-1.5">
-            <div className="w-2.5 h-2.5 rounded-sm" style={{ background: '#22c55e' }} />
-            <span className="text-[10px] text-slate-400">Low</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <div className="w-2.5 h-2.5 rounded-sm" style={{ background: '#eab308' }} />
-            <span className="text-[10px] text-slate-400">Moderate</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <div className="w-2.5 h-2.5 rounded-sm" style={{ background: '#ef4444' }} />
-            <span className="text-[10px] text-slate-400">High</span>
-          </div>
-        </div>
-      )}
-
-      {/* Drill-down legend */}
-      {drillDown && (
-        <div className="absolute top-3 right-3 z-10 flex items-center gap-3 bg-black/50 backdrop-blur-sm px-3 py-1.5 rounded-md border border-white/[0.08]">
-          <div className="flex items-center gap-1.5">
-            <Flame className="w-3 h-3 text-red-400" />
-            <span className="text-[10px] text-slate-400">Case</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Building2 className="w-3 h-3 text-blue-400" />
-            <span className="text-[10px] text-slate-400">Station</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <div className="w-3 h-3 rounded-full border-2 border-amber-400 bg-amber-400/20" />
-            <span className="text-[10px] text-slate-400">Cluster</span>
-          </div>
-        </div>
-      )}
-
-      {/* Drill-down: District info overlay (bottom) */}
-      {selectedDistrict && !drillDown && (
-        <div className="absolute bottom-3 left-3 right-3 z-10 bg-black/60 backdrop-blur-sm rounded-lg border border-white/[0.08] p-3">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h4 className="text-sm font-bold text-white">{selectedDistrict.name}</h4>
-              <div className="flex items-center gap-4 mt-1.5">
-                <div>
-                  <span className="text-[9px] text-slate-500 uppercase">Total</span>
-                  <span className="text-sm font-bold text-white ml-1">{selectedDistrict.totalCases}</span>
-                </div>
-                <div>
-                  <span className="text-[9px] text-slate-500 uppercase">Active</span>
-                  <span className="text-sm font-bold text-amber-400 ml-1">{selectedDistrict.activeCases}</span>
-                </div>
-                <div>
-                  <span className="text-[9px] text-slate-500 uppercase">Critical</span>
-                  <span className="text-sm font-bold text-red-400 ml-1">{selectedDistrict.criticalCases}</span>
-                </div>
+          {/* Loading overlay */}
+          {drillLoading && (
+            <div className="absolute inset-0 flex items-center justify-center bg-[#111118]/80 z-20">
+              <div className="flex items-center gap-2 text-sm text-slate-400">
+                <div className="w-4 h-4 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+                Loading district data...
               </div>
             </div>
-            {selectedDistrict.byType && Object.keys(selectedDistrict.byType).length > 0 && (
-              <div className="flex items-center gap-3 flex-wrap">
-                {Object.entries(selectedDistrict.byType)
-                  .sort(([, a], [, b]) => b - a)
-                  .slice(0, 5)
-                  .map(([type, count]) => (
-                    <div key={type} className="text-[10px]">
-                      <span className="text-slate-400">{type}</span>
-                      <span className="text-slate-300 font-medium ml-1">{count}</span>
-                    </div>
-                  ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+          )}
 
-      {/* Drill-down: Crime Hotspots panel */}
-      {drillDown && (
-        <div className="absolute bottom-3 left-3 z-10 w-80 max-h-48 bg-black/60 backdrop-blur-sm rounded-lg border border-white/[0.08] p-3 flex flex-col">
-          <div className="flex items-center gap-2 mb-2 shrink-0">
-            <MapPinned className="w-3.5 h-3.5 text-amber-400" />
-            <span className="text-xs font-semibold text-white">Crime Hotspots</span>
-            <Badge variant="secondary" className="text-[9px] px-1.5 py-0 ml-auto">{drillDown.locationClusters.length} areas</Badge>
-          </div>
-          <div className="flex-1 overflow-y-auto custom-scrollbar space-y-1 min-h-0">
-            {drillDown.locationClusters.map((cluster) => {
-              const isActive = activeCluster?.area === cluster.area
-              return (
-                <div
-                  key={cluster.area}
-                  onClick={() => setActiveCluster(isActive ? null : cluster)}
-                  className={`px-2 py-1.5 rounded cursor-pointer text-[11px] transition-all ${
-                    isActive ? 'bg-amber-500/15 border border-amber-500/30' : 'hover:bg-white/[0.05] border border-transparent'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-white font-medium truncate">{cluster.area}</span>
-                    <Badge variant={cluster.caseCount > 5 ? 'destructive' : 'secondary'} className="text-[9px] px-1 py-0 shrink-0">
-                      {cluster.caseCount}
-                    </Badge>
+          {/* Drill-down: Crime Hotspots (bottom-left overlay) */}
+          {drillDown && (
+            <div className="absolute bottom-3 left-3 z-10 w-72 max-h-48 bg-black/60 backdrop-blur-sm rounded-lg border border-white/[0.08] p-3 flex flex-col">
+              <div className="flex items-center gap-2 mb-2 shrink-0">
+                <MapPinned className="w-3.5 h-3.5 text-amber-400" />
+                <span className="text-xs font-semibold text-white">Crime Hotspots</span>
+                <Badge variant="secondary" className="text-[9px] px-1.5 py-0 ml-auto">{drillDown.locationClusters.length} areas</Badge>
+              </div>
+              <div className="flex-1 overflow-y-auto custom-scrollbar space-y-1 min-h-0">
+                {drillDown.locationClusters.map((cluster) => {
+                  const isActive = activeCluster?.area === cluster.area
+                  return (
+                    <div key={cluster.area} onClick={() => setActiveCluster(isActive ? null : cluster)}
+                      className={`px-2 py-1.5 rounded cursor-pointer text-[11px] transition-all ${isActive ? 'bg-amber-500/15 border border-amber-500/30' : 'hover:bg-white/[0.05] border border-transparent'}`}>
+                      <div className="flex items-center justify-between">
+                        <span className="text-white font-medium truncate">{cluster.area}</span>
+                        <Badge variant={cluster.caseCount > 5 ? 'destructive' : 'secondary'} className="text-[9px] px-1 py-0 shrink-0">{cluster.caseCount}</Badge>
+                      </div>
+                      {isActive && (
+                        <div className="mt-1.5 space-y-0.5 border-t border-white/[0.06] pt-1.5">
+                          {drillDown.cases.filter(c => cluster.cases.includes(c.fir)).map(c => (
+                            <div key={c.fir} className="flex items-center gap-1.5">
+                              <Navigation className="w-2.5 h-2.5 shrink-0" style={{ color: getPriorityColor(c.priority) }} />
+                              <span className="text-slate-300 truncate">{c.place}</span>
+                              <span className="text-slate-600 shrink-0">{c.crimeType}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* ── RIGHT SIDEBAR ── */}
+        <div className="w-full lg:w-80 xl:w-96 flex flex-col gap-4 lg:max-h-[600px] overflow-y-auto custom-scrollbar">
+
+          {/* Panel 1: District Overview / District Intelligence */}
+          <div className="bg-[#111118] border border-white/[0.06] rounded-xl p-4">
+            <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-emerald-500" />
+              {drillDown ? 'District Intelligence' : 'District Overview'}
+            </h3>
+
+            <AnimatePresence mode="wait">
+              {selectedDistrict ? (
+                <motion.div key={selectedDistrict.name} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
+                  <h4 className="text-lg font-bold text-white">{selectedDistrict.name}</h4>
+
+                  <div className="grid grid-cols-2 gap-3 mt-3">
+                    <div className="bg-white/[0.03] rounded-lg p-3">
+                      <p className="text-[10px] text-slate-500 uppercase tracking-wider">Total Cases</p>
+                      <p className="text-lg font-bold text-white">{selectedDistrict.totalCases}</p>
+                    </div>
+                    <div className="bg-white/[0.03] rounded-lg p-3">
+                      <p className="text-[10px] text-slate-500 uppercase tracking-wider">Active</p>
+                      <p className="text-lg font-bold text-amber-400">{selectedDistrict.activeCases}</p>
+                    </div>
+                    <div className="bg-white/[0.03] rounded-lg p-3">
+                      <p className="text-[10px] text-slate-500 uppercase tracking-wider">Critical</p>
+                      <p className="text-lg font-bold text-red-400">{selectedDistrict.criticalCases}</p>
+                    </div>
+                    <div className="bg-white/[0.03] rounded-lg p-3">
+                      <p className="text-[10px] text-slate-500 uppercase tracking-wider">Resolved</p>
+                      <p className="text-lg font-bold text-emerald-400">{selectedDistrict.totalCases - selectedDistrict.activeCases}</p>
+                    </div>
                   </div>
-                  {isActive && (
-                    <div className="mt-1.5 space-y-0.5 border-t border-white/[0.06] pt-1.5">
-                      {drillDown.cases
-                        .filter(c => cluster.cases.includes(c.fir))
-                        .map(c => (
-                          <div key={c.fir} className="flex items-center gap-1.5">
-                            <Navigation className="w-2.5 h-2.5 shrink-0" style={{ color: getPriorityColor(c.priority) }} />
-                            <span className="text-slate-300 truncate">{c.place}</span>
-                            <span className="text-slate-600 shrink-0">{c.crimeType}</span>
-                          </div>
-                        ))
-                      }
+
+                  {/* Crime type breakdown */}
+                  {selectedDistrict.byType && Object.keys(selectedDistrict.byType).length > 0 && (
+                    <div className="mt-4">
+                      <p className="text-xs text-slate-500 uppercase tracking-wider mb-2">Crime Breakdown</p>
+                      <div className="space-y-2 max-h-32 overflow-y-auto custom-scrollbar pr-1">
+                        {Object.entries(selectedDistrict.byType).sort(([, a], [, b]) => b - a).slice(0, 6).map(([type, count]) => {
+                          const pct = selectedDistrict.totalCases > 0 ? (count / selectedDistrict.totalCases) * 100 : 0
+                          return (
+                            <div key={type}>
+                              <div className="flex justify-between text-xs mb-0.5">
+                                <span className="text-slate-300 truncate mr-2">{type}</span>
+                                <span className="text-slate-400 shrink-0">{count}</span>
+                              </div>
+                              <div className="h-1.5 bg-white/[0.05] rounded-full overflow-hidden">
+                                <motion.div className="h-full rounded-full" style={{ background: pct > 30 ? '#ef4444' : pct > 15 ? '#eab308' : '#22c55e' }}
+                                  initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.4, ease: 'easeOut' }} />
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
                     </div>
                   )}
+                </motion.div>
+              ) : (
+                <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-sm text-slate-500 py-8 text-center flex flex-col items-center gap-2">
+                  <MapPin className="w-8 h-8 text-slate-700" />
+                  <p>Click a district on the map to explore</p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Panel 2: Threat Alerts */}
+          <div className="bg-[#111118] border border-white/[0.06] rounded-xl flex-1 min-h-0 flex flex-col">
+            <div className="px-4 py-3 border-b border-white/[0.04] flex items-center gap-2 shrink-0">
+              <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
+              <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Threat Alerts</span>
+              <Badge className="ml-auto h-4 px-1.5 text-[9px] font-bold bg-red-500/15 text-red-400 border-red-500/30">
+                {alerts.length}
+              </Badge>
+            </div>
+            <div className="flex-1 overflow-y-auto custom-scrollbar">
+              {alerts.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 text-slate-600">
+                  <AlertTriangle className="w-5 mb-2 opacity-40" />
+                  <p className="text-[11px]">No recent alerts</p>
                 </div>
-              )
-            })}
+              ) : (
+                <div className="divide-y divide-white/[0.03]">
+                  {alerts.map((alert, idx) => (
+                    <motion.div
+                      key={`${alert.id}-${idx}`}
+                      initial={{ opacity: 0, x: -6 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.1 + idx * 0.04, duration: 0.25 }}
+                      className="px-4 py-3 hover:bg-white/[0.015] transition-colors border-l-2 ${PRIORITY_BORDER[alert.priority] || PRIORITY_BORDER.Low}"
+                    >
+                      <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                        <span className="text-[11px] font-mono font-medium text-slate-200">{alert.fir}</span>
+                        <Badge className={`h-4 px-1.5 text-[9px] font-semibold border ${PRIORITY_DOT[alert.priority] === 'bg-red-500' ? 'bg-red-500/15 text-red-400 border-red-500/30' : PRIORITY_DOT[alert.priority] === 'bg-amber-500' ? 'bg-amber-500/15 text-amber-400 border-amber-500/30' : PRIORITY_DOT[alert.priority] === 'bg-yellow-500' ? 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30' : 'bg-slate-500/15 text-slate-400 border-slate-500/30'}`}>
+                          {alert.priority}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
+                        <span>{alert.crimeType}</span>
+                        <span className="text-slate-700">·</span>
+                        <span className="flex items-center gap-0.5"><MapPin className="size-2.5" />{alert.district}</span>
+                        <span className="text-slate-700 ml-auto shrink-0">{timeAgo(alert.date)}</span>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      )}
+      </div>
     </div>
   )
 }

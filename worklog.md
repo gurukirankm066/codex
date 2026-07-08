@@ -375,3 +375,24 @@ Stage Summary:
 - 1 bug fixed (district-detail API catch block)
 - Zero console errors across all tabs
 - Map drill-down interaction working correctly
+---
+Task ID: 2
+Agent: Main Agent
+Task: Restore v1 home page layout — stat cards + map with right sidebar
+
+Work Log:
+- User reported v1 features (stat cards, sidebars) were missing from the Geo Intelligence tab
+- Checked v1 code via git history (commit 2750c3c) — confirmed v1 had: top stat cards row, map on left, right sidebar with District Overview + Threat Alerts
+- Rewrote crime-map-tab.tsx restoring v1 layout while keeping v2 choropleth map:
+  1. Top stat cards row: 4 cards (Total Cases, Active Investigations, Arrests, Chargesheets) with icons and animation
+  2. Map (left) + Right sidebar (w-80/w-96) in flex-row layout
+  3. Right sidebar Panel 1: District Overview — placeholder by default, shows 4 stat boxes + crime type breakdown bars on district click
+  4. Right sidebar Panel 2: Threat Alerts — 8 alerts with FIR number, crime type, district, priority badge, time-ago, color-coded left border
+  5. Map retains: choropleth coloring, hover tooltips, click drill-down, back button, legend, crime hotspots overlay
+- Updated page.tsx: removed `h-full` special case for map tab, changed to consistent padding with max-w-[1600px]
+- ESLint clean, zero console errors, all 7 tabs verified working
+
+Stage Summary:
+- File: /home/z/my-project/src/components/crimesight/crime-map-tab.tsx (rewritten)
+- File: /home/z/my-project/src/app/page.tsx (minor edit)
+- v1 layout fully restored: stat cards + map + district overview sidebar + threat alerts sidebar
