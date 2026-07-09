@@ -289,11 +289,9 @@ export default function Home() {
           <div className="flex items-center gap-3 py-0.5">
             <div className="flex items-center gap-1.5">
               <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-[11px] font-semibold text-slate-300 tracking-wide">CrimeSight AI</span>
+              <span className="text-[11px] font-semibold text-slate-300 tracking-wide">CrimeSight AI v2.0</span>
             </div>
-            <span className="text-[10px] text-slate-600">|</span>
-            <span className="text-[10px] text-slate-500">KSP Datathon 2026</span>
-            <span className="text-[10px] text-slate-600">|</span>
+            <span className="text-[10px] text-slate-600">·</span>
             <span className="text-[10px] text-slate-500"><LiveDate /></span>
           </div>
 
@@ -305,11 +303,11 @@ export default function Home() {
                   key={tab.value}
                   onClick={() => handleTabChange(tab.value)}
                   className={`
-                    relative flex items-center gap-1.5 px-3 h-9 text-[11px] font-medium
-                    transition-all duration-200
+                    relative flex items-center gap-1.5 px-3.5 h-9 text-[11px] font-medium
+                    transition-all duration-200 rounded-md
                     ${active
-                      ? 'text-emerald-400'
-                      : 'text-slate-500 hover:text-slate-300'
+                      ? 'text-emerald-400 bg-emerald-500/10'
+                      : 'text-slate-500 hover:text-slate-300 hover:bg-white/[0.03]'
                     }
                   `}
                   role="tab"
@@ -318,13 +316,6 @@ export default function Home() {
                   <tab.icon className="size-3" />
                   <span className="hidden md:inline">{tab.label}</span>
                   <span className="md:hidden text-[9px] font-bold tracking-wider">{tab.shortLabel}</span>
-                  {active && (
-                    <motion.div
-                      layoutId="tab-indicator"
-                      className="absolute bottom-0 left-1 right-1 h-0.5 bg-emerald-400 rounded-full"
-                      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                    />
-                  )}
                 </button>
               )
             })}
@@ -356,28 +347,14 @@ export default function Home() {
 
       {/* ─── System Status Footer ─── */}
       <footer className="shrink-0">
-        <div className="flex items-center justify-between px-4 lg:px-6 h-6 bg-[#060a12] border-t border-white/[0.04] text-[9px] text-slate-600 uppercase tracking-wider">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1">
-              <Radio className="size-2.5 text-emerald-500" />
-              <span>System Operational</span>
-            </div>
-            <div className="hidden sm:flex items-center gap-3">
-              <span className="text-slate-700">|</span>
-              <span>31 Districts Connected</span>
-              <span className="text-slate-700">|</span>
-              <span>107 Police Stations Online</span>
-              {newAlerts > 0 && (
-                <>
-                  <span className="text-slate-700">|</span>
-                  <span className="text-red-400">{newAlerts} new alerts since last check</span>
-                </>
-              )}
-            </div>
+        <div className="flex items-center justify-between px-4 lg:px-6 h-5 bg-[#060a12] border-t border-white/[0.04] text-[9px] text-slate-600 uppercase tracking-wider">
+          <div className="flex items-center gap-1">
+            <Radio className="size-2.5 text-emerald-500" />
+            <span>System Operational</span>
           </div>
           <div className="hidden sm:flex items-center gap-3">
             <span>CrimeSight AI v2.0</span>
-            <span className="text-slate-700">|</span>
+            <span className="text-slate-700">·</span>
             <div className="flex items-center gap-1">
               <Eye className="size-2.5" />
               <span>Audited &mdash; SCRB</span>

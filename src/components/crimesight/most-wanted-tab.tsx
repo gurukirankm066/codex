@@ -274,7 +274,7 @@ export default function MostWantedTab() {
               High-risk individuals requiring immediate attention
             </p>
           </div>
-          <Badge className="h-5 px-2 text-[9px] font-bold tracking-wider bg-red-500/15 text-red-400 border-red-500/30">
+          <Badge className="h-4 px-1.5 text-[8px] font-bold tracking-wider bg-white/[0.04] text-slate-500 border-white/[0.08]">
             CLASSIFIED
           </Badge>
         </div>
@@ -296,10 +296,10 @@ export default function MostWantedTab() {
             onClick={() => setFilter(f.key)}
             className={`
               inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[10px] font-semibold
-              uppercase tracking-wider border transition-colors cursor-pointer
+              uppercase tracking-wider border transition-all duration-200 cursor-pointer
               ${filter === f.key
-                ? 'bg-white/[0.08] text-white border-white/[0.15]'
-                : 'bg-transparent text-slate-500 border-white/[0.06] hover:text-slate-300 hover:border-white/[0.12]'
+                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25 shadow-[0_0_8px_rgba(16,185,129,0.08)]'
+                : 'bg-transparent text-slate-500 border-white/[0.06] hover:text-slate-300 hover:border-white/[0.12] hover:bg-white/[0.02]'
               }
             `}
           >
@@ -336,14 +336,24 @@ export default function MostWantedTab() {
                 <motion.div
                   key={`${suspect.ROWID}-${idx}`}
                   variants={cardItem}
-                  className="glass-card p-4 flex flex-col gap-3 group"
+                  className="glass-card relative p-4 flex flex-col gap-3 group hover:-translate-y-0.5 transition-all duration-200"
                 >
+                  {/* Threat level accent line */}
+                  <div className={`absolute top-0 left-3 right-3 h-px ${
+                    topCrimeSeverity === 'Critical' ? 'bg-red-500/30' :
+                    topCrimeSeverity === 'High' ? 'bg-amber-500/30' :
+                    topCrimeSeverity === 'Medium' ? 'bg-emerald-500/20' :
+                    'bg-slate-500/10'
+                  }`} />
+
                   {/* ── Avatar + Name Row ── */}
                   <div className="flex items-start gap-3">
                     <div
                       className={`
                         shrink-0 w-10 h-10 rounded-full flex items-center justify-center
                         text-[13px] font-bold ring-2 ${colors.avatar} ${colors.ring}
+                        ${topCrimeSeverity === 'Critical' ? 'ring-2 ring-red-500/30 shadow-[0_0_12px_rgba(239,68,68,0.15)]' : ''}
+                        ${topCrimeSeverity === 'High' ? 'ring-2 ring-amber-500/30 shadow-[0_0_12px_rgba(245,158,11,0.1)]' : ''}
                       `}
                     >
                       {initials}
@@ -389,11 +399,19 @@ export default function MostWantedTab() {
                         <Shield className="size-2.5" />
                         Risk Score
                       </span>
-                      <span className="text-[10px] font-bold text-slate-300 tabular-nums">{riskScore}</span>
+                      <span className={`text-[10px] font-bold tabular-nums ${
+                        riskScore >= 76 ? 'text-red-400' :
+                        riskScore >= 51 ? 'text-amber-400' :
+                        'text-emerald-400'
+                      }`}>{riskScore}</span>
                     </div>
                     <div className="threat-bar">
                       <motion.div
-                        className={`threat-bar-fill ${colors.fill}`}
+                        className={`threat-bar-fill ${
+                          riskScore >= 76 ? 'bg-red-500' :
+                          riskScore >= 51 ? 'bg-amber-500' :
+                          'bg-emerald-500'
+                        }`}
                         initial={{ width: 0 }}
                         animate={{ width: `${riskScore}%` }}
                         transition={{ delay: 0.2 + idx * 0.03, duration: 0.5, ease: 'easeOut' }}

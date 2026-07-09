@@ -93,7 +93,7 @@ body {
 
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -106,12 +106,12 @@ body {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.15);
   border-radius: 9999px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.25);
 }
 
 .custom-scrollbar::-webkit-scrollbar-corner {
@@ -121,14 +121,20 @@ body {
 /* ── Glass Card (Palantir Style) ── */
 
 .glass-card {
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.01) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 0.75rem;
-  transition: border-color 0.2s ease;
+  box-shadow: 
+    0 1px 3px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: all 0.2s ease;
 }
 
 .glass-card:hover {
-  border-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 
+    0 4px 12px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 /* ── Stat Value ── */
@@ -137,6 +143,8 @@ body {
   font-family: var(--font-mono), 'Courier New', monospace;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 20px rgba(255, 255, 255, 0.05);
 }
 
 /* ── Section Header ── */
@@ -144,12 +152,15 @@ body {
 .section-header {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--muted-foreground);
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border);
+  color: #94a3b8;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 /* ── Table Dossier ── */
@@ -159,19 +170,24 @@ body {
 }
 
 .table-dossier thead th {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted-foreground);
+  color: #94a3b8;
   background: rgba(255, 255, 255, 0.03);
-  padding: 10px 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .table-dossier tbody td {
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border);
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
   vertical-align: middle;
+}
+
+.table-dossier tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.012);
 }
 
 .table-dossier tbody tr:hover {
@@ -183,14 +199,16 @@ body {
 .threat-bar {
   height: 6px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
   overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 .threat-bar-fill {
   height: 100%;
   border-radius: 3px;
   transition: width 0.6s ease;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.2);
 }
 
 /* ── Anomaly Pulse ── */
@@ -207,20 +225,22 @@ body {
 /* ── Chart Container ── */
 
 .chart-container {
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--border);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0.008) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 0.75rem;
   padding: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
 
 /* ── Chat Messages ── */
 
 .chat-msg-user {
-  background: var(--primary);
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   color: #0a0f1a;
   border-radius: 2px 12px 12px 12px;
   font-size: 13px;
   line-height: 1.6;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);
 }
 
 .chat-msg-ai {
@@ -229,7 +249,7 @@ body {
   border-radius: 12px 2px 12px 12px;
   font-size: 13px;
   line-height: 1.6;
-  border-left: 2px solid var(--primary);
+  border-left: 2px solid rgba(16, 185, 129, 0.5);
 }
 
 /* ── Rank Badges ── */

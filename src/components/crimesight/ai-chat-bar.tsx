@@ -216,7 +216,7 @@ export default function AIChatBar() {
 
       {/* ── Input Bar ── */}
       <div
-        className="h-11 flex items-center gap-2 px-3 shrink-0 bg-[#080c16] border-t border-white/[0.06]"
+        className="h-11 flex items-center gap-2 px-3 shrink-0 bg-[#080c16] border-t border-emerald-500/10"
       >
         <input
           ref={inputRef}
@@ -225,14 +225,14 @@ export default function AIChatBar() {
           onKeyDown={handleKeyDown}
           placeholder="Ask CrimeSight AI anything about crime data..."
           disabled={sending}
-          className="flex-1 h-8 bg-[#111827] border border-white/[0.06] rounded px-3 text-[13px] text-slate-200 placeholder:text-slate-600 outline-none focus:border-emerald-500/30 transition-colors disabled:opacity-40"
+          className="flex-1 h-8 bg-[#111827] border border-white/[0.06] rounded-lg px-3 text-[13px] text-slate-200 placeholder:text-slate-600 outline-none focus:border-emerald-500/40 focus:shadow-[0_0_12px_rgba(16,185,129,0.15)] transition-all disabled:opacity-40"
         />
 
         <Button
           size="icon"
           onClick={handleSend}
           disabled={sending || !message.trim()}
-          className="h-8 w-8 bg-emerald-600 hover:bg-emerald-500 text-white shrink-0 disabled:opacity-30 rounded-sm"
+          className="h-8 w-8 bg-emerald-600 hover:bg-emerald-500 text-white shrink-0 disabled:opacity-30 rounded-lg"
         >
           <Send className="size-3.5" />
         </Button>

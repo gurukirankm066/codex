@@ -5,9 +5,10 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
   Search, Filter, ChevronDown, ChevronUp, FileText, MapPin,
-  ChevronLeft, ChevronRight
+  ChevronLeft, ChevronRight, Check, Brain
 } from 'lucide-react'
 import {
   DEMO_CASES, DEMO_DISTRICTS, DEMO_CRIME_TYPES,
@@ -81,9 +82,16 @@ export default function CasesTab() {
 
   return (
     <div>
-      <div className="section-header flex items-center justify-between">
-        <span>FIR Registry</span>
-        <span className="text-[10px] text-slate-500 normal-case tracking-normal font-normal">{filtered.length} cases</span>
+      <div className="flex items-center justify-between mb-5">
+        <div className="flex items-center gap-2.5">
+          <FileText className="size-4 text-emerald-400" />
+          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">
+            FIR Registry
+          </h2>
+        </div>
+        <span className="text-[10px] text-slate-500 tabular-nums">
+          {filtered.length} cases
+        </span>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-3 mb-4">
@@ -93,25 +101,97 @@ export default function CasesTab() {
             placeholder="Search FIR number, crime type, location..."
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1) }}
-            className="pl-9 h-8 text-xs bg-white/5 border-white/10"
+            className="pl-9 h-9 text-xs bg-white/[0.03] border-white/[0.08] focus:border-emerald-500/30 rounded-lg transition-colors"
           />
         </div>
-        <div className="flex gap-2 flex-wrap">
-          <select value={districtFilter} onChange={e => { setDistrictFilter(e.target.value); setPage(1) }}
-            className="h-8 text-xs bg-white/5 border border-white/10 rounded-md px-2 text-slate-300 appearance-none cursor-pointer">
-            <option value="all">All Districts</option>
-            {uniqueDistricts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
-          <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPage(1) }}
-            className="h-8 text-xs bg-white/5 border border-white/10 rounded-md px-2 text-slate-300 appearance-none cursor-pointer">
-            <option value="all">All Status</option>
-            {uniqueStatuses.map(s => <option key={s} value={s}>{s}</option>)}
-          </select>
-          <select value={priorityFilter} onChange={e => { setPriorityFilter(e.target.value); setPage(1) }}
-            className="h-8 text-xs bg-white/5 border border-white/10 rounded-md px-2 text-slate-300 appearance-none cursor-pointer">
-            <option value="all">All Priority</option>
-            {uniquePriorities.map(p => <option key={p} value={p}>{p}</option>)}
-          </select>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="h-8 text-xs bg-white/5 border-white/10 hover:bg-white/8 hover:border-white/15 text-slate-300 justify-between min-w-[140px] font-normal">
+                <span className="truncate">{districtFilter === 'all' ? 'All Districts' : getDemoDistrictName(districtFilter)}</span>
+                <ChevronDown className="size-3 text-slate-500 ml-1.5 shrink-0" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[200px] p-1 bg-[#111827] border-white/10" align="start">
+              <div className="max-h-60 overflow-y-auto custom-scrollbar">
+                <button
+                  onClick={() => { setDistrictFilter('all'); setPage(1) }}
+                  className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${districtFilter === 'all' ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
+                >
+                  All Districts
+                  {districtFilter === 'all' && <Check className="size-3" />}
+                </button>
+                {uniqueDistricts.map(d => (
+                  <button
+                    key={d.id}
+                    onClick={() => { setDistrictFilter(d.id); setPage(1) }}
+                    className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${districtFilter === d.id ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
+                  >
+                    {d.name}
+                    {districtFilter === d.id && <Check className="size-3" />}
+                  </button>
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="h-8 text-xs bg-white/5 border-white/10 hover:bg-white/8 hover:border-white/15 text-slate-300 justify-between min-w-[140px] font-normal">
+                <span className="truncate">{statusFilter === 'all' ? 'All Status' : statusFilter}</span>
+                <ChevronDown className="size-3 text-slate-500 ml-1.5 shrink-0" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[200px] p-1 bg-[#111827] border-white/10" align="start">
+              <div className="max-h-60 overflow-y-auto custom-scrollbar">
+                <button
+                  onClick={() => { setStatusFilter('all'); setPage(1) }}
+                  className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${statusFilter === 'all' ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
+                >
+                  All Status
+                  {statusFilter === 'all' && <Check className="size-3" />}
+                </button>
+                {uniqueStatuses.map(s => (
+                  <button
+                    key={s}
+                    onClick={() => { setStatusFilter(s); setPage(1) }}
+                    className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${statusFilter === s ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
+                  >
+                    {s}
+                    {statusFilter === s && <Check className="size-3" />}
+                  </button>
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="h-8 text-xs bg-white/5 border-white/10 hover:bg-white/8 hover:border-white/15 text-slate-300 justify-between min-w-[140px] font-normal">
+                <span className="truncate">{priorityFilter === 'all' ? 'All Priority' : priorityFilter}</span>
+                <ChevronDown className="size-3 text-slate-500 ml-1.5 shrink-0" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[200px] p-1 bg-[#111827] border-white/10" align="start">
+              <div className="max-h-60 overflow-y-auto custom-scrollbar">
+                <button
+                  onClick={() => { setPriorityFilter('all'); setPage(1) }}
+                  className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${priorityFilter === 'all' ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
+                >
+                  All Priority
+                  {priorityFilter === 'all' && <Check className="size-3" />}
+                </button>
+                {uniquePriorities.map(p => (
+                  <button
+                    key={p}
+                    onClick={() => { setPriorityFilter(p); setPage(1) }}
+                    className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${priorityFilter === p ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
+                  >
+                    {p}
+                    {priorityFilter === p && <Check className="size-3" />}
+                  </button>
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
       </div>
 
@@ -234,8 +314,11 @@ export default function CasesTab() {
                 </div>
               </div>
               {c.ai_summary && (
-                <div className="mt-3 p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
-                  <p className="text-[10px] text-emerald-400 font-semibold uppercase tracking-wider mb-1">AI Assessment</p>
+                <div className="mt-3 p-3.5 rounded-lg bg-emerald-500/5 border border-emerald-500/15">
+                  <p className="text-[10px] text-emerald-400 font-semibold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                    <Brain className="size-3" />
+                    AI Assessment
+                  </p>
                   <p className="text-xs text-slate-300 leading-relaxed">{c.ai_summary}</p>
                 </div>
               )}
@@ -245,15 +328,15 @@ export default function CasesTab() {
       </div>
 
       <div className="flex items-center justify-between mt-4 text-xs">
-        <span className="text-slate-500">
+        <span className="text-slate-400 tabular-nums">
           Showing {(page - 1) * ITEMS_PER_PAGE + 1}–{Math.min(page * ITEMS_PER_PAGE, filtered.length)} of {filtered.length}
         </span>
-        <div className="flex gap-1">
-          <Button variant="outline" size="sm" className="h-7 px-2" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
-            <ChevronLeft className="size-3" /> Prev
+        <div className="flex gap-1.5">
+          <Button variant="outline" size="sm" className="h-7 px-3 text-[10px] border-white/10 hover:bg-white/5" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
+            <ChevronLeft className="size-3 mr-1" /> Prev
           </Button>
-          <Button variant="outline" size="sm" className="h-7 px-2" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>
-            Next <ChevronRight className="size-3" />
+          <Button variant="outline" size="sm" className="h-7 px-3 text-[10px] border-white/10 hover:bg-white/5" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>
+            Next <ChevronRight className="size-3 ml-1" />
           </Button>
         </div>
       </div>
