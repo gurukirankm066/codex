@@ -816,7 +816,7 @@ function NetworkGraphPanel() {
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<GraphNode[]>([])
   const [showSearchDropdown, setShowSearchDropdown] = useState(false)
-  const [visibleTypes, setVisibleTypes] = useState<Set<NodeType>>(new Set(['suspect', 'case', 'crimeType', 'district', 'officer']))
+  const [visibleTypes, setVisibleTypes] = useState<Set<NodeType>>(new Set(['suspect', 'case']))
   const searchInputRef = useRef<HTMLInputElement>(null)
 
   const dragRef = useRef<{ nodeId: string | null; startX: number; startY: number; moved: boolean }>({
@@ -971,6 +971,41 @@ function NetworkGraphPanel() {
     setShowSearchDropdown(false)
     setSearchQuery('')
   }, [updateTransform])
+
+  // ── Auto-Spotlight: Fly to highest-risk absconder after graph settles ──
+  const autoSpotlightDone = useRef(false)
+  useEffect(() => {
+    if (autoSpotlightDone.current) return
+    if (tick < 150) return
+    if (visibleNodes.length === 0) return
+
+    const candidates = visibleNodes
+      .filter(n => n.type === 'suspect')
+      .sort((a, b) => {
+        const score = (n: GraphNode) => {
+          if (n.arrestStatus === 'Absconding' && n.isRepeatOffender) return 4
+          if (n.arrestStatus === 'Absconding') return 3
+          if (n.isRepeatOffender) return 2
+          return 1
+        }
+        const sa = score(a), sb = score(b)
+        if (sa !== sb) return sb - sa
+        return (b.linkedCaseCount || 0) - (a.linkedCaseCount || 0)
+      })
+
+    const target = candidates[0]
+    if (target && target.x != null && target.y != null) {
+      autoSpotlightDone.current = true
+      const k = 2
+      const tx = 600 - target.x * k
+      const ty = 400 - target.y * k
+      const node = target
+      requestAnimationFrame(() => {
+        updateTransform({ x: tx, y: ty, k })
+        setSelectedNode(node)
+      })
+    }
+  }, [tick, visibleNodes, updateTransform])
 
   const toggleType = useCallback((type: NodeType) => {
     setVisibleTypes(prev => {
@@ -1161,6 +1196,8 @@ function NetworkGraphPanel() {
               let strokeWidth = 0.5
               let strokeDasharray = ''
               let opacity = isDimmed ? 0.02 : 1
+              const linkFade = Math.min(1, Math.max(0, (tick - 30) / 60))
+              opacity = opacity * linkFade
 
               if (link.type === 'shared-case') {
                 stroke = isRelated ? 'rgba(16,185,129,0.8)' : 'rgba(16,185,129,0.1)'
@@ -1203,7 +1240,8 @@ function NetworkGraphPanel() {
               const isHovered = hoveredNode?.id === node.id
               const isRelated = highlightedIds?.has(node.id)
               const isDimmed = dimmed && !isRelated
-              const opacity = isDimmed ? 0.08 : 1
+              const nodeFade = Math.min(1, tick / 80)
+              const opacity = isDimmed ? 0.08 * nodeFade : nodeFade
               const glow = isSelected || isHovered
               const nx = node.x ?? 0
               const ny = node.y ?? 0

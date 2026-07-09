@@ -200,7 +200,7 @@ export default function HelpWidget() {
       {/* ── Floating Action Button ── */}
       <motion.button
         onClick={togglePanel}
-        className={`fixed bottom-6 right-6 z-50 w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-colors ${
+        className={`fixed bottom-24 sm:bottom-6 right-4 sm:right-6 z-50 w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-colors ${
           isOpen
             ? 'bg-white/10 border border-white/10 backdrop-blur-sm'
             : 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-500/20'
@@ -238,7 +238,7 @@ export default function HelpWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="fixed bottom-22 right-6 z-50 w-[380px] max-w-[calc(100vw-2rem)] rounded-xl overflow-hidden shadow-2xl shadow-black/40 border border-white/[0.08]"
+            className="fixed bottom-28 sm:bottom-22 right-2 sm:right-6 z-50 w-[380px] max-w-[calc(100vw-0.75rem)] rounded-xl overflow-hidden shadow-2xl shadow-black/40 border border-white/[0.08]"
             style={{
               maxHeight: 'min(520px, calc(100vh - 8rem))',
               background: '#0d1117',

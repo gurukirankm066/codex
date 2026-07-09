@@ -457,3 +457,19 @@ Stage Summary:
 - Context-aware: welcome message references the user's current tab
 - Panel includes reset conversation button and typing indicator
 - All 7 tabs covered: Graph nodes, Search & Navigate, AI Risk Score, Geo Map, FIR Registry, Repeat Offenders
+
+---
+Task ID: 2-b
+Agent: frontend-styling-expert
+Task: Mobile responsiveness polish
+
+Work Log:
+- Fixed footer status bar text cutoff on mobile (hide secondary info, show only "System Operational")
+- Repositioned help widget button higher on mobile (bottom-24 vs bottom-6)
+- Repositioned help panel higher on mobile with full-width support
+- Added shrink-0 to AI chat bar container
+
+Stage Summary:
+- Footer no longer truncates on mobile
+- Help widget no longer overlaps AI chat bar on mobile
+- All elements remain properly positioned on desktop

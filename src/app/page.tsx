@@ -362,18 +362,20 @@ export default function Home() {
               <Radio className="size-2.5 text-emerald-500" />
               <span>System Operational</span>
             </div>
-            <span className="text-slate-700">|</span>
-            <span>31 Districts Connected</span>
-            <span className="text-slate-700">|</span>
-            <span>107 Police Stations Online</span>
-            {newAlerts > 0 && (
-              <>
-                <span className="text-slate-700">|</span>
-                <span className="text-red-400">{newAlerts} new alerts since last check</span>
-              </>
-            )}
+            <div className="hidden sm:flex items-center gap-3">
+              <span className="text-slate-700">|</span>
+              <span>31 Districts Connected</span>
+              <span className="text-slate-700">|</span>
+              <span>107 Police Stations Online</span>
+              {newAlerts > 0 && (
+                <>
+                  <span className="text-slate-700">|</span>
+                  <span className="text-red-400">{newAlerts} new alerts since last check</span>
+                </>
+              )}
+            </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="hidden sm:flex items-center gap-3">
             <span>CrimeSight AI v2.0</span>
             <span className="text-slate-700">|</span>
             <div className="flex items-center gap-1">
@@ -383,7 +385,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="border-t border-white/[0.06] bg-[#080c16]">
+        <div className="border-t border-white/[0.06] bg-[#080c16] shrink-0">
           <AIChatBar />
         </div>
       </footer>
