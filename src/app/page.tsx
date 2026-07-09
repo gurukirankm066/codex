@@ -15,6 +15,7 @@ import MostWantedTab from '@/components/crimesight/most-wanted-tab'
 import CasesTab from '@/components/crimesight/cases-tab'
 import AIAnalysisTab from '@/components/crimesight/ai-analysis-tab'
 import AIChatBar from '@/components/crimesight/ai-chat-bar'
+import HelpWidget from '@/components/crimesight/help-widget'
 import { useCrimeSightStore } from '@/lib/store'
 
 const GEOJSON_TO_DB: Record<string, string> = {
@@ -349,6 +350,9 @@ export default function Home() {
           </motion.div>
         </AnimatePresence>
       </main>
+
+      {/* ─── Global Help Widget ─── */}
+      <HelpWidget />
 
       {/* ─── System Status Footer ─── */}
       <footer className="shrink-0">

@@ -435,3 +435,25 @@ Stage Summary:
 - 5 entity types: 62 suspects + 49 FIR cases + 19 districts + 12 officers + 15 crime types = 157 nodes
 - 192 connections across 5 link types
 - Full-height Palantir-grade intelligence ontology graph with search, filters, detail sidebar, cross-tab navigation
+---
+Task ID: 1
+Agent: Main Agent
+Task: Build global AI-powered help widget for CrimeSight AI v2 platform
+
+Work Log:
+- Read existing AI chat API (`/api/ai/chat/route.ts`) and AIChatBar component to understand LLM integration patterns
+- Read main `page.tsx` to understand global layout and integration points
+- Created `/src/components/crimesight/help-widget.tsx` — floating Intercom-style help widget
+- Created `/src/app/api/ai/help/route.ts` — dedicated help API with platform-focused system prompt
+- Integrated `HelpWidget` into `page.tsx` as a global component (visible on all tabs)
+- Verified with agent-browser: panel opens, quick actions render, clicking "Understanding the Graph" shows full answer, input field works
+- Verified with VLM screenshot analysis confirming correct rendering
+
+Stage Summary:
+- Help widget is a floating emerald `?` button (bottom-right) with "Help" label on desktop
+- Panel opens with spring animation, shows welcome message + 6 quick action chips
+- Quick actions provide instant pre-built answers (zero API call, zero latency)
+- Custom questions go to `/api/ai/help` which uses z-ai-web-dev-sdk with a platform-assistant system prompt
+- Context-aware: welcome message references the user's current tab
+- Panel includes reset conversation button and typing indicator
+- All 7 tabs covered: Graph nodes, Search & Navigate, AI Risk Score, Geo Map, FIR Registry, Repeat Offenders
