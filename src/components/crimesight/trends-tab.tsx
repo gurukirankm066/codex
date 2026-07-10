@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  AreaChart, Area, LineChart, Line, CartesianGrid
+  AreaChart, Area, LineChart, Line, CartesianGrid, Cell
 } from 'recharts'
 import { Clock, MapPin, TrendingUp, ShieldAlert, Calendar } from 'lucide-react'
 import {
@@ -116,8 +116,13 @@ export default function TrendsTab() {
 
   return (
     <div>
-      <div className="section-header flex items-center justify-between">
-        <span>Crime Analytics</span>
+      <div className="flex items-center justify-between mb-5">
+        <div className="flex items-center gap-2.5">
+          <TrendingUp className="size-4 text-emerald-400" />
+          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">
+            Crime Analytics
+          </h2>
+        </div>
         <div className="flex items-center gap-2">
           {hasDateFilter && (
             <span className="text-[9px] text-emerald-400 font-medium">{filteredCases.length} cases in range</span>
@@ -164,7 +169,7 @@ export default function TrendsTab() {
             key={label}
             onClick={() => setActiveSub(i)}
             className={`px-3 py-1.5 text-[11px] font-medium rounded-md transition-all ${
-              activeSub === i ? 'bg-emerald-500/15 text-emerald-400' : 'text-slate-500 hover:text-slate-300 hover:bg-white/5'
+              activeSub === i ? 'bg-emerald-500/15 text-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.1)]' : 'text-slate-500 hover:text-slate-300 hover:bg-white/5'
             }`}
           >
             {label}
@@ -182,7 +187,11 @@ export default function TrendsTab() {
                 <XAxis type="number" tick={{ fill: '#64748b', fontSize: 11 }} />
                 <YAxis dataKey="name" type="category" width={120} tick={{ fill: '#94a3b8', fontSize: 11 }} />
                 <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
-                <Bar dataKey="count" name="Cases" fill="#10b981" radius={[0, 4, 4, 0]} barSize={16} />
+                <Bar dataKey="count" name="Cases" radius={[0, 4, 4, 0]} barSize={16}>
+                  {crimeTypeData.map((_, index) => (
+                    <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                  ))}
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -212,7 +221,8 @@ export default function TrendsTab() {
               <AreaChart data={hourlyData} margin={{ left: 10, right: 20 }}>
                 <defs>
                   <linearGradient id="hourGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+                    <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.35} />
+                    <stop offset="50%" stopColor="#10b981" stopOpacity={0.15} />
                     <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
                   </linearGradient>
                 </defs>
@@ -220,7 +230,7 @@ export default function TrendsTab() {
                 <XAxis dataKey="hour" tick={{ fill: '#64748b', fontSize: 10 }} />
                 <YAxis tick={{ fill: '#64748b', fontSize: 11 }} />
                 <Tooltip content={<CustomTooltip />} />
-                <Area type="monotone" dataKey="count" name="Cases" stroke="#10b981" fill="url(#hourGrad)" strokeWidth={2} />
+                <Area type="monotone" dataKey="count" name="Cases" stroke="#06b6d4" fill="url(#hourGrad)" strokeWidth={2.5} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -235,7 +245,15 @@ export default function TrendsTab() {
                 <XAxis dataKey="month" tick={{ fill: '#64748b', fontSize: 11 }} />
                 <YAxis tick={{ fill: '#64748b', fontSize: 11 }} />
                 <Tooltip content={<CustomTooltip />} />
-                <Line type="monotone" dataKey="cases" name="Cases" stroke="#10b981" strokeWidth={2} dot={{ fill: '#10b981', r: 3 }} />
+                <Line 
+                  type="monotone" 
+                  dataKey="cases" 
+                  name="Cases" 
+                  stroke="#10b981" 
+                  strokeWidth={2.5} 
+                  dot={{ fill: '#10b981', r: 3.5, strokeWidth: 0 }} 
+                  activeDot={{ r: 5, fill: '#34d399', stroke: '#10b981', strokeWidth: 2 }}
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>

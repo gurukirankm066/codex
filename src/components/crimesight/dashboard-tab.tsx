@@ -8,7 +8,9 @@ import {
   Shield,
   Users,
   MapPin,
+  Activity,
 } from 'lucide-react'
+import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCrimeSightStore } from '@/lib/store'
@@ -147,6 +149,41 @@ const DEMO_DELTAS: Record<string, number> = {
 }
 
 /* ═══════════════════════════════════════════════════════════════
+   MINI SPARKLINE
+   ═══════════════════════════════════════════════════════════════ */
+
+function MiniSparkline({ data, color, positive }: { data: number[]; color: string; positive: boolean }) {
+  const min = Math.min(...data)
+  const max = Math.max(...data)
+  const range = max - min || 1
+  const w = 80
+  const h = 28
+  const points = data.map((v, i) => {
+    const x = (i / (data.length - 1)) * w
+    const y = h - ((v - min) / range) * h
+    return `${x},${y}`
+  }).join(' ')
+
+  return (
+    <svg width={w} height={h} className="opacity-60 group-hover:opacity-100 transition-opacity">
+      <polyline
+        points={points}
+        fill="none"
+        stroke={color}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <polygon
+        points={`0,${h} ${points} ${w},${h}`}
+        fill={color}
+        opacity="0.08"
+      />
+    </svg>
+  )
+}
+
+/* ═══════════════════════════════════════════════════════════════
    ANIMATION VARIANTS
    ═══════════════════════════════════════════════════════════════ */
 
@@ -261,13 +298,16 @@ export default function DashboardTab() {
   const { stats, alerts } = d
 
   /* ── KPI definitions ── */
-  const kpis: (KpiData & { icon: typeof Shield; iconColor: string })[] = [
+  const kpis: (KpiData & { icon: typeof Shield; iconColor: string; accentColor: string; accentBg: string; sparkData: number[] })[] = [
     {
       label: 'Total FIRs',
       value: stats.totalCases,
       delta: DEMO_DELTAS['Total FIRs'],
       icon: Shield,
-      iconColor: 'text-slate-300',
+      iconColor: 'text-cyan-400',
+      accentColor: 'border-l-cyan-500/50',
+      accentBg: 'bg-cyan-500/10',
+      sparkData: [11200, 11800, 12100, 11900, 12400, 12600, 12847],
     },
     {
       label: 'Active Investigations',
@@ -275,6 +315,9 @@ export default function DashboardTab() {
       delta: DEMO_DELTAS['Active Investigations'],
       icon: TrendingUp,
       iconColor: 'text-amber-400',
+      accentColor: 'border-l-amber-500/50',
+      accentBg: 'bg-amber-500/10',
+      sparkData: [3400, 3350, 3310, 3280, 3290, 3270, 3256],
     },
     {
       label: 'Arrests Made',
@@ -282,15 +325,76 @@ export default function DashboardTab() {
       delta: DEMO_DELTAS['Arrests Made'],
       icon: Users,
       iconColor: 'text-emerald-400',
+      accentColor: 'border-l-emerald-500/50',
+      accentBg: 'bg-emerald-500/10',
+      sparkData: [4200, 4350, 4500, 4610, 4720, 4800, 4891],
     },
     {
       label: 'Chargesheets Filed',
       value: stats.chargesheets,
       delta: DEMO_DELTAS['Chargesheets Filed'],
       icon: AlertTriangle,
-      iconColor: 'text-cyan-400',
+      iconColor: 'text-violet-400',
+      accentColor: 'border-l-violet-500/50',
+      accentBg: 'bg-violet-500/10',
+      sparkData: [2600, 2650, 2700, 2750, 2810, 2870, 2934],
     },
   ]
+
+  /* ── Severity & Pipeline data ── */
+  const severityData = [
+    { name: 'Critical', value: 18, color: '#ef4444' },
+    { name: 'High', value: 42, color: '#f59e0b' },
+    { name: 'Medium', value: 55, color: '#eab308' },
+    { name: 'Low', value: 35, color: '#64748b' },
+  ]
+
+  const pipelineData = [
+    { label: 'Open', count: 32, color: '#06b6d4', pct: 100 },
+    { label: 'Investigating', count: 58, color: '#f59e0b', pct: 78 },
+    { label: 'Chargesheet', count: 41, color: '#8b5cf6', pct: 54 },
+    { label: 'Closed', count: 19, color: '#10b981', pct: 26 },
+  ]
+
+  function renderPipeline() {
+    return (
+      <div className="space-y-4">
+        {/* Funnel bars */}
+        <div className="space-y-2">
+          {pipelineData.map((stage, i) => (
+            <div key={stage.label}>
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[11px] text-slate-400">{stage.label}</span>
+                <span className="text-[11px] font-bold tabular-nums" style={{ color: stage.color }}>{stage.count}</span>
+              </div>
+              <div className="h-5 rounded-md overflow-hidden bg-white/[0.04] relative">
+                <motion.div
+                  className="h-full rounded-md"
+                  style={{ background: `${stage.color}20`, borderLeft: `2px solid ${stage.color}` }}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${stage.pct}%` }}
+                  transition={{ delay: 0.5 + i * 0.1, duration: 0.6, ease: 'easeOut' }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+        {/* Conversion rates */}
+        <div className="flex items-center gap-2 pt-2 border-t border-white/[0.06]">
+          {pipelineData.slice(1).map((stage, i) => {
+            const rate = Math.round((stage.count / pipelineData[i].count) * 100)
+            return (
+              <div key={stage.label} className="flex items-center gap-1.5">
+                <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: stage.color }} />
+                <span className="text-[9px] text-slate-500">{rate}% conversion</span>
+                {i < pipelineData.length - 2 && <span className="text-[9px] text-slate-700 mx-1">→</span>}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
 
   /* ── Latest 10 alerts (from both alerts + recentCases) ── */
   const allAlerts: AlertItem[] = [...alerts, ...d.recentCases]
@@ -313,6 +417,9 @@ export default function DashboardTab() {
           .slice(0, 5)
       : DEMO_DISTRICTS
   const maxDistrictCases = Math.max(...districtRows.map((d) => d.cases), 1)
+
+  /* ── District bar colors by rank ── */
+  const DISTRICT_BAR_COLORS = ['#ef4444', '#f59e0b', '#eab308', '#10b981', '#10b981']
 
   /* ═══════════════════════════════════════════════════════════════
      RENDER
@@ -362,30 +469,101 @@ export default function DashboardTab() {
             <motion.div
               key={kpi.label}
               variants={cardItem}
-              className="glass-card p-4 group cursor-default"
+              className={`glass-card p-4 group cursor-default border-l-2 ${kpi.accentColor}`}
             >
               <div className="flex items-center justify-between mb-3">
                 <span className="text-[9px] uppercase tracking-wider text-slate-500 font-medium">
                   {kpi.label}
                 </span>
-                <Icon className={`size-3.5 ${kpi.iconColor} opacity-50 group-hover:opacity-80 transition-opacity`} />
+                <div className={`w-7 h-7 rounded-md flex items-center justify-center ${kpi.accentBg}`}>
+                  <Icon className={`size-3.5 ${kpi.iconColor}`} />
+                </div>
               </div>
               <p className="stat-value text-[28px] leading-none text-white mb-2">
                 {kpi.value.toLocaleString('en-IN')}
               </p>
-              <span
-                className={`inline-flex items-center text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded ${delta.className}`}
-              >
-                {kpi.delta >= 0 ? (
-                  <TrendingUp className="size-2.5 mr-0.5" />
-                ) : (
-                  <TrendingUp className="size-2.5 mr-0.5 rotate-180" />
-                )}
-                {delta.text}
-              </span>
+              <div className="flex items-end justify-between">
+                <span
+                  className={`inline-flex items-center text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded ${delta.className}`}
+                >
+                  {kpi.delta >= 0 ? (
+                    <TrendingUp className="size-2.5 mr-0.5" />
+                  ) : (
+                    <TrendingUp className="size-2.5 mr-0.5 rotate-180" />
+                  )}
+                  {delta.text}
+                </span>
+                <MiniSparkline
+                  data={kpi.sparkData}
+                  color={kpi.delta >= 0 ? '#10b981' : '#ef4444'}
+                  positive={kpi.delta >= 0}
+                />
+              </div>
             </motion.div>
           )
         })}
+      </motion.div>
+
+      {/* ── Severity Distribution + Case Pipeline ── */}
+      <motion.div
+        variants={sectionFade}
+        initial="hidden"
+        animate="show"
+        className="grid grid-cols-1 lg:grid-cols-2 gap-4"
+      >
+        {/* Severity Donut */}
+        <div className="glass-card p-4">
+          <div className="flex items-center gap-2 mb-4">
+            <AlertTriangle className="size-3.5 text-red-400" />
+            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Case Severity</span>
+          </div>
+          <div className="flex items-center gap-6">
+            <div className="w-32 h-32 shrink-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={severityData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={35}
+                    outerRadius={55}
+                    paddingAngle={3}
+                    dataKey="value"
+                    stroke="none"
+                  >
+                    {severityData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="flex-1 space-y-2.5">
+              {severityData.map(s => (
+                <div key={s.name} className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: s.color }} />
+                    <span className="text-[11px] text-slate-400">{s.name}</span>
+                  </div>
+                  <span className="text-[12px] font-bold text-white tabular-nums">{s.value}</span>
+                </div>
+              ))}
+              <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between">
+                <span className="text-[10px] text-slate-500 uppercase tracking-wider">Total</span>
+                <span className="text-[12px] font-bold text-slate-300 tabular-nums">{severityData.reduce((a, b) => a + b.value, 0)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Case Resolution Pipeline */}
+        <div className="glass-card p-4">
+          <div className="flex items-center gap-2 mb-4">
+            <Activity className="size-3.5 text-emerald-400" />
+            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Case Pipeline</span>
+          </div>
+          {renderPipeline()}
+        </div>
       </motion.div>
 
       {/* ── Two-column: Alerts + District Overview ── */}
@@ -506,7 +684,11 @@ export default function DashboardTab() {
                   <div className="ml-5">
                     <div className="threat-bar">
                       <motion.div
-                        className="threat-bar-fill bg-emerald-500/70"
+                        className="threat-bar-fill"
+                        style={{ 
+                          width: `${pct}%`,
+                          background: `linear-gradient(90deg, ${DISTRICT_BAR_COLORS[idx]}cc, ${DISTRICT_BAR_COLORS[idx]}60)` 
+                        }}
                         initial={{ width: 0 }}
                         animate={{ width: `${pct}%` }}
                         transition={{ delay: 0.55 + idx * 0.06, duration: 0.5, ease: 'easeOut' }}

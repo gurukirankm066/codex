@@ -4,7 +4,6 @@ import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Progress } from '@/components/ui/progress'
 import {
   Brain, AlertTriangle, Shield, TrendingUp, MapPin, Zap, BarChart3, Activity, Clock, Users
 } from 'lucide-react'
@@ -513,9 +512,10 @@ export default function AIAnalysisTab() {
   return (
     <div>
       {/* ═══ Section 1: Anomaly Detection ═══ */}
-      <div className="section-header flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span>Anomaly Detection</span>
+      <div className="flex items-center justify-between mb-5">
+        <div className="flex items-center gap-2.5">
+          <Brain className="size-4 text-cyan-400" />
+          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Anomaly Detection</h2>
           <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">
             Z-Score Analysis
           </Badge>
@@ -529,15 +529,22 @@ export default function AIAnalysisTab() {
         <Button
           onClick={handleScan}
           disabled={scanning}
-          className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 font-medium"
+          className="relative bg-cyan-600 hover:bg-cyan-500 text-white gap-2 font-medium shadow-[0_0_20px_rgba(6,182,212,0.2)] hover:shadow-[0_0_25px_rgba(6,182,212,0.3)] transition-all"
         >
           <Brain className="size-4" />
           {scanning ? 'Scanning...' : 'Run Analysis'}
         </Button>
         {scanning && (
           <div className="flex-1 max-w-md">
-            <Progress value={scanProgress} className="h-1.5" />
-            <p className="text-[10px] text-slate-500 mt-1">Analyzing {DEMO_CASES.length} cases across 31 districts...</p>
+            <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+              <motion.div
+                className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-400"
+                initial={{ width: 0 }}
+                animate={{ width: `${scanProgress}%` }}
+                transition={{ duration: 0.3 }}
+              />
+            </div>
+            <p className="text-[10px] text-cyan-400/60 mt-1 font-mono">Analyzing {DEMO_CASES.length} cases across 31 districts...</p>
           </div>
         )}
         {anomaliesVisible && (
@@ -570,7 +577,10 @@ export default function AIAnalysisTab() {
                       <Badge variant="outline" className={`text-[9px] px-1.5 ${style.badge}`}>{a.severity}</Badge>
                       <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">{a.type}</Badge>
                     </div>
-                    <span className="text-[9px] text-slate-600">{a.timestamp}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[8px] font-mono text-violet-400/60 bg-violet-500/10 border border-violet-500/15 rounded px-1.5 py-0.5">AI</span>
+                      <span className="text-[9px] text-slate-600">{a.timestamp}</span>
+                    </div>
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed mb-2">{a.description}</p>
                   <div className="flex items-center gap-3 text-[10px] text-slate-500">
@@ -586,9 +596,10 @@ export default function AIAnalysisTab() {
       </AnimatePresence>
 
       {/* ═══ Section 2: Risk Assessment ═══ */}
-      <div className="section-header flex items-center justify-between mt-8">
-        <div className="flex items-center gap-2">
-          <span>Risk Assessment</span>
+      <div className="flex items-center justify-between mb-5 mt-8">
+        <div className="flex items-center gap-2.5">
+          <Shield className="size-4 text-red-400" />
+          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Risk Assessment</h2>
           <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">
             Score Distribution
           </Badge>
@@ -597,21 +608,21 @@ export default function AIAnalysisTab() {
       </div>
 
       <div className="grid grid-cols-3 gap-3 mb-4">
-        <div className="glass-card p-4 text-center">
+        <div className="glass-card p-4 text-center border-t-2 border-t-red-500/40">
           <p className="text-2xl font-bold text-red-400 tabular-nums">{riskDistribution.high}</p>
           <p className="text-[10px] text-slate-500 uppercase tracking-wider mt-1">High Risk (70+)</p>
         </div>
-        <div className="glass-card p-4 text-center">
+        <div className="glass-card p-4 text-center border-t-2 border-t-amber-500/40">
           <p className="text-2xl font-bold text-amber-400 tabular-nums">{riskDistribution.medium}</p>
           <p className="text-[10px] text-slate-500 uppercase tracking-wider mt-1">Medium Risk (40-69)</p>
         </div>
-        <div className="glass-card p-4 text-center">
+        <div className="glass-card p-4 text-center border-t-2 border-t-emerald-500/40">
           <p className="text-2xl font-bold text-emerald-400 tabular-nums">{riskDistribution.low}</p>
           <p className="text-[10px] text-slate-500 uppercase tracking-wider mt-1">Low Risk (&lt;40)</p>
         </div>
       </div>
 
-      <div className="glass-card p-1 mb-4 flex h-3 rounded-full overflow-hidden">
+      <div className="glass-card p-1 mb-4 flex h-2.5 rounded-full overflow-hidden shadow-[0_0_12px_rgba(239,68,68,0.1)]">
         <div className="bg-red-500 transition-all" style={{ width: `${(riskDistribution.high / riskDistribution.total) * 100}%` }} />
         <div className="bg-amber-500 transition-all" style={{ width: `${(riskDistribution.medium / riskDistribution.total) * 100}%` }} />
         <div className="bg-emerald-500 transition-all" style={{ width: `${(riskDistribution.low / riskDistribution.total) * 100}%` }} />
@@ -648,9 +659,10 @@ export default function AIAnalysisTab() {
       </div>
 
       {/* ═══ Section 3: Predictive Insights ═══ */}
-      <div className="section-header flex items-center justify-between mt-8">
-        <div className="flex items-center gap-2">
-          <span>Predictive Insights</span>
+      <div className="flex items-center justify-between mb-5 mt-8">
+        <div className="flex items-center gap-2.5">
+          <Zap className="size-4 text-violet-400" />
+          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Predictive Insights</h2>
           <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">
             Statistical Computing
           </Badge>
@@ -668,7 +680,12 @@ export default function AIAnalysisTab() {
             className="glass-card p-4"
           >
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center shrink-0">
+              <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                p.color === 'text-red-400' ? 'bg-red-500/10' :
+                p.color === 'text-amber-400' ? 'bg-amber-500/10' :
+                p.color === 'text-cyan-400' ? 'bg-cyan-500/10' :
+                'bg-emerald-500/10'
+              }`}>
                 <p.icon className={`size-4 ${p.color}`} />
               </div>
               <div className="flex-1 min-w-0">
@@ -679,7 +696,18 @@ export default function AIAnalysisTab() {
                   <Badge variant="outline" className="text-[8px] px-1.5 py-0 text-slate-500 border-slate-600/20">
                     {p.methodology}
                   </Badge>
-                  <span className="text-[8px] text-slate-600">Confidence: {p.confidence}%</span>
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-12 h-1 rounded-full bg-white/[0.06] overflow-hidden">
+                      <div 
+                        className="h-full rounded-full" 
+                        style={{ 
+                          width: `${p.confidence}%`,
+                          background: p.confidence >= 70 ? '#10b981' : p.confidence >= 50 ? '#f59e0b' : '#ef4444'
+                        }} 
+                      />
+                    </div>
+                    <span className="text-[8px] text-slate-600">{p.confidence}%</span>
+                  </div>
                 </div>
               </div>
             </div>
