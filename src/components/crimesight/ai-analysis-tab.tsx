@@ -9,9 +9,7 @@ import {
 } from 'lucide-react'
 import { DEMO_CASES, getDemoDistrictName, getDemoCrimeTypeName } from '@/lib/demo-data'
 
-// ═══════════════════════════════════════════════════════════════════════
 // Types
-// ═══════════════════════════════════════════════════════════════════════
 
 interface ComputedAnomaly {
   id: number
@@ -23,9 +21,7 @@ interface ComputedAnomaly {
   timestamp: string
 }
 
-// ═══════════════════════════════════════════════════════════════════════
 // Shared constants
-// ═══════════════════════════════════════════════════════════════════════
 
 const SEVERITY_STYLES: Record<string, { border: string; badge: string; icon: string }> = {
   Critical: { border: 'border-l-red-500', badge: 'text-red-400 bg-red-500/10 border-red-500/20', icon: 'text-red-400' },
@@ -33,9 +29,7 @@ const SEVERITY_STYLES: Record<string, { border: string; badge: string; icon: str
   Info: { border: 'border-l-cyan-500', badge: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20', icon: 'text-cyan-400' },
 }
 
-// ═══════════════════════════════════════════════════════════════════════
 // Helpers
-// ═══════════════════════════════════════════════════════════════════════
 
 function parseDate(str: string): Date {
   if (!str) return new Date(0)
@@ -47,9 +41,7 @@ function confidenceScore(n: number): number {
   return Math.min(95, Math.round(30 + Math.min(n, 15) * 4.5))
 }
 
-// ═══════════════════════════════════════════════════════════════════════
 // Component
-// ═══════════════════════════════════════════════════════════════════════
 
 export default function AIAnalysisTab() {
   const [scanning, setScanning] = useState(false)
@@ -511,10 +503,10 @@ export default function AIAnalysisTab() {
 
   return (
     <div>
-      {/* ═══ Section 1: Anomaly Detection ═══ */}
+      {/* Anomaly Detection */}
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2.5">
-          <Brain className="size-4 text-cyan-400 neon-text-emerald" />
+          <Brain className="size-4 text-cyan-400" />
           <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Anomaly Detection</h2>
           <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">
             Z-Score Analysis
@@ -529,9 +521,9 @@ export default function AIAnalysisTab() {
         <Button
           onClick={handleScan}
           disabled={scanning}
-          className="neon-button relative bg-cyan-600 hover:bg-cyan-500 text-white gap-2 font-medium shadow-[0_0_20px_rgba(6,182,212,0.2)] shadow-[0_0_15px_rgba(16,185,129,0.3)] hover:shadow-[0_0_25px_rgba(6,182,212,0.3)] transition-all"
+          className="bg-cyan-600 hover:bg-cyan-500 text-white gap-2 font-medium transition-all"
         >
-          <Brain className="size-4 neon-text-emerald" />
+          <Brain className="size-4" />
           {scanning ? 'Scanning...' : 'Run Analysis'}
         </Button>
         {scanning && (
@@ -569,7 +561,7 @@ export default function AIAnalysisTab() {
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.08 }}
-                  className={`glass-card p-4 border-l-2 ${style.border} ${a.severity === 'Critical' ? 'cyber-pulse-red' : a.severity === 'Warning' ? 'cyber-pulse-amber' : ''}`}
+                  className={`glass-card p-4 border-l-2 ${style.border}`}
                 >
                   <div className="flex items-start justify-between mb-2">
                     <div className="flex items-center gap-2">
@@ -578,7 +570,7 @@ export default function AIAnalysisTab() {
                       <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">{a.type}</Badge>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[8px] font-mono text-violet-400/60 bg-violet-500/10 border border-violet-500/15 rounded px-1.5 py-0.5" style={{ boxShadow: '0 0 8px rgba(16,185,129,0.2)' }}>AI</span>
+                      <span className="text-[8px] font-mono text-violet-400/60 bg-violet-500/10 border border-violet-500/15 rounded px-1.5 py-0.5">AI</span>
                       <span className="text-[9px] text-slate-600">{a.timestamp}</span>
                     </div>
                   </div>
@@ -595,10 +587,10 @@ export default function AIAnalysisTab() {
         )}
       </AnimatePresence>
 
-      {/* ═══ Section 2: Risk Assessment ═══ */}
+      {/* Risk Assessment */}
       <div className="flex items-center justify-between mb-5 mt-8">
         <div className="flex items-center gap-2.5">
-          <Shield className="size-4 text-red-400 neon-text-emerald" />
+          <Shield className="size-4 text-red-400" />
           <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Risk Assessment</h2>
           <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">
             Score Distribution
@@ -622,7 +614,7 @@ export default function AIAnalysisTab() {
         </div>
       </div>
 
-      <div className="glass-card p-1 mb-4 flex h-2.5 rounded-full overflow-hidden shadow-[0_0_12px_rgba(239,68,68,0.1)]">
+      <div className="glass-card p-1 mb-4 flex h-2.5 rounded-full overflow-hidden">
         <div className="bg-red-500 transition-all" style={{ width: `${(riskDistribution.high / riskDistribution.total) * 100}%` }} />
         <div className="bg-amber-500 transition-all" style={{ width: `${(riskDistribution.medium / riskDistribution.total) * 100}%` }} />
         <div className="bg-emerald-500 transition-all" style={{ width: `${(riskDistribution.low / riskDistribution.total) * 100}%` }} />
@@ -658,10 +650,10 @@ export default function AIAnalysisTab() {
         ))}
       </div>
 
-      {/* ═══ Section 3: Predictive Insights ═══ */}
+      {/* Predictive Insights */}
       <div className="flex items-center justify-between mb-5 mt-8">
         <div className="flex items-center gap-2.5">
-          <Zap className="size-4 text-violet-400 neon-text-emerald" />
+          <Zap className="size-4 text-violet-400" />
           <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Predictive Insights</h2>
           <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">
             Statistical Computing
@@ -702,8 +694,7 @@ export default function AIAnalysisTab() {
                         className="h-full rounded-full" 
                         style={{ 
                           width: `${p.confidence}%`,
-                          background: p.confidence >= 70 ? '#10b981' : p.confidence >= 50 ? '#f59e0b' : '#ef4444',
-                          boxShadow: `0 0 10px ${p.confidence >= 70 ? '#10b981' : p.confidence >= 50 ? '#f59e0b' : '#ef4444'}40`
+                          background: p.confidence >= 70 ? '#10b981' : p.confidence >= 50 ? '#f59e0b' : '#ef4444'
                         }} 
                       />
                     </div>

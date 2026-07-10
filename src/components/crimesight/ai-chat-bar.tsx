@@ -225,7 +225,7 @@ export default function AIChatBar() {
           onKeyDown={handleKeyDown}
           placeholder="Ask CrimeSight AI anything about crime data..."
           disabled={sending}
-          className="flex-1 h-8 bg-[#111827] border border-white/[0.06] rounded-lg px-3 text-[13px] text-slate-200 placeholder:text-slate-600 outline-none focus:border-emerald-500/40 focus:shadow-[0_0_12px_rgba(16,185,129,0.15)] transition-all disabled:opacity-40"
+          className="flex-1 h-8 bg-[#111827] border border-white/[0.06] rounded-lg px-3 text-[13px] text-slate-200 placeholder:text-slate-600 outline-none focus:border-emerald-500/30 transition-all disabled:opacity-40"
         />
 
         <Button

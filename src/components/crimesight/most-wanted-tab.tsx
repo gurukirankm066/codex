@@ -13,9 +13,7 @@ import {
 import type { DemoSuspect, DemoCase } from '@/lib/demo-data'
 import { useCrimeSightStore } from '@/lib/store'
 
-/* ═══════════════════════════════════════════════════════════════
-   CRIME SEVERITY MAP
-   ═══════════════════════════════════════════════════════════════ */
+// Crime Severity Map
 
 type SeverityTier = 'Critical' | 'High' | 'Medium' | 'Low'
 
@@ -52,9 +50,7 @@ const ARREST_STATUS_SCORE: Record<string, number> = {
   'Arrested':          -15,
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   STYLING CONSTANTS
-   ═══════════════════════════════════════════════════════════════ */
+// Styling Constants
 
 const STATUS_STYLES: Record<string, string> = {
   'Absconding':        'bg-red-500/15 text-red-400 border-red-500/30',
@@ -78,9 +74,7 @@ const THREAT_LEVEL_COLOR: Record<string, { ring: string; fill: string; avatar: s
   Low:      { ring: 'ring-slate-500/40', fill: 'bg-slate-500', avatar: 'bg-slate-500/20 text-slate-400' },
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   TYPES
-   ═══════════════════════════════════════════════════════════════ */
+// Types
 
 interface ProcessedTarget {
   suspect: DemoSuspect
@@ -104,9 +98,7 @@ const FILTERS: { key: FilterKey; label: string; count: number }[] = [
   { key: 'critical',    label: 'Critical',         count: 0 },
 ]
 
-/* ═══════════════════════════════════════════════════════════════
-   HELPERS
-   ═══════════════════════════════════════════════════════════════ */
+// Helpers
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/)
@@ -118,9 +110,7 @@ function clampScore(v: number): number {
   return Math.max(0, Math.min(100, Math.round(v)))
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   ANIMATION VARIANTS
-   ═══════════════════════════════════════════════════════════════ */
+// Animation Variants
 
 const cardContainer: Record<string, any> = {
   hidden: {},
@@ -134,9 +124,7 @@ const cardItem: Record<string, any> = {
   show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' } },
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   COMPONENT
-   ═══════════════════════════════════════════════════════════════ */
+// Component
 
 export default function MostWantedTab() {
   const [filter, setFilter] = useState<FilterKey>('all')
@@ -252,9 +240,7 @@ export default function MostWantedTab() {
     { key: 'critical',    label: 'Critical',         count: filterCounts.critical },
   ]
 
-  /* ═══════════════════════════════════════════════════════════════
-     RENDER
-     ═══════════════════════════════════════════════════════════════ */
+  // Render
   return (
     <div className="flex flex-col gap-4">
       {/* ── Section Header ── */}
@@ -265,7 +251,7 @@ export default function MostWantedTab() {
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
       >
         <div className="flex items-center gap-2.5">
-          <Crosshair className="size-4 text-red-400 neon-text-red" />
+          <Crosshair className="size-4 text-red-400" />
           <div>
             <h2 className="text-[13px] font-bold text-white tracking-[0.12em] uppercase">
               Priority Targets
@@ -274,9 +260,6 @@ export default function MostWantedTab() {
               High-risk individuals requiring immediate attention
             </p>
           </div>
-          <Badge className="h-4 px-1.5 text-[8px] font-bold tracking-wider bg-white/[0.04] text-slate-500 border-white/[0.08]" style={{ boxShadow: '0 0 8px rgba(239,68,68,0.15)' }}>
-            CLASSIFIED
-          </Badge>
         </div>
         <span className="text-[10px] text-slate-600 tabular-nums shrink-0">
           {filteredTargets.length} of {targets.length} subjects displayed
@@ -298,7 +281,7 @@ export default function MostWantedTab() {
               inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[10px] font-semibold
               uppercase tracking-wider border transition-all duration-200 cursor-pointer
               ${filter === f.key
-                ? 'neon-tab-active border-emerald-500/30'
+                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                 : 'bg-transparent text-slate-500 border-white/[0.06] hover:text-slate-300 hover:border-white/[0.12] hover:bg-white/[0.02]'
               }
             `}
@@ -336,7 +319,7 @@ export default function MostWantedTab() {
                 <motion.div
                   key={`${suspect.ROWID}-${idx}`}
                   variants={cardItem}
-                  className={`glass-card relative p-4 flex flex-col gap-3 group hover:-translate-y-1 transition-all duration-300 ${topCrimeSeverity === 'Critical' ? 'cyber-pulse-red' : ''} ${topCrimeSeverity === 'High' ? 'cyber-pulse-amber' : ''}`}
+                  className={`glass-card relative p-4 flex flex-col gap-3 group hover:-translate-y-1 transition-all duration-300`}
                 >
                   {/* Threat level accent line */}
                   <div className={`absolute top-0 left-3 right-3 h-px ${
@@ -352,8 +335,8 @@ export default function MostWantedTab() {
                       className={`
                         shrink-0 w-10 h-10 rounded-full flex items-center justify-center
                         text-[13px] font-bold ring-2 ${colors.avatar} ${colors.ring}
-                        ${topCrimeSeverity === 'Critical' ? 'ring-2 ring-red-500/50 shadow-[0_0_20px_rgba(239,68,68,0.3)]' : ''}
-                        ${topCrimeSeverity === 'High' ? 'ring-2 ring-amber-500/40 shadow-[0_0_15px_rgba(245,158,11,0.2)]' : ''}
+                        ${topCrimeSeverity === 'Critical' ? 'ring-2 ring-red-500/50' : ''}
+                        ${topCrimeSeverity === 'High' ? 'ring-2 ring-amber-500/40' : ''}
                       `}
                     >
                       {initials}
@@ -376,9 +359,7 @@ export default function MostWantedTab() {
 
                   {/* ── Badges Row ── */}
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <Badge className={`h-4 px-1.5 text-[9px] font-semibold border ${severityBadgeStyle}`}
-                      style={topCrimeSeverity === 'Critical' ? { boxShadow: '0 0 8px rgba(239,68,68,0.3)' } : undefined}
-                    >
+                    <Badge className={`h-4 px-1.5 text-[9px] font-semibold border ${severityBadgeStyle}`}>
                       {topCrimeType}
                     </Badge>
                     <Badge className={`h-4 px-1.5 text-[9px] font-semibold border ${statusStyle}`}>
@@ -402,9 +383,9 @@ export default function MostWantedTab() {
                         Risk Score
                       </span>
                       <span className={`text-[10px] font-bold tabular-nums ${
-                        riskScore >= 76 ? 'text-red-400 neon-text-red' :
-                        riskScore >= 51 ? 'text-amber-400 neon-text-amber' :
-                        'text-emerald-400 neon-text-emerald'
+                        riskScore >= 76 ? 'text-red-400' :
+                        riskScore >= 51 ? 'text-amber-400' :
+                        'text-emerald-400'
                       }`}>{riskScore}</span>
                     </div>
                     <div className="threat-bar">
@@ -427,7 +408,7 @@ export default function MostWantedTab() {
                       <User className="size-2.5" />
                       Linked Cases
                     </span>
-                    <span className="text-[11px] font-bold text-emerald-400 tabular-nums neon-text-emerald">
+                    <span className="text-[11px] font-bold text-emerald-400 tabular-nums">
                       {linkedCases}
                     </span>
                   </div>
@@ -441,9 +422,7 @@ export default function MostWantedTab() {
   )
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   DETERMINISTIC HASH (for repeat offender case count variation)
-   ═══════════════════════════════════════════════════════════════ */
+// Deterministic Hash (for repeat offender case count variation)
 
 function hashStr(str: string): number {
   let hash = 0

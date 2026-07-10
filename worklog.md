@@ -1,6 +1,41 @@
 # CrimeSight AI v2 — Worklog
 
 ---
+Task ID: 4-a
+Agent: De-neon Dashboard Agent
+Task: Remove all AI-generated visual tells from dashboard-tab.tsx
+
+Work Log:
+- Read worklog.md and full dashboard-tab.tsx (984 lines) to understand all neon/cyberpunk styling
+- Applied 23 surgical edits via MultiEdit covering all 14 instruction items:
+  1. Replaced 9 decorative `/* ═══════ ... ═══════ */` comment blocks with simple `// Section` comments
+  2. Removed 5 `neon-text-*` classes: `neon-text-emerald` (Shield, Activity, MapPin), `neon-text-cyan` (Brain), `neon-text-red` (AlertTriangle)
+  3. Removed `stat-value-glow-*` variable and all 4 glow classes, replaced with standard `kpi.iconColor` Tailwind classes; `text-[32px]` → `text-2xl`
+  4. Changed `holo-card` → `glass-card p-4` and removed `holo-card-inner` wrapper class from KPI cards
+  5. Removed `neon-box-cyan` from ORACLE/Intelligence Brief card
+  6. Removed 4 inline `boxShadow` style props: severity donut glow div, critical alert priority dot, district bar fills, pipeline bar fills
+  7. `neon-tab-active` — not present in this file (N/A)
+  8. Replaced entire 126-line THREATCON SVG radar (arc gauge, sweep animation, glow filter, tick marks) with simple inline stat: THREATCON label, score number, colored Badge pill
+  9. Renamed "AI Intelligence Brief" → "Intelligence Brief" in both JSX text and code comments; removed `neon-text-cyan` from Brain icon header
+  10. `cyber-pulse-*` classes — not present in this file (N/A)
+  11. Replaced `alert-row-critical` class with `border-l-2 border-l-red-500/40` inline
+  12. Removed glow ring div behind severity donut chart; SVG glow filter was in THREATCON (removed entirely)
+  13. All 5 section header icons cleaned: neon classes removed, base color classes kept
+  14. KPI delta badges had no neon glow shadows (already clean)
+- Removed unused `polarToCartesian()`, `describeArc()` helper functions and `gaugeArcPath` useMemo (only used by removed SVG radar)
+- Moved `cursorBlink` keyframe to THREATCON card (still used by Intelligence Brief blinking cursor)
+- File reduced from 984 → 834 lines (150 lines removed)
+- Verified zero new lint errors in modified file
+
+Stage Summary:
+- All AI-generated neon/cyberpunk visual tells removed from dashboard-tab.tsx
+- Same data, layout structure, API calls, and functionality preserved
+- THREATCON radar replaced with clean badge/pill stat display
+- KPI cards use standard glass-card instead of holo-card with glow
+- All section icons use clean base colors without neon text-shadow glow
+- Zero lint regressions introduced
+
+---
 Task ID: 0
 Agent: Main Coordinator
 Task: Visual audit and UI/UX improvement planning
@@ -472,3 +507,124 @@ Work Log:
 
 Stage Summary:
 - AI analysis tab with breathing anomaly cards
+
+---
+Task ID: 4-d
+Agent: Cases Tab Neon Removal Agent
+Task: Remove all AI-generated visual tells from cases-tab.tsx
+
+Work Log:
+- Read worklog.md and cases-tab.tsx (349 lines) to understand current state
+- Applied 8 surgical edits (covering all 7 requested changes):
+  1. Removed `neon-text-emerald` from FileText icon in section header
+  2. Removed `neon-text-emerald` from FIR number span
+  3. Removed inline `style={{ boxShadow: '0 0 6px rgba(16,185,129,0.6)' }}` from crime type dot div
+  4. Changed search focus from `focus:border-emerald-500/50 focus:shadow-[0_0_12px_rgba(16,185,129,0.15)]` to just `focus:border-emerald-500/30`
+  5. Changed AI assessment container from `border-emerald-500/25 neon-box-emerald` to `border-emerald-500/15`
+  6. Removed inline `style` prop with boxShadow from priority Badge
+  7. Changed table top border from inline `style={{ borderTop: '1px solid rgba(16, 185, 129, 0.2)' }}` to class `border-t border-emerald-500/10`
+  8. Removed `neon-text-emerald` from Brain icon in AI Assessment section
+
+Stage Summary:
+- All neon-text-emerald, neon-box-emerald, glowing boxShadow, and inline style neon effects removed from cases-tab.tsx
+- No data logic, filtering, pagination, or layout was changed — purely visual/styling cleanup
+- Zero new lint errors introduced
+---
+Task ID: 4-c
+Agent: De-cyberpunk Agent
+Task: Remove AI-generated visual tells from most-wanted-tab.tsx
+
+Work Log:
+- Read worklog.md and most-wanted-tab.tsx (456 lines) to understand current state
+- Removed all `neon-text-red`, `neon-text-emerald`, `neon-text-amber` CSS classes (risk score, linked cases, crosshair icon)
+- Removed all `cyber-pulse-red`, `cyber-pulse-amber` CSS classes from target card classNames
+- Removed CLASSIFIED Badge element with its inline boxShadow style prop
+- Replaced `neon-tab-active` with `bg-emerald-500/10 text-emerald-400 border border-emerald-500/20` on filter buttons
+- Removed `shadow-[0_0_20px_rgba(239,68,68,0.3)]` from Critical avatar and `shadow-[0_0_15px_rgba(245,158,11,0.2)]` from High avatar
+- Removed inline `style={{ boxShadow: ... }}` from severity Badge (Critical case)
+- Simplified risk score display: removed neon-text classes, kept color-only tiers (red-400/amber-400/emerald-400)
+- Simplified linked cases display: removed `neon-text-emerald`
+- Replaced all `/* ═══ ... ═══ */` decorative comment blocks with simple `// Section Name`
+- Removed `neon-text-red` from Crosshair icon in section header
+- Verified zero remaining references to neon-*, cyber-pulse*, CLASSIFIED, or inline boxShadow in the file
+
+Stage Summary:
+- All AI-generated visual tells (neon glow, cyberpunk breathing, classified badge) stripped from most-wanted-tab.tsx
+- No data logic, scoring, or layout structure changed — purely visual/styling edits
+- File is now clean of cyberpunk-specific class dependencies
+
+---
+Task ID: 4-b
+Agent: Trends Tab De-cyberpunk Agent
+Task: Remove AI-generated visual tells from trends-tab.tsx
+
+Work Log:
+- Read worklog.md and trends-tab.tsx (257 lines) to understand current state
+- Applied 12 surgical edits covering all 8 requested changes:
+  1. Removed all `neon-text-emerald` classes (5 instances: TrendingUp icon, 4 chart h3 headings)
+  2. Removed all `cyber-pulse-*` classes (3 instances: cyber-pulse-red, cyber-pulse-amber, cyber-pulse-emerald) and `neon-box-cyan` (1 instance) from StatCard usage
+  3. Removed `glowClass` prop entirely from StatCard component definition and all 4 StatCard call sites
+  4. Replaced `neon-tab-active` with `bg-emerald-500/10 text-emerald-400 border border-emerald-500/20` on active sub-tab button
+  5. Simplified CustomTooltip: changed `border border-emerald-500/20` to `border border-white/10`, removed `shadow-xl shadow-[0_0_15px_rgba(16,185,129,0.1)]`
+  6. Removed glow Line component (strokeWidth={6}, strokeOpacity={0.15}, no dots) from Monthly trend chart; kept main Line only with simplified dot (removed drop-shadow filter, reduced r from 4.5 to 3.5)
+  7. Reduced Area chart gradient opacity: 0.5→0.35, 0.25→0.15, 0.02→0.01 for professional look
+  8. Cleaned up date input focus: replaced `focus:border-emerald-500/50 focus:shadow-[0_0_8px_rgba(16,185,129,0.15)]` with `focus:border-emerald-500/30` on both date inputs
+- Verified zero remaining neon-*, cyber-pulse* references via grep
+- Verified zero new lint errors (all pre-existing Prisma/page.tsx warnings)
+
+Stage Summary:
+- All AI-generated visual tells stripped from trends-tab.tsx: neon text glow, cyber-pulse breathing, neon-box, neon-tab-active, glow shadow, double-Line glow technique, and excessive gradient opacity
+- No data logic, API calls, filtering, or layout structure changed — purely visual/styling cleanup
+- File is now clean of cyberpunk-specific class dependencies
+
+---
+Task ID: 4-e
+Agent: AI Tab De-cyberpunk Agent
+Task: Remove all AI-generated visual tells from ai-analysis-tab.tsx
+
+Work Log:
+- Read worklog.md and ai-analysis-tab.tsx (720 lines) to understand current state
+- Applied 16 surgical edits covering all 10 requested changes:
+  1. Removed all `neon-text-emerald` CSS classes (4 instances: Brain icon in section header, Brain icon in button, Shield icon, Zap icon)
+  2. Removed all `cyber-pulse-red` and `cyber-pulse-amber` from anomaly card classNames
+  3. Removed `neon-button` class from scan button, kept standard `bg-cyan-600 hover:bg-cyan-500 text-white gap-2 font-medium transition-all`
+  4. Removed glow `shadow-[0_0_20px_...]` and `shadow-[0_0_15px_...]` and `hover:shadow-[0_0_25px_...]` from scan button
+  5. Removed inline `style={{ boxShadow: '0 0 8px rgba(16,185,129,0.2)' }}` from AI badge span
+  6. Removed `boxShadow` from confidence meter fill style prop (kept `width` and `background`)
+  7. Replaced 4 `// ═══...═══` decorative comment blocks with simple `// Section` comments
+  8. Replaced 3 `{/* ═══ Section N: ... ═══ */}` JSX comments with simple `{/* Section Name */}`
+  9. Removed `shadow-[0_0_12px_rgba(239,68,68,0.1)]` glow from risk distribution bar container
+- Verified zero remaining neon-text-*, cyber-pulse-*, neon-button, anomaly-pulse, neon-tab-active, boxShadow, or shadow-[0_0 references
+- Verified zero new lint errors (all pre-existing Prisma/page.tsx warnings)
+
+Stage Summary:
+- All AI-generated visual tells stripped from ai-analysis-tab.tsx: neon text glow, cyber-pulse breathing, neon-button, inline boxShadow glow, decorative comment blocks, and glow shadows
+- No data logic, anomaly computation, or layout structure changed — purely visual/styling cleanup
+- File is now clean of cyberpunk-specific class dependencies
+---
+Task ID: 1
+Agent: Main
+Task: Comprehensive de-AI-ification of CrimeSight AI dashboard — remove all visual tells that make it look AI-generated
+
+Work Log:
+- Audited entire codebase for AI-generation tells: identified 15+ categories of issues
+- Rewrote globals.css: kept class names for backward compat but redefined all as subtle/no-op (removed triple-layer neon text-shadows, breathing pulse animations, holographic gradient borders, scan line, grid overlay, glitch text clip-path animations, neon button sweep effects, floating particle keyframes)
+- Rewrote page.tsx: deleted BootSequence (5-sec dramatic boot), deleted ParticleField (25 floating particles), deleted ambient glow orbs (3 drifting color blurs), removed ops-atmosphere scan line + grid, removed glitch-text from CrimeSight AI branding, removed neon glow from header icons, simplified ticker, removed clientReady hydration guard
+- Fixed ai-chat-bar.tsx: removed neon focus glow shadow from input
+- Launched 5 parallel agents to clean component files:
+  - dashboard-tab: removed holo-card→glass-card, stat-value-glow→standard colors, THREATCON radar→clean badge, ORACLE→Intelligence Brief, neon-text classes, alert-row-critical animation, inline boxShadow, decorative comment blocks
+  - trends-tab: removed neon-text from chart titles, cyber-pulse from stat cards, neon-tab-active, double-Line glow technique, tooltip glow, date input glow
+  - most-wanted-tab: removed neon-text from crosshair/badges/scores, cyber-pulse from cards, CLASSIFIED badge, inline boxShadow on avatars/badges, neon-tab-active
+  - cases-tab: removed neon-text from FIR numbers/Brain icon, glowing crime dots, search focus glow, neon-box-emerald from AI assessment, priority badge boxShadow
+  - ai-analysis-tab: removed neon-text from icons, cyber-pulse from anomaly cards, neon-button, anomaly-pulse, inline boxShadow, decorative comments
+- Additional manual cleanup: renamed THREATCON→"Threat Index", CLEAR/ELEVATED/HIGH/SEVERE→Low/Moderate/High/Critical, removed typewriter text animation, removed blinking cursor, removed animate-ping from LIVE badges in dashboard, removed cyan left-border from Intelligence Brief, simplified "Generated by CrimeSight AI" attribution, removed Sparkles icon import
+- Final verification: zero neon-text/cyber-pulse/holo-card/stat-value-glow references in any active component file
+- Browser verified all 7 tabs render without errors
+- VLM scoring: Priority Targets 8/10, FIR Registry 7/10 (up from 3/10)
+
+Stage Summary:
+- Eliminated all major AI-generation visual tells: boot sequence, particles, scan line, glitch text, neon glow, holographic borders, breathing pulses, typewriter effects, blinking cursors, animated counters
+- Renamed military jargon (THREATCON, ELEVATED, SEVERE, ORACLE) to standard terminology
+- Removed CLASSIFIED badge and other Hollywood-style elements
+- Preserved all data logic, API calls, state management, and layout structure
+- All files pass lint with zero new errors

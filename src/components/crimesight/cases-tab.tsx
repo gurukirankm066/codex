@@ -84,7 +84,7 @@ export default function CasesTab() {
     <div>
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2.5">
-          <FileText className="size-4 text-emerald-400 neon-text-emerald" />
+          <FileText className="size-4 text-emerald-400" />
           <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">
             FIR Registry
           </h2>
@@ -101,7 +101,7 @@ export default function CasesTab() {
             placeholder="Search FIR number, crime type, location..."
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1) }}
-            className="pl-9 h-9 text-xs bg-white/[0.03] border-white/[0.08] focus:border-emerald-500/50 focus:shadow-[0_0_12px_rgba(16,185,129,0.15)] rounded-lg transition-all"
+            className="pl-9 h-9 text-xs bg-white/[0.03] border-white/[0.08] focus:border-emerald-500/30 rounded-lg transition-all"
           />
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -195,7 +195,7 @@ export default function CasesTab() {
         </div>
       </div>
 
-      <div className="glass-card overflow-hidden" style={{ borderTop: '1px solid rgba(16, 185, 129, 0.2)' }}>
+      <div className="glass-card overflow-hidden border-t border-emerald-500/10">
         <div className="overflow-x-auto custom-scrollbar">
           <table className="table-dossier w-full">
             <thead>
@@ -228,11 +228,11 @@ export default function CasesTab() {
                         {expanded ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
                       </td>
                       <td>
-                        <span className="font-mono text-xs text-emerald-400 neon-text-emerald">{c.fir_number}</span>
+                        <span className="font-mono text-xs text-emerald-400">{c.fir_number}</span>
                       </td>
                       <td>
                         <div className="flex items-center gap-1.5">
-                          <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" style={{ boxShadow: '0 0 6px rgba(16,185,129,0.6)' }} />
+                          <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                           <span className="text-xs">{getDemoCrimeTypeName(c.crime_type_rowid)}</span>
                         </div>
                       </td>
@@ -254,7 +254,6 @@ export default function CasesTab() {
                         <Badge
                           variant="outline"
                           className={`text-[10px] px-1.5 ${PRIORITY_STYLES[c.case_priority] || ''}`}
-                          style={c.case_priority === 'Critical' ? { boxShadow: '0 0 8px rgba(239,68,68,0.3)' } : c.case_priority === 'High' ? { boxShadow: '0 0 6px rgba(245,158,11,0.2)' } : undefined}
                         >
                           {c.case_priority}
                         </Badge>
@@ -318,9 +317,9 @@ export default function CasesTab() {
                 </div>
               </div>
               {c.ai_summary && (
-                <div className="mt-3 p-3.5 rounded-lg bg-emerald-500/5 border border-emerald-500/25 neon-box-emerald">
+                <div className="mt-3 p-3.5 rounded-lg bg-emerald-500/5 border border-emerald-500/15">
                   <p className="text-[10px] text-emerald-400 font-semibold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                    <Brain className="size-3 neon-text-emerald" />
+                    <Brain className="size-3" />
                     AI Assessment
                   </p>
                   <p className="text-xs text-slate-300 leading-relaxed">{c.ai_summary}</p>

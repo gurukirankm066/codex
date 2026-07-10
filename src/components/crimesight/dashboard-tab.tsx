@@ -10,7 +10,6 @@ import {
   MapPin,
   Activity,
   Brain,
-  Sparkles,
 } from 'lucide-react'
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts'
 import { Badge } from '@/components/ui/badge'
@@ -18,9 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useCrimeSightStore } from '@/lib/store'
 import { DEMO_DISTRICTS as ALL_DISTRICTS } from '@/lib/demo-data'
 
-/* ═══════════════════════════════════════════════════════════════
-   TYPES
-   ═══════════════════════════════════════════════════════════════ */
+// Types
 
 interface KpiData {
   label: string
@@ -56,9 +53,7 @@ interface DashboardResponse {
   hasRepeatAlerts: boolean
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   CONSTANTS & HELPERS
-   ═══════════════════════════════════════════════════════════════ */
+// Constants & Helpers
 
 const PRIORITY_STYLES: Record<string, string> = {
   Critical: 'bg-red-500/15 text-red-400 border-red-500/30',
@@ -100,9 +95,7 @@ function formatDelta(delta: number): { text: string; className: string } {
   }
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   DEMO FALLBACK DATA
-   ═══════════════════════════════════════════════════════════════ */
+// Demo fallback data
 
 const DEMO_DATA: DashboardResponse = {
   stats: {
@@ -150,9 +143,7 @@ const DEMO_DELTAS: Record<string, number> = {
   'Chargesheets Filed': 5.7,
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   MINI SPARKLINE
-   ═══════════════════════════════════════════════════════════════ */
+// Mini Sparkline
 
 function MiniSparkline({ data, color, positive }: { data: number[]; color: string; positive: boolean }) {
   const min = Math.min(...data)
@@ -185,9 +176,7 @@ function MiniSparkline({ data, color, positive }: { data: number[]; color: strin
   )
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   ANIMATION VARIANTS
-   ═══════════════════════════════════════════════════════════════ */
+// Animation variants
 
 const cardContainer: Record<string, any> = {
   hidden: {},
@@ -206,41 +195,20 @@ const sectionFade: Record<string, any> = {
   show: { opacity: 1, y: 0, transition: { duration: 0.4, delay: 0.35 } },
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   ARC GAUGE HELPERS
-   ═══════════════════════════════════════════════════════════════ */
 
-function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
-  const rad = ((angleDeg - 90) * Math.PI) / 180
-  return {
-    x: cx + r * Math.cos(rad),
-    y: cy + r * Math.sin(rad),
-  }
-}
-
-function describeArc(cx: number, cy: number, r: number, startDeg: number, endDeg: number): string {
-  const start = polarToCartesian(cx, cy, r, startDeg)
-  const end = polarToCartesian(cx, cy, r, endDeg)
-  const sweepDeg = ((endDeg - startDeg) % 360 + 360) % 360
-  if (sweepDeg < 0.5) return ''
-  const largeArc = sweepDeg > 180 ? 1 : 0
-  return `M ${start.x} ${start.y} A ${r} ${r} 0 ${largeArc} 1 ${end.x} ${end.y}`
-}
 
 const THREAT_LEVELS = [
-  { max: 30, label: 'CLEAR', color: '#10b981' },
-  { max: 60, label: 'ELEVATED', color: '#06b6d4' },
-  { max: 80, label: 'HIGH', color: '#f59e0b' },
-  { max: 100, label: 'SEVERE', color: '#ef4444' },
+  { max: 30, label: 'Low', color: '#10b981' },
+  { max: 60, label: 'Moderate', color: '#06b6d4' },
+  { max: 80, label: 'High', color: '#f59e0b' },
+  { max: 100, label: 'Critical', color: '#ef4444' },
 ]
 
 function getThreatLevel(score: number) {
   return THREAT_LEVELS.find(l => score <= l.max) ?? THREAT_LEVELS[3]
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   SKELETON LOADING
-   ═══════════════════════════════════════════════════════════════ */
+// Loading skeleton
 
 function LoadingSkeleton() {
   return (
@@ -288,9 +256,7 @@ function LoadingSkeleton() {
   )
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   MAIN COMPONENT
-   ═══════════════════════════════════════════════════════════════ */
+// Main component
 
 export default function DashboardTab() {
   const [data, setData] = useState<DashboardResponse | null>(null)
@@ -401,7 +367,7 @@ export default function DashboardTab() {
               <div className="h-5 rounded-md overflow-hidden bg-white/[0.04] relative">
                 <motion.div
                   className="h-full rounded-md"
-                  style={{ background: `${stage.color}20`, borderLeft: `2px solid ${stage.color}`, boxShadow: `0 0 8px ${stage.color}15` }}
+                  style={{ background: `${stage.color}20`, borderLeft: `2px solid ${stage.color}` }}
                   initial={{ width: 0 }}
                   animate={{ width: `${stage.pct}%` }}
                   transition={{ delay: 0.5 + i * 0.1, duration: 0.6, ease: 'easeOut' }}
@@ -452,7 +418,7 @@ export default function DashboardTab() {
   /* ── District bar colors by rank ── */
   const DISTRICT_BAR_COLORS = ['#ef4444', '#f59e0b', '#eab308', '#10b981', '#10b981']
 
-  /* ── THREATCON Score ── */
+  /* ── Threat Score ── */
   const threatScore = useMemo(() => {
     const criticalCases = alerts.filter(a => a.priority === 'Critical').length
     const totalCases = stats.totalCases || 1
@@ -464,27 +430,9 @@ export default function DashboardTab() {
 
   const threatLevel = useMemo(() => getThreatLevel(threatScore), [threatScore])
 
-  const [displayedScore, setDisplayedScore] = useState(0)
-  useEffect(() => {
-    let start: number | null = null
-    let raf: number
-    const duration = 1500
-    const step = (ts: number) => {
-      if (!start) start = ts
-      const p = Math.min((ts - start) / duration, 1)
-      const eased = 1 - Math.pow(1 - p, 3)
-      setDisplayedScore(Math.round(eased * threatScore))
-      if (p < 1) raf = requestAnimationFrame(step)
-    }
-    raf = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(raf)
-  }, [threatScore])
+  const displayedScore = threatScore
 
-  const gaugeArcPath = useMemo(
-    () => describeArc(110, 110, 90, 225, 225 + (threatScore / 100) * 270),
-    [threatScore],
-  )
-  /* ── ORACLE Intelligence Brief ── */
+  /* ── Intelligence Brief ── */
   const intelligenceBrief = useMemo(() => {
     const districtCounts: Record<string, number> = {}
     alerts.forEach(a => { districtCounts[a.district] = (districtCounts[a.district] || 0) + 1 })
@@ -507,26 +455,12 @@ export default function DashboardTab() {
     return lines.join('. ') + '.'
   }, [alerts, d.hasRepeatAlerts])
 
-  const [displayedBrief, setDisplayedBrief] = useState('')
-  useEffect(() => {
-    let i = 0
-    const interval = setInterval(() => {
-      if (i < intelligenceBrief.length) {
-        setDisplayedBrief(intelligenceBrief.slice(0, i + 1))
-        i++
-      } else {
-        clearInterval(interval)
-      }
-    }, 25)
-    return () => clearInterval(interval)
-  }, [intelligenceBrief])
+  const displayedBrief = intelligenceBrief
 
   /* ── Loading guard ── */
   if (loading) return <LoadingSkeleton />
 
-  /* ═══════════════════════════════════════════════════════════════
-     RENDER
-     ═══════════════════════════════════════════════════════════════ */
+  // Render
   return (
     <div className="flex flex-col gap-6">
       {/* ── Section Label ── */}
@@ -537,15 +471,12 @@ export default function DashboardTab() {
         className="flex items-center justify-between"
       >
         <div className="flex items-center gap-2.5">
-          <Shield className="size-4 text-emerald-400 neon-text-emerald" />
+          <Shield className="size-4 text-emerald-400" />
           <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">
             Command Center
           </h2>
-          <Badge className="h-5 px-2 text-[9px] font-bold tracking-wider bg-emerald-500/15 text-emerald-400 border-emerald-500/30 flex items-center gap-1">
-            <span className="relative flex size-1.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full size-1.5 bg-emerald-500" />
-            </span>
+          <Badge className="h-5 px-2 text-[9px] font-bold tracking-wider bg-emerald-500/15 text-emerald-400 border-emerald-500/30 flex items-center gap-1.5">
+            <span className="size-1.5 rounded-full bg-emerald-500" />
             LIVE
           </Badge>
         </div>
@@ -558,165 +489,49 @@ export default function DashboardTab() {
         </span>
       </motion.div>
 
-      {/* ── THREATCON + ORACLE ── */}
+      {/* ── Threat Assessment + Intelligence Brief ── */}
       <motion.div
         variants={sectionFade}
         initial="hidden"
         animate="show"
         className="grid grid-cols-1 lg:grid-cols-3 gap-4"
       >
-        {/* THREATCON Gauge */}
-        <div
-          className="glass-card p-4 lg:col-span-1 relative flex items-center justify-center"
-          style={{ borderColor: `${threatLevel.color}20` }}
-        >
-          <style>{`
-            @keyframes threatGlow {
-              0%, 100% { opacity: 0.3; transform: scale(1); }
-              50% { opacity: 0.6; transform: scale(1.08); }
-            }
-            @keyframes cursorBlink {
-              0%, 100% { opacity: 1; }
-              50% { opacity: 0; }
-            }
-          `}</style>
-          {/* Pulsing glow */}
-          <div
-            className="absolute w-36 h-36 rounded-full blur-3xl"
+        {/* Threat Assessment */}
+        <div className="glass-card p-4 lg:col-span-1 flex flex-col items-center justify-center">
+          <span className="text-[10px] text-slate-500 uppercase tracking-wider mb-3">Threat Index</span>
+          <span
+            className="text-2xl font-bold tabular-nums"
+            style={{ color: threatLevel.color }}
+          >
+            {displayedScore}
+          </span>
+          <Badge
+            className="mt-2 px-3 py-0.5 text-[10px] font-bold tracking-wider border"
             style={{
-              backgroundColor: `${threatLevel.color}20`,
-              animation: 'threatGlow 3s ease-in-out infinite',
+              color: threatLevel.color,
+              backgroundColor: `${threatLevel.color}15`,
+              borderColor: `${threatLevel.color}30`,
             }}
-          />
-          <div className="relative flex flex-col items-center">
-            <svg width={220} height={220} viewBox="0 0 220 220">
-              <defs>
-                <filter id="glow">
-                  <feGaussianBlur stdDeviation="3" result="blur"/>
-                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-                </filter>
-              </defs>
-              {/* Outer ring */}
-              <circle cx="110" cy="110" r="92" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
-              {/* Radar sweep line */}
-              <line x1="110" y1="110" x2="110" y2="25" stroke={threatLevel.color} strokeWidth="1.5" opacity="0.3" style={{ transformOrigin: '110px 110px', animation: 'radar-sweep 4s linear infinite' }} />
-              {/* Zone background arcs */}
-              {THREAT_LEVELS.map((zone, i) => {
-                const zoneStart = i === 0 ? 0 : THREAT_LEVELS[i - 1].max
-                const zoneEnd = zone.max
-                const arcStart = 225 + (zoneStart / 100) * 270
-                const arcEnd = 225 + (zoneEnd / 100) * 270
-                const zonePath = describeArc(110, 110, 90, arcStart, arcEnd)
-                if (!zonePath) return null
-                return (
-                  <path
-                    key={zone.label}
-                    d={zonePath}
-                    fill="none"
-                    stroke={zone.color}
-                    strokeWidth="8"
-                    strokeLinecap="butt"
-                    opacity={0.1}
-                  />
-                )
-              })}
-              {/* Tick marks every 10% */}
-              {Array.from({ length: 11 }).map((_, i) => {
-                const angle = 225 + (i / 10) * 270
-                const inner = polarToCartesian(110, 110, 85, angle)
-                const outer = polarToCartesian(110, 110, 95, angle)
-                return (
-                  <line
-                    key={`tick-${i}`}
-                    x1={inner.x}
-                    y1={inner.y}
-                    x2={outer.x}
-                    y2={outer.y}
-                    stroke="rgba(255,255,255,0.15)"
-                    strokeWidth="1"
-                  />
-                )
-              })}
-              {/* Filled arc */}
-              {gaugeArcPath && (
-                <motion.path
-                  d={gaugeArcPath}
-                  fill="none"
-                  stroke={threatLevel.color}
-                  strokeWidth="8"
-                  strokeLinecap="round"
-                  pathLength={1}
-                  initial={{ pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ duration: 1.5, ease: 'easeOut' }}
-                />
-              )}
-              {/* Score number */}
-              <text
-                x="110"
-                y="100"
-                textAnchor="middle"
-                dominantBaseline="central"
-                fill="white"
-                fontSize="48"
-                fontWeight="700"
-                style={{ letterSpacing: '-0.02em' }}
-                filter="url(#glow)"
-              >
-                {displayedScore}
-              </text>
-              {/* Threat label */}
-              <text
-                x="110"
-                y="130"
-                textAnchor="middle"
-                fill={threatLevel.color}
-                fontSize="12"
-                fontWeight="700"
-                style={{ letterSpacing: '0.1em' }}
-              >
-                {threatLevel.label}
-              </text>
-              {/* THREATCON label */}
-              <text
-                x="110"
-                y="150"
-                textAnchor="middle"
-                fill="#475569"
-                fontSize="10"
-                fontWeight="600"
-                style={{ letterSpacing: '0.15em' }}
-              >
-                THREATCON
-              </text>
-            </svg>
-          </div>
+          >
+            {threatLevel.label}
+          </Badge>
         </div>
 
-        {/* ORACLE Intelligence Brief */}
-        <div className="glass-card p-4 lg:col-span-2 border-l-2 border-cyan-400/60 neon-box-cyan flex flex-col">
+        {/* Intelligence Brief */}
+        <div className="glass-card p-4 lg:col-span-2 flex flex-col">
           <div className="flex items-center gap-2 mb-3">
-            <Brain className="size-3.5 text-cyan-400 neon-text-cyan" />
+            <Brain className="size-3.5 text-cyan-400" />
             <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
-              AI Intelligence Brief
-            </span>
-            <span className="relative flex size-1.5 ml-1">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75" />
-              <span className="relative inline-flex rounded-full size-1.5 bg-cyan-500" />
+              Intelligence Brief
             </span>
           </div>
           <div className="flex-1 flex items-start">
             <p className="text-[13px] text-slate-300 leading-relaxed">
               {displayedBrief}
-              <span
-                className="inline-block w-[2px] h-3.5 bg-cyan-400 ml-0.5 align-middle"
-                style={{ animation: 'cursorBlink 1s step-end infinite' }}
-              />
             </p>
           </div>
           <div className="flex items-center gap-1.5 mt-3 pt-2 border-t border-white/[0.04]">
-            <Sparkles className="size-2.5 text-slate-700" />
-            <span className="text-[9px] text-slate-700">Generated by CrimeSight AI v2.0</span>
+            <span className="text-[9px] text-slate-600">Auto-generated summary</span>
           </div>
         </div>
       </motion.div>
@@ -731,20 +546,13 @@ export default function DashboardTab() {
         {kpis.map((kpi) => {
           const Icon = kpi.icon
           const delta = formatDelta(kpi.delta)
-          const glowClass = kpi.label === 'Total FIRs'
-            ? 'stat-value-glow-cyan'
-            : kpi.label === 'Active Investigations'
-              ? 'stat-value-glow-amber'
-              : kpi.label === 'Arrests Made'
-                ? 'stat-value-glow-emerald'
-                : 'stat-value-glow-violet'
           return (
             <motion.div
               key={kpi.label}
               variants={cardItem}
-              className="holo-card"
+              className="glass-card p-4"
             >
-              <div className={`holo-card-inner group cursor-default border-l-2 ${kpi.accentColor}`}>
+              <div className={`group cursor-default border-l-2 ${kpi.accentColor}`}>
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-[9px] uppercase tracking-wider text-slate-500 font-medium">
                     {kpi.label}
@@ -753,7 +561,7 @@ export default function DashboardTab() {
                     <Icon className={`size-3.5 ${kpi.iconColor}`} />
                   </div>
                 </div>
-                <p className={`stat-value text-[32px] leading-none mb-2 ${glowClass}`}>
+                <p className={`stat-value text-2xl leading-none mb-2 ${kpi.iconColor}`}>
                   {kpi.value.toLocaleString('en-IN')}
                 </p>
                 <div className="flex items-end justify-between">
@@ -789,12 +597,11 @@ export default function DashboardTab() {
         {/* Severity Donut */}
         <div className="glass-card p-4">
           <div className="flex items-center gap-2 mb-4">
-            <AlertTriangle className="size-3.5 text-red-400 neon-text-red" />
+            <AlertTriangle className="size-3.5 text-red-400" />
             <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Case Severity</span>
           </div>
           <div className="flex items-center gap-6">
-            <div className="w-32 h-32 shrink-0 relative">
-              <div className="absolute inset-0 rounded-full" style={{ boxShadow: '0 0 20px rgba(239,68,68,0.1), 0 0 20px rgba(245,158,11,0.1)' }} />
+            <div className="w-32 h-32 shrink-0">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -835,7 +642,7 @@ export default function DashboardTab() {
         {/* Case Resolution Pipeline */}
         <div className="glass-card p-4">
           <div className="flex items-center gap-2 mb-4">
-            <Activity className="size-3.5 text-emerald-400 neon-text-emerald" />
+            <Activity className="size-3.5 text-emerald-400" />
             <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Case Pipeline</span>
           </div>
           {renderPipeline()}
@@ -874,13 +681,12 @@ export default function DashboardTab() {
                   initial={{ opacity: 0, x: -6 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.4 + idx * 0.04, duration: 0.25 }}
-                  className={`px-4 py-3 hover:bg-white/[0.015] transition-colors ${alert.priority === 'Critical' ? 'alert-row-critical' : ''} ${alert.priority === 'High' ? 'alert-row-high' : ''}`}
+                  className={`px-4 py-3 hover:bg-white/[0.015] transition-colors ${alert.priority === 'Critical' ? 'border-l-2 border-l-red-500/40' : ''} ${alert.priority === 'High' ? 'alert-row-high' : ''}`}
                 >
                   <div className="flex items-start gap-3">
                     {/* Priority dot */}
                     <span
                       className={`mt-1.5 size-1.5 rounded-full shrink-0 ${PRIORITY_DOT[alert.priority] || PRIORITY_DOT.Low}`}
-                      style={alert.priority === 'Critical' ? { boxShadow: '0 0 6px rgba(239,68,68,0.6)' } : undefined}
                     />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5 flex-wrap">
@@ -926,7 +732,7 @@ export default function DashboardTab() {
           className="lg:col-span-2 glass-card p-4"
         >
           <div className="flex items-center gap-2 mb-4">
-            <MapPin className="size-3.5 text-emerald-400 neon-text-emerald" />
+            <MapPin className="size-3.5 text-emerald-400" />
             <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
               District Overview
             </span>
@@ -965,7 +771,6 @@ export default function DashboardTab() {
                         style={{
                           width: `${pct}%`,
                           background: `linear-gradient(90deg, ${DISTRICT_BAR_COLORS[idx]}, ${DISTRICT_BAR_COLORS[idx]}80)`,
-                          boxShadow: `0 0 10px ${DISTRICT_BAR_COLORS[idx]}40`
                         }}
                         initial={{ width: 0 }}
                         animate={{ width: `${pct}%` }}
