@@ -99,3 +99,85 @@ Stage Summary:
 - Phase 1 (Fix + Polish) COMPLETE
 - Phase 2 (Narrative Data) COMPLETE
 - All VLM audits passed — no remaining AI tells identified
+
+---
+Task ID: 3b
+Agent: Full-Stack Developer
+Task: Add Cold Case Revival Engine and Kalaburagi Pattern Alert to AI Analysis tab
+
+Work Log:
+- Read worklog.md and ai-analysis-tab.tsx (711 lines) to understand existing structure
+- Added `ChevronDown` to lucide-react imports (line 8)
+- Added `import { useCrimeSightStore } from '@/lib/store'` (line 11)
+- Added `COLD_CASES` constant array with 5 hardcoded cases (lines 45-106)
+- Added `expandedColdCase` state and `navigateToFir` store selector (lines 114-115)
+- Inserted Cold Case Revival Engine section: glass-card with compact row list, expandable rationale/action, solvability bars, emerald left border on Black Lotus case (lines 776-856)
+- Inserted Kalaburagi Pattern Alert section: red border alert banner with CRITICAL badge, serial homicide narrative, action items, IO and FIR references (lines 858-899)
+- ESLint: zero errors on final verification
+
+Stage Summary:
+- Cold Case Revival Engine: 5 cases with expand/collapse, solvability scoring (green ≥75, amber 50-74, red <50), FIR navigation via store, Operation Black Lotus case highlighted
+- Kalaburagi Pattern Alert: Critical alert banner with serial homicide investigation details, action items, inter-state coordination notes
+- All existing code untouched — only additions made
+- Zero ESLint errors
+
+---
+Task ID: 3a
+Agent: Full-Stack Developer
+Task: Add 3 new sections to Command Center (Morning Brief, Active Operations, SP Scorecard)
+
+Work Log:
+- Read worklog.md and dashboard-tab.tsx (767 lines) to understand existing structure
+- Added `Sun, Crosshair` to lucide-react imports (lines 13-14)
+- Added `DEMO_NARRATIVE_ARCS` to demo-data import (line 20)
+- Added `SP_SCORECARD` constant with 6 district rows (lines 215-222)
+- Inserted Morning Intelligence Brief section: single glass-card with overnight incidents (3 FIRs with timestamps/statuses), priority actions for 3 SPs with red/amber dots, cross-district ⚠ alert for Operation Black Lotus, dynamic date via `new Date()` (lines 579-661)
+- Inserted Active Operations Status section: 3-column grid of `DEMO_NARRATIVE_ARCS`, color-coded status badges (CRITICAL=red, Active=amber, Closed=green), top border colored by status, Kalaburagi card pulses with `animate-pulse`, clickable cards navigate to FIR Registry via store (lines 662-706)
+- Inserted District SP Scorecard section: compact `table-dossier` table with 7 columns (District clickable→map, SP Name, FIRs, Open with amber highlight >200, Disposed, Closure % color-coded green/amber/red, Trend with ↑/↓ arrows), responsive hiding of SP Name and Disposed on smaller screens (lines 708-765)
+- Removed unused `Clock` and `FileWarning` imports (clean code)
+- ESLint: zero errors, zero warnings
+
+Stage Summary:
+- 3 new sections inserted between KPI cards and Severity/Pipeline section
+- Morning Intelligence Brief: lines 579–661
+- Active Operations Status: lines 662–706
+- District SP Scorecard: lines 708–765
+- All existing code untouched — only additions made (imports + constant + 3 sections)
+- Zero ESLint errors
+
+---
+Task ID: 3a
+Agent: Full-Stack Developer (Command Center Enhancement)
+Task: Add Morning Intelligence Brief, Active Operations, District SP Scorecard to Command Center
+
+Work Log:
+- Inserted 3 new sections between KPI cards and Severity/Pipeline sections in dashboard-tab.tsx
+- Morning Intelligence Brief: 3 overnight incidents with FIR numbers, 3 SP action items, cross-district alert
+- Active Operations: 3 cards from DEMO_NARRATIVE_ARCS with status badges, lead officers, district lists
+- District SP Scorecard: 6-district table with SP names, FIR counts, closure percentages, trend arrows
+- Added imports: Sun, Crosshair icons + DEMO_NARRATIVE_ARCS from demo-data
+
+Stage Summary:
+- 15 total glass-cards on Command Center (was 12)
+- VLM-verified: Morning Brief shows specific FIR numbers, times, officer names
+- VLM-verified: Active Operations show Operation Black Lotus, Majestic Ring, Kalaburagi Series
+- VLM-verified: SP Scorecard shows 6 districts with closure rates and trends
+- Zero runtime errors
+
+---
+Task ID: 3b
+Agent: Full-Stack Developer (AI Analysis Enhancement)
+Task: Add Cold Case Revival Engine and Kalaburagi Pattern Alert to Predictive Intel
+
+Work Log:
+- Added COLD_CASES constant with 5 realistic cold cases spanning 2023-2024
+- Added Cold Case Revival Engine section with expandable rows, solvability bars, FIR navigation
+- Added Kalaburagi Pattern Alert as critical alert banner with red border
+- FIR/2024/KSP/0789 highlighted with emerald border (Operation Black Lotus connection)
+- Added imports: ChevronDown, useCrimeSightStore
+
+Stage Summary:
+- VLM-verified: All 5 cold cases visible with FIR numbers, IO names, solvability scores
+- VLM-verified: Pattern Alert shows serial homicide details, Siddu M alias Siddheshwar, action items
+- VLM-verified: FIR/2025/KSP/0153, 0154, 0155 references confirmed
+- Zero runtime errors

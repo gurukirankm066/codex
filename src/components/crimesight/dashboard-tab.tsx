@@ -10,12 +10,14 @@ import {
   MapPin,
   Activity,
   Brain,
+  Sun,
+  Crosshair,
 } from 'lucide-react'
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCrimeSightStore } from '@/lib/store'
-import { DEMO_DISTRICTS as ALL_DISTRICTS } from '@/lib/demo-data'
+import { DEMO_DISTRICTS as ALL_DISTRICTS, DEMO_NARRATIVE_ARCS } from '@/lib/demo-data'
 
 // Types
 
@@ -207,6 +209,15 @@ const THREAT_LEVELS = [
 function getThreatLevel(score: number) {
   return THREAT_LEVELS.find(l => score <= l.max) ?? THREAT_LEVELS[3]
 }
+
+const SP_SCORECARD = [
+  { district: 'Bengaluru Urban', sp: 'SP C.B. Ramesh', firs: 3421, open: 847, disposed: 2147, closure: 62.8, trend: '+4.2%' },
+  { district: 'Mysuru', sp: 'SP R. Narayana', firs: 1287, open: 312, disposed: 842, closure: 65.4, trend: '-1.3%' },
+  { district: 'Belagavi', sp: 'SP M.B. Patil', firs: 756, open: 198, disposed: 487, closure: 64.4, trend: '+2.8%' },
+  { district: 'Kalaburagi', sp: 'SP Jagadish Patil S', firs: 634, open: 221, disposed: 371, closure: 58.5, trend: '-6.1%' },
+  { district: 'Dakshina Kannada', sp: 'SP N. Shashi Kumar', firs: 892, open: 203, disposed: 614, closure: 68.8, trend: '+3.5%' },
+  { district: 'Shivamogga', sp: 'SP K. Suresh', firs: 423, open: 134, disposed: 261, closure: 61.7, trend: '+0.7%' },
+]
 
 // Loading skeleton
 
@@ -563,6 +574,194 @@ export default function DashboardTab() {
             </motion.div>
           )
         })}
+      </motion.div>
+
+      {/* ── Morning Intelligence Brief ── */}
+      <motion.div
+        variants={sectionFade}
+        initial="hidden"
+        animate="show"
+      >
+        <div className="glass-card p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Sun className="size-3.5 text-emerald-400" />
+            <span className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">Morning Intelligence Brief</span>
+            <span className="text-[10px] text-slate-500 ml-auto tabular-nums">
+              {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}, 08:00 hrs
+            </span>
+          </div>
+          <p className="text-[10px] text-slate-500 mb-3">Prepared by: SCRB Intelligence Cell, Bengaluru</p>
+
+          <div className="space-y-3">
+            {/* Overnight Incidents */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-[11px] font-semibold text-slate-300">OVERNIGHT INCIDENTS <span className="text-slate-500 font-normal">(22:00–06:00 hrs)</span></span>
+                <span className="text-[10px] text-slate-400">7 incidents <span className="text-emerald-400">│ 0 critical</span></span>
+              </div>
+              <div className="space-y-1.5 pl-1">
+                <div>
+                  <p className="text-[10px] text-slate-300">
+                    <span className="text-slate-500">02:14 hrs</span> — Road Accident, NH-4, Tumakuru <span className="font-mono text-emerald-400">(FIR/2025/TKR/0231)</span>
+                  </p>
+                  <p className="text-[10px] text-slate-500 pl-3">Status: Closed. Drunk driver arrested by Highway Patrol.</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-slate-300">
+                    <span className="text-slate-500">03:47 hrs</span> — Burglary, 4th Cross, Jayanagar, Bengaluru Urban <span className="font-mono text-emerald-400">(FIR/2025/BLR/1874)</span>
+                  </p>
+                  <p className="text-[10px] text-slate-500 pl-3">Status: Under Investigation. CCTV footage under analysis.</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-slate-300">
+                    <span className="text-slate-500">05:20 hrs</span> — Theft, Bus Stand Area, Mysuru <span className="font-mono text-emerald-400">(FIR/2025/MYS/0912)</span>
+                  </p>
+                  <p className="text-[10px] text-slate-500 pl-3">Status: Open. Victim: tourist, passport and cash stolen.</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Priority Actions */}
+            <div>
+              <span className="text-[11px] font-semibold text-slate-300">PRIORITY ACTIONS FOR SPs</span>
+              <div className="space-y-1.5 mt-1.5 pl-1">
+                <div className="flex gap-1.5">
+                  <span className="text-red-400 text-[10px] mt-px shrink-0">●</span>
+                  <p className="text-[10px] text-slate-300">
+                    <span className="font-semibold text-slate-200">SP Kalaburagi</span> — Third homicide in 47 days. Suspect Siddu M alias Siddheshwar still at large. AFIS match confirmed. Inter-state alert issued to Maharashtra and Telangana.
+                  </p>
+                </div>
+                <div className="flex gap-1.5">
+                  <span className="text-amber-400 text-[10px] mt-px shrink-0">●</span>
+                  <p className="text-[10px] text-slate-300">
+                    <span className="font-semibold text-slate-200">SP Dakshina Kannada</span> — Arms seizure linked to Operation Black Lotus. Suspect Farooq Patel fled towards Udupi. Coordinate with Udupi SP for apprehension.
+                  </p>
+                </div>
+                <div className="flex gap-1.5">
+                  <span className="text-amber-400 text-[10px] mt-px shrink-0">●</span>
+                  <p className="text-[10px] text-slate-300">
+                    <span className="font-semibold text-slate-200">SP Bengaluru</span> — Majestic chain-snatching ring. Mohd. Irfan absconding. Vehicle KA-01-EJ-4521 last seen near KR Market. Deploy plainclothes team during 10:00–14:00 window.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Cross-District Alert */}
+            <div className="border border-red-500/20 rounded px-3 py-2 bg-red-500/5">
+              <div className="flex gap-1.5">
+                <span className="text-red-400 text-[10px] mt-px shrink-0">⚠</span>
+                <p className="text-[10px] text-slate-300">
+                  <span className="font-semibold text-red-400">Operation Black Lotus:</span> Ravi Shetty (kingpin) still absconding. Financial trail under ED investigation. <span className="text-red-300">₹3.8Cr traced.</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* ── Active Operations Status ── */}
+      <motion.div
+        variants={sectionFade}
+        initial="hidden"
+        animate="show"
+        className="flex flex-col gap-4"
+      >
+        <div className="flex items-center gap-2">
+          <Crosshair className="size-3.5 text-red-400" />
+          <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Active Operations Status</span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {DEMO_NARRATIVE_ARCS.map((arc) => {
+            const isCritical = arc.status.includes('CRITICAL')
+            const isClosed = arc.status.includes('Closed')
+            const borderColor = isCritical ? 'border-red-500/60' : isClosed ? 'border-emerald-500/60' : 'border-amber-500/60'
+            const badgeColor = isCritical
+              ? 'bg-red-500/15 text-red-400 border-red-500/30'
+              : isClosed
+                ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+            const statusLabel = isCritical ? 'CRITICAL' : isClosed ? 'Closed' : 'Active'
+
+            return (
+              <button
+                key={arc.id}
+                onClick={() => navigateToFir(arc.caseIds[0])}
+                className={`glass-card p-3 text-left border-t-2 ${borderColor} ${isCritical ? 'animate-pulse' : ''} hover:bg-white/[0.03] transition-colors cursor-pointer`}
+              >
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="text-[11px] font-semibold text-slate-200 truncate">{arc.name}</span>
+                  <span className={`text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0 ${badgeColor}`}>
+                    {statusLabel}
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] text-slate-400">IO: <span className="text-slate-300">{arc.leadOfficer}</span></p>
+                  <p className="text-[10px] text-slate-400">{arc.districts.length} {arc.districts.length === 1 ? 'district' : 'districts'}</p>
+                  <p className="text-[10px] text-slate-500 line-clamp-2 mt-1.5 leading-relaxed">{arc.description}</p>
+                </div>
+              </button>
+            )
+          })}
+        </div>
+      </motion.div>
+
+      {/* ── District SP Scorecard ── */}
+      <motion.div
+        variants={sectionFade}
+        initial="hidden"
+        animate="show"
+      >
+        <div className="glass-card p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Users className="size-3.5 text-slate-400" />
+            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">District SP Scorecard</span>
+          </div>
+          <div className="overflow-x-auto max-h-80 overflow-y-auto">
+            <table className="table-dossier w-full">
+              <thead>
+                <tr>
+                  <th className="text-left text-[10px] text-slate-400 font-medium uppercase tracking-wider pb-2 pr-4">District</th>
+                  <th className="text-left text-[10px] text-slate-400 font-medium uppercase tracking-wider pb-2 pr-4 hidden sm:table-cell">SP Name</th>
+                  <th className="text-right text-[10px] text-slate-400 font-medium uppercase tracking-wider pb-2 px-2">FIRs</th>
+                  <th className="text-right text-[10px] text-slate-400 font-medium uppercase tracking-wider pb-2 px-2">Open</th>
+                  <th className="text-right text-[10px] text-slate-400 font-medium uppercase tracking-wider pb-2 px-2 hidden md:table-cell">Disposed</th>
+                  <th className="text-right text-[10px] text-slate-400 font-medium uppercase tracking-wider pb-2 px-2">Closure %</th>
+                  <th className="text-right text-[10px] text-slate-400 font-medium uppercase tracking-wider pb-2 pl-2">Trend</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {SP_SCORECARD.map((row) => {
+                  const closureColor = row.closure > 65 ? 'text-emerald-400' : row.closure >= 55 ? 'text-amber-400' : 'text-red-400'
+                  const trendPositive = row.trend.startsWith('+')
+                  const trendColor = trendPositive ? 'text-emerald-400' : 'text-red-400'
+                  const trendArrow = trendPositive ? '↑' : '↓'
+                  const openHigh = row.open > 200
+
+                  return (
+                    <tr key={row.district} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="py-2 pr-4">
+                        <button
+                          onClick={() => navigateToDistrict(row.district)}
+                          className="text-[11px] text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer hover:underline"
+                        >
+                          {row.district}
+                        </button>
+                      </td>
+                      <td className="py-2 pr-4 text-[11px] text-slate-400 hidden sm:table-cell">{row.sp}</td>
+                      <td className="py-2 px-2 text-[11px] text-slate-300 text-right tabular-nums">{row.firs.toLocaleString('en-IN')}</td>
+                      <td className={`py-2 px-2 text-[11px] text-right tabular-nums ${openHigh ? 'text-amber-400 font-medium' : 'text-slate-300'}`}>{row.open.toLocaleString('en-IN')}</td>
+                      <td className="py-2 px-2 text-[11px] text-slate-300 text-right tabular-nums hidden md:table-cell">{row.disposed.toLocaleString('en-IN')}</td>
+                      <td className={`py-2 px-2 text-[11px] text-right tabular-nums font-medium ${closureColor}`}>{row.closure}%</td>
+                      <td className={`py-2 pl-2 text-[11px] text-right tabular-nums font-medium ${trendColor}`}>
+                        {trendArrow} {row.trend}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </motion.div>
 
       {/* ── Severity Distribution + Case Pipeline ── */}

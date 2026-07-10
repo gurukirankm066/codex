@@ -5,9 +5,10 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
-  Brain, AlertTriangle, Shield, TrendingUp, MapPin, Zap, BarChart3, Activity, Clock, Users
+  Brain, AlertTriangle, Shield, TrendingUp, MapPin, Zap, BarChart3, Activity, Clock, Users, ChevronDown
 } from 'lucide-react'
 import { DEMO_CASES, getDemoDistrictName, getDemoCrimeTypeName } from '@/lib/demo-data'
+import { useCrimeSightStore } from '@/lib/store'
 
 // Types
 
@@ -41,12 +42,77 @@ function confidenceScore(n: number): number {
   return Math.min(95, Math.round(30 + Math.min(n, 15) * 4.5))
 }
 
+const COLD_CASES = [
+  {
+    fir: 'FIR/2024/KSP/0342',
+    crime: 'Murder (IPC 302)',
+    district: 'Mysuru',
+    date: '2024-03-14',
+    victim: 'Nagaraj P. (48), businessman',
+    io: 'PSI Venkatesh R (retired)',
+    status: 'Stale — No progress in 14 months',
+    solvability: 72,
+    rationale: 'New AFIS match: fingerprint from crime scene now matches suspect arrested in unrelated case (FIR/2025/KSP/0189, Bengaluru Urban). Cross-referencing suggests suspect operated in both districts.',
+    action: 'Coordinate with Bengaluru Urban CP for suspect interrogation and identity confirmation.',
+  },
+  {
+    fir: 'FIR/2023/KSP/0087',
+    crime: 'Robbery (IPC 395 r/w 397)',
+    district: 'Davanagere',
+    date: '2023-11-22',
+    victim: 'Karnataka State Cooperative Bank, Harihar branch',
+    io: 'PSI Nandini Bhat P (transferred)',
+    status: 'Transferred — IO posted out',
+    solvability: 58,
+    rationale: 'Similar MO to 3 recent robberies in Chitradurga and Ballari (FIR/2025/KSP/0045, 0051, 0063). Possible interstate gang. ANPR data from NH-4 toll plaza shows vehicle matching description.',
+    action: 'Consolidate under single IO. Request toll plaza ANPR data from NHAI.',
+  },
+  {
+    fir: 'FIR/2024/KSP/0567',
+    crime: 'Kidnapping (IPC 363)',
+    district: 'Belagavi',
+    date: '2024-06-08',
+    victim: 'Pooja S. (14), student',
+    io: 'SI Mohammed Irfan K',
+    status: 'Open — Partial leads',
+    solvability: 85,
+    rationale: "CRITICAL BREAKTHROUGH: Victim's recovered mobile phone (seized as evidence) has been forensically unlocked by FSL. Call records and WhatsApp chats recovered. Two phone numbers repeatedly contacted — one traced to Goa, one to Maharashtra border town.",
+    action: 'Immediate: Issue lookout circular to Goa and Maharashtra police. Forward phone numbers to telecom providers for subscriber details.',
+  },
+  {
+    fir: 'FIR/2023/KSP/0212',
+    crime: 'Dowry Death (IPC 304B r/w 498A)',
+    district: 'Raichur',
+    date: '2023-08-30',
+    victim: 'Lakshmi Devi R. (26)',
+    io: 'PSI Prakash Naik D',
+    status: 'Open — Accused absconding',
+    solvability: 64,
+    rationale: 'Accused husband Ravi K. recently arrested in Hyderabad for similar offence (Cheating case, Cyberabad PS). Karnataka police not notified. Possible double identity — same person with different Aadhaar details.',
+    action: 'Confirm identity through biometric matching. If confirmed, initiate extradition process from Telangana.',
+  },
+  {
+    fir: 'FIR/2024/KSP/0789',
+    crime: 'Narcotics (NDPS Act 8(c), 22)',
+    district: 'Uttara Kannada',
+    date: '2024-09-17',
+    victim: 'State of Karnataka (seizure: 4.7 kg ganja)',
+    io: 'PSI Harish Chandra B',
+    status: 'Open — Supply chain identified, kingpin unknown',
+    solvability: 78,
+    rationale: 'Supply chain analysis from this case and 2 others (FIR/2025/KSP/0147, FIR/2025/KSP/0148) reveals common procurement source in coastal Karnataka. Money trail leads to same hawala operator. Connects to Operation Black Lotus.',
+    action: 'Merge with Operation Black Lotus task force. Assign to SP Dakshina Kannada for coordinated investigation.',
+  },
+]
+
 // Component
 
 export default function AIAnalysisTab() {
   const [scanning, setScanning] = useState(false)
   const [scanProgress, setScanProgress] = useState(0)
   const [anomaliesVisible, setAnomaliesVisible] = useState(false)
+  const [expandedColdCase, setExpandedColdCase] = useState<string | null>(null)
+  const navigateToFir = useCrimeSightStore((s) => s.navigateToFir)
 
   // ───────────────────────────────────────────────────────────────────
   // 1. ANOMALY DETECTION — Real statistical computation
@@ -706,6 +772,131 @@ export default function AIAnalysisTab() {
           </motion.div>
         ))}
       </div>
+
+      {/* Cold Case Revival Engine */}
+      <div className="flex items-center justify-between mb-5 mt-8">
+        <div className="flex items-center gap-2.5">
+          <Zap className="size-4 text-cyan-400" />
+          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Cold Case Revival</h2>
+          <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">
+            SCRB Cold Case Cell
+          </Badge>
+        </div>
+        <span className="text-[10px] text-slate-500 normal-case tracking-normal font-normal">
+          AI-identified cases with new investigative leads
+        </span>
+      </div>
+
+      <div className="glass-card p-4 mb-8">
+        <div className="space-y-0 divide-y divide-slate-700/40">
+          {COLD_CASES.map((c) => {
+            const isExpanded = expandedColdCase === c.fir
+            const barColor = c.solvability >= 75 ? '#10b981' : c.solvability >= 50 ? '#f59e0b' : '#ef4444'
+            const isBlackLotus = c.fir === 'FIR/2024/KSP/0789'
+            return (
+              <div key={c.fir} className={isBlackLotus ? 'border-l-2 border-l-emerald-500/60 -ml-4 pl-4' : ''}>
+                <button
+                  type="button"
+                  onClick={() => setExpandedColdCase(isExpanded ? null : c.fir)}
+                  className="w-full flex items-center gap-3 py-3 text-left hover:bg-white/[0.02] rounded px-1 transition-colors"
+                >
+                  <ChevronDown className={`size-3.5 text-slate-500 shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-0' : '-rotate-90'}`} />
+                  <span
+                    onClick={(e) => { e.stopPropagation(); navigateToFir(c.fir) }}
+                    className="font-mono text-xs text-emerald-400 w-40 shrink-0 hover:underline cursor-pointer"
+                  >
+                    {c.fir}
+                  </span>
+                  <span className="text-[11px] text-slate-300 w-52 shrink-0 truncate">{c.crime}</span>
+                  <span className="text-[10px] text-slate-500 hidden lg:block w-28 shrink-0">{c.district}</span>
+                  <span className="text-[10px] text-slate-600 hidden md:block w-20 shrink-0">{c.date}</span>
+                  <div className="flex items-center gap-2 w-28 shrink-0">
+                    <div className="threat-bar flex-1">
+                      <div
+                        className="threat-bar-fill"
+                        style={{ width: `${c.solvability}%`, background: barColor }}
+                      />
+                    </div>
+                    <span className="text-[10px] font-mono text-slate-400 w-6 text-right">{c.solvability}</span>
+                  </div>
+                  <span className="text-[10px] text-slate-500 hidden xl:block truncate">{c.io}</span>
+                </button>
+                <AnimatePresence>
+                  {isExpanded && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="pb-3 pl-7 pr-1 space-y-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-600/30 bg-slate-500/5">{c.status}</Badge>
+                          <span className="text-[10px] text-slate-500">Victim: {c.victim}</span>
+                          <span className="text-[10px] text-slate-600">•</span>
+                          <span className="text-[10px] text-slate-500">IO: {c.io}</span>
+                        </div>
+                        <div className="bg-slate-800/40 rounded-lg p-3 border border-slate-700/30">
+                          <p className="text-[10px] text-slate-500 uppercase tracking-wider font-medium mb-1">Analysis Rationale</p>
+                          <p className="text-[11px] text-slate-300 leading-relaxed">{c.rationale}</p>
+                        </div>
+                        <div className="bg-emerald-500/5 rounded-lg p-3 border border-emerald-500/15">
+                          <p className="text-[10px] text-emerald-400 uppercase tracking-wider font-medium mb-1">Recommended Action</p>
+                          <p className="text-[11px] text-slate-300 leading-relaxed">{c.action}</p>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Kalaburagi Pattern Alert */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2 }}
+        className="glass-card p-5 border-l-2 border-l-red-500/60 mb-4"
+      >
+        <div className="flex items-start justify-between mb-3">
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle className="size-4 text-red-400 shrink-0" />
+            <h2 className="text-[13px] font-semibold text-red-400 tracking-[0.08em] uppercase">⚠ PATTERN ALERT — Serial Homicide Investigation</h2>
+          </div>
+          <Badge className="text-[9px] px-2 py-0.5 bg-red-500/15 text-red-400 border border-red-500/30 hover:bg-red-500/20">
+            CRITICAL — Active Manhunt
+          </Badge>
+        </div>
+        <p className="text-[11px] text-slate-300 leading-relaxed mb-4">
+          Three violent attacks (2 murders, 1 attempted murder) in Kalaburagi and Vijayapura within 47 days. Identical MO: blunt weapon, right-handed attacker, late-night (22:00-01:00), poorly lit areas. AFIS match confirms single suspect: <strong className="text-red-300">Siddu M alias Siddheshwar</strong> (31), agricultural labourer, Jalihal Village, Sedam Taluk. Partial fingerprint recovered from weapon in FIR/2025/KSP/0154 matches crime scene evidence from FIR/2025/KSP/0155 (94.2% confidence).
+        </p>
+        <div className="space-y-1.5 mb-4">
+          <p className="text-[10px] text-slate-500 uppercase tracking-wider font-medium">Action Items</p>
+          <ul className="space-y-1">
+            <li className="text-[11px] text-slate-300 flex items-start gap-2">
+              <span className="text-red-400 mt-0.5 shrink-0">▸</span>
+              SP Kalaburagi: Enhanced patrol in Sedam and Kalaburagi rural areas
+            </li>
+            <li className="text-[11px] text-slate-300 flex items-start gap-2">
+              <span className="text-red-400 mt-0.5 shrink-0">▸</span>
+              Inter-state alert: Maharashtra (Solapur) and Telangana (Hyderabad) police notified
+            </li>
+            <li className="text-[11px] text-slate-300 flex items-start gap-2">
+              <span className="text-red-400 mt-0.5 shrink-0">▸</span>
+              Check posts activated on Kalaburagi-Vijayapura state highway
+            </li>
+          </ul>
+        </div>
+        <div className="flex items-center gap-4 text-[10px] text-slate-500 pt-2 border-t border-slate-700/40">
+          <span>IO: <span className="text-slate-400">SP Jagadish Patil S, Kalaburagi</span></span>
+          <span>•</span>
+          <span className="font-mono">FIR/2025/KSP/0153, FIR/2025/KSP/0154, FIR/2025/KSP/0155</span>
+        </div>
+      </motion.div>
     </div>
   )
 }
