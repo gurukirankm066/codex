@@ -135,10 +135,113 @@ function TickerMarquee({ items }: { items: { id: string; fir: string; district: 
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// MAIN PAGE
-// ═════════════════════════════════════════════════════════════════════════════════════════════
+// BOOT SEQUENCE
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+
+const BOOT_LINES = [
+  'INITIALIZING INTELLIGENCE MODULES...',
+  'CONNECTING TO SCRB NETWORK...',
+  'LOADING 150 ACTIVE CASES...',
+  'THREAT ASSESSMENT: ONLINE',
+  'SYSTEM READY',
+]
+
+function BootSequence({ onComplete }: { onComplete: () => void }) {
+  const [phase, setPhase] = useState<'booting' | 'fading' | 'done'>('booting')
+  const [currentLine, setCurrentLine] = useState(0)
+  const [displayedChars, setDisplayedChars] = useState(0)
+
+  useEffect(() => {
+    if (phase !== 'booting') return
+
+    const line = BOOT_LINES[currentLine]
+
+    if (currentLine >= BOOT_LINES.length) {
+      const timer = setTimeout(() => setPhase('fading'), 400)
+      return () => clearTimeout(timer)
+    }
+
+    if (displayedChars < line.length) {
+      const timer = setTimeout(() => {
+        setDisplayedChars(prev => prev + 1)
+      }, 35)
+      return () => clearTimeout(timer)
+    } else {
+      const timer = setTimeout(() => {
+        setCurrentLine(prev => prev + 1)
+        setDisplayedChars(0)
+      }, 200)
+      return () => clearTimeout(timer)
+    }
+  }, [phase, currentLine, displayedChars])
+
+  useEffect(() => {
+    if (phase === 'fading') {
+      const timer = setTimeout(() => {
+        setPhase('done')
+        onComplete()
+      }, 500)
+      return () => clearTimeout(timer)
+    }
+  }, [phase, onComplete])
+
+  if (phase === 'done') return null
+
+  return (
+    <AnimatePresence>
+      {phase !== 'done' && (
+        <motion.div
+          className="fixed inset-0 z-50 bg-[#0a0f1a] flex items-center justify-center"
+          initial={{ opacity: 1 }}
+          animate={{ opacity: phase === 'fading' ? 0 : 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <div className="flex flex-col items-center gap-5">
+            <Shield className="size-8 text-emerald-400" />
+
+            <div className="text-[16px] font-bold uppercase tracking-widest text-emerald-400">
+              CRIMESIGHT AI v2.0
+            </div>
+
+            <div className="text-[10px] uppercase tracking-[0.3em] text-slate-500">
+              KARNATAKA STATE POLICE
+            </div>
+
+            <div className="mt-4 flex flex-col gap-1 font-mono text-[11px]">
+              {BOOT_LINES.map((line, idx) => {
+                const isTyping = idx === currentLine && phase === 'booting'
+                const isDone = idx < currentLine || (idx === currentLine && displayedChars >= line.length && phase === 'booting')
+                const isLastLine = idx === BOOT_LINES.length - 1
+                const showBlink = isLastLine && isDone && phase === 'booting'
+
+                return (
+                  <div key={idx} className="flex items-center gap-0 h-4">
+                    <span className="text-emerald-500">&gt;</span>
+                    <span className="text-slate-400">
+                      {isDone
+                        ? line
+                        : isTyping
+                          ? line.slice(0, displayedChars)
+                          : ''
+                      }
+                      {showBlink && (
+                        <span className="inline-block w-[7px] h-[14px] bg-emerald-400 ml-0.5 align-middle animate-pulse" />
+                      )}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
 
 export default function Home() {
+  const [booted, setBooted] = useState(false)
   const { activeTab, setActiveTab: storeSetActiveTab, setTickerItems, tickerItems, selectedDistrict: storeSelectedDistrict, setSelectedDistrict: storeSetSelectedDistrict, navigateToDistrict: storeNavDistrict } = useCrimeSightStore()
   const [stats, setStats] = useState<Record<string, number>>({})
   const [newAlerts, setNewAlerts] = useState(0)
@@ -204,10 +307,23 @@ export default function Home() {
 
   const Active = tabComponents[activeTab]
 
+  if (!booted) {
+    return <BootSequence onComplete={() => setBooted(true)} />
+  }
+
   return (
-    <div className="h-screen flex flex-col bg-[#0a0f1a]">
-      {/* ─── Top Bar: Government Header ─── */}
-      <header className="shrink-0 bg-[#060a12] border-b border-white/[0.06]">
+    <motion.div
+      className="h-screen flex flex-col bg-[#0a0f1a] ops-atmosphere relative"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+    >
+        {/* Ambient Glow Spots */}
+        <div className="ambient-glow w-[300px] h-[300px] bg-emerald-500/[0.03] top-20 left-10" style={{ animation: 'drift-1 20s ease-in-out infinite' }} />
+        <div className="ambient-glow w-[250px] h-[250px] bg-cyan-500/[0.02] bottom-40 right-20" style={{ animation: 'drift-2 25s ease-in-out infinite' }} />
+
+        {/* ─── Top Bar: Government Header ─── */}
+        <header className="shrink-0 bg-[#060a12] border-b border-white/[0.06]">
         {/* Tier 1: Organization Branding */}
         <div className="flex items-center justify-between px-4 lg:px-6 h-12">
           <div className="flex items-center gap-3">
@@ -321,13 +437,13 @@ export default function Home() {
             })}
           </nav>
         </div>
-      </header>
+        </header>
 
-      {/* ─── Ticker Marquee ─── */}
-      <TickerMarquee items={tickerItems} />
+        {/* ─── Ticker Marquee ─── */}
+        <TickerMarquee items={tickerItems} />
 
-      {/* ─── Main Content ─── */}
-      <main className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+        {/* ─── Main Content ─── */}
+        <main className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
@@ -340,13 +456,13 @@ export default function Home() {
             <Active />
           </motion.div>
         </AnimatePresence>
-      </main>
+        </main>
 
-      {/* ─── Global Help Widget ─── */}
-      <HelpWidget />
+        {/* ─── Global Help Widget ─── */}
+        <HelpWidget />
 
-      {/* ─── System Status Footer ─── */}
-      <footer className="shrink-0">
+        {/* ─── System Status Footer ─── */}
+        <footer className="shrink-0">
         <div className="flex items-center justify-between px-4 lg:px-6 h-5 bg-[#060a12] border-t border-white/[0.04] text-[9px] text-slate-600 uppercase tracking-wider">
           <div className="flex items-center gap-1">
             <Radio className="size-2.5 text-emerald-500" />
@@ -365,7 +481,7 @@ export default function Home() {
         <div className="border-t border-white/[0.06] bg-[#080c16] shrink-0">
           <AIChatBar />
         </div>
-      </footer>
-    </div>
+        </footer>
+    </motion.div>
   )
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import {
   AlertTriangle,
@@ -9,6 +9,8 @@ import {
   Users,
   MapPin,
   Activity,
+  Brain,
+  Sparkles,
 } from 'lucide-react'
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts'
 import { Badge } from '@/components/ui/badge'
@@ -205,6 +207,38 @@ const sectionFade: Record<string, any> = {
 }
 
 /* ═══════════════════════════════════════════════════════════════
+   ARC GAUGE HELPERS
+   ═══════════════════════════════════════════════════════════════ */
+
+function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
+  const rad = ((angleDeg - 90) * Math.PI) / 180
+  return {
+    x: cx + r * Math.cos(rad),
+    y: cy + r * Math.sin(rad),
+  }
+}
+
+function describeArc(cx: number, cy: number, r: number, startDeg: number, endDeg: number): string {
+  const start = polarToCartesian(cx, cy, r, startDeg)
+  const end = polarToCartesian(cx, cy, r, endDeg)
+  const sweepDeg = ((endDeg - startDeg) % 360 + 360) % 360
+  if (sweepDeg < 0.5) return ''
+  const largeArc = sweepDeg > 180 ? 1 : 0
+  return `M ${start.x} ${start.y} A ${r} ${r} 0 ${largeArc} 1 ${end.x} ${end.y}`
+}
+
+const THREAT_LEVELS = [
+  { max: 30, label: 'CLEAR', color: '#10b981' },
+  { max: 60, label: 'ELEVATED', color: '#06b6d4' },
+  { max: 80, label: 'HIGH', color: '#f59e0b' },
+  { max: 100, label: 'SEVERE', color: '#ef4444' },
+]
+
+function getThreatLevel(score: number) {
+  return THREAT_LEVELS.find(l => score <= l.max) ?? THREAT_LEVELS[3]
+}
+
+/* ═══════════════════════════════════════════════════════════════
    SKELETON LOADING
    ═══════════════════════════════════════════════════════════════ */
 
@@ -289,9 +323,6 @@ export default function DashboardTab() {
       cancelled = true
     }
   }, [])
-
-  /* ── Loading ── */
-  if (loading) return <LoadingSkeleton />
 
   /* ── Fallback guard ── */
   const d = data ?? DEMO_DATA
@@ -421,6 +452,78 @@ export default function DashboardTab() {
   /* ── District bar colors by rank ── */
   const DISTRICT_BAR_COLORS = ['#ef4444', '#f59e0b', '#eab308', '#10b981', '#10b981']
 
+  /* ── THREATCON Score ── */
+  const threatScore = useMemo(() => {
+    const criticalCases = alerts.filter(a => a.priority === 'Critical').length
+    const totalCases = stats.totalCases || 1
+    const activeInvestigations = stats.activeInvestigations
+    const newAlertsFactor = Math.min(1, alerts.length / 10)
+    const raw = (criticalCases / totalCases * 40) + (activeInvestigations / totalCases * 30) + (newAlertsFactor * 30)
+    return Math.round(Math.max(0, Math.min(100, raw)))
+  }, [stats, alerts])
+
+  const threatLevel = useMemo(() => getThreatLevel(threatScore), [threatScore])
+
+  const [displayedScore, setDisplayedScore] = useState(0)
+  useEffect(() => {
+    let start: number | null = null
+    let raf: number
+    const duration = 1500
+    const step = (ts: number) => {
+      if (!start) start = ts
+      const p = Math.min((ts - start) / duration, 1)
+      const eased = 1 - Math.pow(1 - p, 3)
+      setDisplayedScore(Math.round(eased * threatScore))
+      if (p < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [threatScore])
+
+  const gaugeArcPath = useMemo(
+    () => describeArc(100, 100, 80, 225, 225 + (threatScore / 100) * 270),
+    [threatScore],
+  )
+  /* ── ORACLE Intelligence Brief ── */
+  const intelligenceBrief = useMemo(() => {
+    const districtCounts: Record<string, number> = {}
+    alerts.forEach(a => { districtCounts[a.district] = (districtCounts[a.district] || 0) + 1 })
+    const topDistrict = Object.entries(districtCounts).sort((a, b) => b[1] - a[1])[0]
+
+    const criticalCount = alerts.filter(a => a.priority === 'Critical').length
+    const highCount = alerts.filter(a => a.priority === 'High').length
+
+    const crimeCounts: Record<string, number> = {}
+    alerts.forEach(a => { crimeCounts[a.crimeType] = (crimeCounts[a.crimeType] || 0) + 1 })
+    const topCrime = Object.entries(crimeCounts).sort((a, b) => b[1] - a[1])[0]
+
+    const lines: string[] = []
+    if (topDistrict) lines.push(`${topDistrict[0]} reports highest alert volume`)
+    if (criticalCount > 0) lines.push(`${criticalCount} critical incident${criticalCount > 1 ? 's' : ''} require immediate attention`)
+    if (highCount > 0) lines.push(`${highCount} high-priority cases pending investigation`)
+    if (topCrime) lines.push(`${topCrime[0]} emerges as dominant offense pattern`)
+    if (d.hasRepeatAlerts) lines.push('Repeat offense pattern detected \u2014 cross-district coordination recommended')
+
+    return lines.join('. ') + '.'
+  }, [alerts, d.hasRepeatAlerts])
+
+  const [displayedBrief, setDisplayedBrief] = useState('')
+  useEffect(() => {
+    let i = 0
+    const interval = setInterval(() => {
+      if (i < intelligenceBrief.length) {
+        setDisplayedBrief(intelligenceBrief.slice(0, i + 1))
+        i++
+      } else {
+        clearInterval(interval)
+      }
+    }, 25)
+    return () => clearInterval(interval)
+  }, [intelligenceBrief])
+
+  /* ── Loading guard ── */
+  if (loading) return <LoadingSkeleton />
+
   /* ═══════════════════════════════════════════════════════════════
      RENDER
      ═══════════════════════════════════════════════════════════════ */
@@ -453,6 +556,141 @@ export default function DashboardTab() {
             year: 'numeric',
           })}
         </span>
+      </motion.div>
+
+      {/* ── THREATCON + ORACLE ── */}
+      <motion.div
+        variants={sectionFade}
+        initial="hidden"
+        animate="show"
+        className="grid grid-cols-1 lg:grid-cols-3 gap-4"
+      >
+        {/* THREATCON Gauge */}
+        <div
+          className="glass-card p-4 lg:col-span-1 relative flex items-center justify-center"
+          style={{ borderColor: `${threatLevel.color}20` }}
+        >
+          <style>{`
+            @keyframes threatGlow {
+              0%, 100% { opacity: 0.3; transform: scale(1); }
+              50% { opacity: 0.6; transform: scale(1.08); }
+            }
+            @keyframes cursorBlink {
+              0%, 100% { opacity: 1; }
+              50% { opacity: 0; }
+            }
+          `}</style>
+          {/* Pulsing glow */}
+          <div
+            className="absolute w-36 h-36 rounded-full blur-3xl"
+            style={{
+              backgroundColor: `${threatLevel.color}20`,
+              animation: 'threatGlow 3s ease-in-out infinite',
+            }}
+          />
+          <div className="relative flex flex-col items-center">
+            <svg width={200} height={200} viewBox="0 0 200 200">
+              {/* Zone background arcs */}
+              {THREAT_LEVELS.map((zone, i) => {
+                const zoneStart = i === 0 ? 0 : THREAT_LEVELS[i - 1].max
+                const zoneEnd = zone.max
+                const arcStart = 225 + (zoneStart / 100) * 270
+                const arcEnd = 225 + (zoneEnd / 100) * 270
+                const zonePath = describeArc(100, 100, 80, arcStart, arcEnd)
+                if (!zonePath) return null
+                return (
+                  <path
+                    key={zone.label}
+                    d={zonePath}
+                    fill="none"
+                    stroke={zone.color}
+                    strokeWidth="8"
+                    strokeLinecap="butt"
+                    opacity={0.1}
+                  />
+                )
+              })}
+              {/* Filled arc */}
+              {gaugeArcPath && (
+                <motion.path
+                  d={gaugeArcPath}
+                  fill="none"
+                  stroke={threatLevel.color}
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  pathLength={1}
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 1.5, ease: 'easeOut' }}
+                />
+              )}
+              {/* Score number */}
+              <text
+                x="100"
+                y="90"
+                textAnchor="middle"
+                dominantBaseline="central"
+                fill="white"
+                fontSize="40"
+                fontWeight="700"
+                style={{ letterSpacing: '-0.02em' }}
+              >
+                {displayedScore}
+              </text>
+              {/* Threat label */}
+              <text
+                x="100"
+                y="118"
+                textAnchor="middle"
+                fill={threatLevel.color}
+                fontSize="12"
+                fontWeight="700"
+                style={{ letterSpacing: '0.1em' }}
+              >
+                {threatLevel.label}
+              </text>
+              {/* THREATCON label */}
+              <text
+                x="100"
+                y="138"
+                textAnchor="middle"
+                fill="#475569"
+                fontSize="10"
+                fontWeight="600"
+                style={{ letterSpacing: '0.15em' }}
+              >
+                THREATCON
+              </text>
+            </svg>
+          </div>
+        </div>
+
+        {/* ORACLE Intelligence Brief */}
+        <div className="glass-card p-4 lg:col-span-2 border-l-2 border-cyan-500/40 flex flex-col">
+          <div className="flex items-center gap-2 mb-3">
+            <Brain className="size-3.5 text-cyan-400" />
+            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
+              AI Intelligence Brief
+            </span>
+            <span className="relative flex size-1.5 ml-1">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75" />
+              <span className="relative inline-flex rounded-full size-1.5 bg-cyan-500" />
+            </span>
+          </div>
+          <div className="flex-1 flex items-start">
+            <p className="text-[12px] text-slate-300 leading-relaxed">
+              {displayedBrief}
+              <span
+                className="inline-block w-[2px] h-3.5 bg-cyan-400 ml-0.5 align-middle"
+                style={{ animation: 'cursorBlink 1s step-end infinite' }}
+              />
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 mt-3 pt-2 border-t border-white/[0.04]">
+            <Sparkles className="size-2.5 text-slate-700" />
+            <span className="text-[9px] text-slate-700">Generated by CrimeSight AI v2.0</span>
+          </div>
+        </div>
       </motion.div>
 
       {/* ── KPI Cards ── */}

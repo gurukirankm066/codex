@@ -266,3 +266,71 @@ Work Log:
 Stage Summary:
 - AI tab now has distinct visual identity (cyan processing, violet AI badges)
 - VLM confirmed: cyan glow scan button, purple AI badges, colored icon BGs, confidence bars
+
+---
+Task ID: 1
+Agent: Dashboard Tab Developer
+Task: Add THREATCON gauge + ORACLE AI intelligence brief to Command Center
+
+Work Log:
+- Read worklog.md and full dashboard-tab.tsx (706 lines) to understand current structure
+- Added imports: `useMemo` from react, `Brain` and `Sparkles` from lucide-react
+- Created arc gauge helper functions: `polarToCartesian()` and `describeArc()` for 270° SVG arc path generation
+- Defined `THREAT_LEVELS` constant array (CLEAR/ELEVATED/HIGH/SEVERE with emerald/cyan/amber/red colors)
+- Created `getThreatLevel()` helper to map score to threat level
+- Added THREATCON score computation via `useMemo`: clamped formula using criticalCases, activeInvestigations, and newAlertsFactor
+- Implemented animated score counter with `useState` + `useEffect` + `requestAnimationFrame` (ease-out cubic, 1.5s duration)
+- Computed gauge arc path via `useMemo` based on threatScore
+- Built ORACLE intelligence brief via `useMemo`: analyzes district alert volume, critical/high counts, dominant crime type, repeat patterns
+- Implemented typewriter effect with `useState` + `useEffect` + `setInterval` (25ms per character)
+- Added custom CSS keyframes via `<style>` tag: `threatGlow` (pulsing glow) and `cursorBlink` (blinking cursor)
+- Fixed React hooks ordering issue: moved data fallback guard (`const d = data ?? DEMO_DATA`) before early return, placed loading guard after all hooks
+- Removed unused `useCallback` import and unused `bgArcPath` variable
+- New JSX row inserted between section label and KPI cards: `grid grid-cols-1 lg:grid-cols-3 gap-4`
+
+Layout Changes:
+- THREATCON gauge card (lg:col-span-1): SVG 200x200 with 4 color zone background arcs, animated filled arc (framer-motion pathLength), pulsing glow div, centered score/label/THREATCON text
+- ORACLE brief card (lg:col-span-2): cyan left border, Brain icon header with pulsing dot, typewriter text with blinking cursor, Sparkles footer attribution
+- Both cards wrapped in `sectionFade` animation variant for consistent entrance
+- Existing KPI cards, severity/pipeline, alerts/district sections untouched
+
+Stage Summary:
+- THREATCON gauge shows computed threat score (~38 = ELEVATED for demo data) with animated arc and counter
+- ORACLE brief types out data-driven intelligence summary character by character
+- Both features responsive: side-by-side on desktop, stacked on mobile
+- Zero lint errors, zero existing functionality broken
+
+---
+Task ID: 2
+Agent: Page Atmosphere Developer
+Task: Cinematic Boot Sequence + Grid Pulse atmosphere system
+
+Work Log:
+- Read worklog.md, page.tsx (371 lines), and globals.css (279 lines) to understand current state
+- Part A — Boot Sequence (page.tsx):
+  1. Added `BOOT_LINES` constant array with 5 boot messages
+  2. Created `BootSequence` component with 3-phase state machine: 'booting' → 'fading' → 'done'
+  3. Implemented typewriter effect: 35ms per character, 200ms pause between lines
+  4. After last line, 400ms pause then 500ms fade-out via framer-motion opacity animation
+  5. Blinking emerald block cursor on "SYSTEM READY" line when fully typed
+  6. Added `booted` state to Home component, early-return pattern: shows BootSequence when not booted
+  7. Main dashboard wrapped in `motion.div` with `initial={{ opacity: 0, y: 10 }}` entrance animation
+  8. Fixed missing `}` brace on TickerMarquee function caused by insertion script
+- Part B — Grid Pulse Atmosphere (globals.css):
+  1. Added `.ops-atmosphere` class with `position: relative; overflow: hidden`
+  2. Added `::before` pseudo-element: 2px emerald scan line sweeping top-to-bottom over 8s infinite
+  3. Added `::after` pseudo-element: dot grid pattern overlay (30px spacing, 0.03 opacity white dots)
+  4. Added `@keyframes drift-1` and `drift-2` for ambient glow movement
+  5. Added `.ambient-glow` class: absolute positioned, blur(80px), pointer-events none
+- Part C — Integration (page.tsx):
+  1. Added `ops-atmosphere relative` classes to main container
+  2. Added 2 ambient glow divs: emerald-500/[0.03] top-left (drift-1 20s), cyan-500/[0.02] bottom-right (drift-2 25s)
+  3. Replaced `<div>` root with `<motion.div>` for entrance animation
+- Verified zero ESLint errors on modified files
+
+Stage Summary:
+- Boot sequence plays on first load: Shield icon → title → 5 typewriter boot messages → fade to dashboard
+- Scan line sweeps continuously across the viewport for ops-center atmosphere
+- Subtle dot grid overlay adds depth without blocking interaction (pointer-events: none)
+- Two ambient glow spots drift slowly for cinematic atmosphere (0.02-0.03 opacity, barely visible)
+- All existing functionality preserved: ticker marquee, AI chat bar, help widget, tab navigation
