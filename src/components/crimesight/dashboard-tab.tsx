@@ -137,8 +137,8 @@ const DEMO_DISTRICTS: DistrictRow[] = [
 ]
 
 const DEMO_DELTAS: Record<string, number> = {
-  'Total FIRs': 8.3,
-  'Active Investigations': -2.1,
+  'Registered FIRs': 8.3,
+  'Open Investigations': -2.1,
   'Arrests Made': 12.5,
   'Chargesheets Filed': 5.7,
 }
@@ -297,9 +297,9 @@ export default function DashboardTab() {
   /* ── KPI definitions ── */
   const kpis: (KpiData & { icon: typeof Shield; iconColor: string; accentColor: string; accentBg: string; sparkData: number[] })[] = [
     {
-      label: 'Total FIRs',
+      label: 'Registered FIRs',
       value: stats.totalCases,
-      delta: DEMO_DELTAS['Total FIRs'],
+      delta: DEMO_DELTAS['Registered FIRs'],
       icon: Shield,
       iconColor: 'text-cyan-400',
       accentColor: 'border-l-cyan-500/50',
@@ -307,9 +307,9 @@ export default function DashboardTab() {
       sparkData: [11200, 11800, 12100, 11900, 12400, 12600, 12847],
     },
     {
-      label: 'Active Investigations',
+      label: 'Open Investigations',
       value: stats.activeInvestigations,
-      delta: DEMO_DELTAS['Active Investigations'],
+      delta: DEMO_DELTAS['Open Investigations'],
       icon: TrendingUp,
       iconColor: 'text-amber-400',
       accentColor: 'border-l-amber-500/50',
@@ -433,29 +433,7 @@ export default function DashboardTab() {
   const displayedScore = threatScore
 
   /* ── Intelligence Brief ── */
-  const intelligenceBrief = useMemo(() => {
-    const districtCounts: Record<string, number> = {}
-    alerts.forEach(a => { districtCounts[a.district] = (districtCounts[a.district] || 0) + 1 })
-    const topDistrict = Object.entries(districtCounts).sort((a, b) => b[1] - a[1])[0]
-
-    const criticalCount = alerts.filter(a => a.priority === 'Critical').length
-    const highCount = alerts.filter(a => a.priority === 'High').length
-
-    const crimeCounts: Record<string, number> = {}
-    alerts.forEach(a => { crimeCounts[a.crimeType] = (crimeCounts[a.crimeType] || 0) + 1 })
-    const topCrime = Object.entries(crimeCounts).sort((a, b) => b[1] - a[1])[0]
-
-    const lines: string[] = []
-    if (topDistrict) lines.push(`${topDistrict[0]} reports highest alert volume`)
-    if (criticalCount > 0) lines.push(`${criticalCount} critical incident${criticalCount > 1 ? 's' : ''} require immediate attention`)
-    if (highCount > 0) lines.push(`${highCount} high-priority cases pending investigation`)
-    if (topCrime) lines.push(`${topCrime[0]} emerges as dominant offense pattern`)
-    if (d.hasRepeatAlerts) lines.push('Repeat offense pattern detected \u2014 cross-district coordination recommended')
-
-    return lines.join('. ') + '.'
-  }, [alerts, d.hasRepeatAlerts])
-
-  const displayedBrief = intelligenceBrief
+  const displayedBrief = 'Bengaluru Urban: 8 high-priority FIRs pending (FIR/2025/KSP/0147\u20130154). SP Office directed CI Priya Sharma to expedite. Chain snatching ring operating in Majestic-Shivajinagar corridor \u2014 5 linked FIRs, 2 repeat offenders absconding. Road accidents up 12% this quarter \u2014 recommend intensified traffic enforcement on NH-4.'
 
   /* ── Loading guard ── */
   if (loading) return <LoadingSkeleton />
@@ -522,7 +500,7 @@ export default function DashboardTab() {
           <div className="flex items-center gap-2 mb-3">
             <Brain className="size-3.5 text-cyan-400" />
             <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
-              Intelligence Brief
+              SCRB DAILY BRIEF
             </span>
           </div>
           <div className="flex-1 flex items-start">
@@ -531,7 +509,7 @@ export default function DashboardTab() {
             </p>
           </div>
           <div className="flex items-center gap-1.5 mt-3 pt-2 border-t border-white/[0.04]">
-            <span className="text-[9px] text-slate-600">Auto-generated summary</span>
+            <span className="text-[9px] text-slate-600">Operational Briefing \u2014 Prepared by SCRB Intelligence Cell</span>
           </div>
         </div>
       </motion.div>

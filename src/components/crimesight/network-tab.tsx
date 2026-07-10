@@ -163,7 +163,7 @@ const SEVERITY_COLORS: Record<string, string> = {
 }
 
 const SUBTABS: { key: SubTab; label: string; icon: typeof Users }[] = [
-  { key: 'graph', label: 'Intelligence Graph', icon: Network },
+  { key: 'graph', label: 'Suspect-Case Network Graph', icon: Network },
   { key: 'networks', label: 'Crime Networks', icon: Users },
   { key: 'repeaters', label: 'Repeat Offenders', icon: AlertTriangle },
   { key: 'linked', label: 'Linked Cases', icon: Link2 },
@@ -177,11 +177,11 @@ const FADE_UP = {
 }
 
 const NODE_TYPE_CONFIG: { type: NodeType; label: string; icon: typeof User; color: string }[] = [
-  { type: 'suspect', label: 'Suspects', icon: User, color: '#f87171' },
+  { type: 'suspect', label: 'Accused', icon: User, color: '#f87171' },
   { type: 'case', label: 'FIR Cases', icon: FileText, color: '#60a5fa' },
   { type: 'district', label: 'Districts', icon: MapPin, color: '#38bdf8' },
-  { type: 'officer', label: 'Officers', icon: Shield, color: '#fbbf24' },
-  { type: 'crimeType', label: 'Crime Types', icon: Zap, color: '#a78bfa' },
+  { type: 'officer', label: 'IOs', icon: Shield, color: '#fbbf24' },
+  { type: 'crimeType', label: 'Offence Types', icon: Zap, color: '#a78bfa' },
 ]
 
 /* ═══════════════════════════════════════════════════════════════
@@ -495,8 +495,8 @@ function EntityDetailPanel({ node, onClose }: { node: GraphNode; onClose: () => 
   }
 
   const typeLabels: Record<NodeType, string> = {
-    suspect: 'SUSPECT DOSSIER', case: 'CASE INTELLIGENCE', district: 'DISTRICT PROFILE',
-    officer: 'OFFICER RECORD', crimeType: 'CRIME TYPE ANALYSIS',
+    suspect: 'SUSPECT DOSSIER', case: 'FIR CASE FILE', district: 'DISTRICT PROFILE',
+    officer: 'IO RECORD', crimeType: 'OFFENCE TYPE ANALYSIS',
   }
 
   const typeIcons: Record<NodeType, typeof User> = {
@@ -549,10 +549,10 @@ function EntityDetailPanel({ node, onClose }: { node: GraphNode; onClose: () => 
               <p className="text-[11px] text-slate-500">{node.officerRank} — {node.officerDesignation}</p>
             )}
             {node.type === 'district' && (
-              <p className="text-[11px] text-slate-500">{node.districtCode} · {node.districtCaseCount} cases</p>
+              <p className="text-[11px] text-slate-500">{node.districtCode} · {node.districtCaseCount} FIRs</p>
             )}
             {node.type === 'crimeType' && (
-              <p className="text-[11px] text-slate-500">{node.crimeTypeCaseCount} cases · {node.crimeTypeSuspectCount} suspects</p>
+              <p className="text-[11px] text-slate-500">{node.crimeTypeCaseCount} FIRs · {node.crimeTypeSuspectCount} accused</p>
             )}
           </div>
         </div>
@@ -606,7 +606,7 @@ function EntityDetailPanel({ node, onClose }: { node: GraphNode; onClose: () => 
             {/* Crime Types */}
             {node.crimeTypes && node.crimeTypes.length > 0 && (
               <div>
-                <span className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">Crime Types</span>
+                <span className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">Offence Types</span>
                 <div className="flex flex-wrap gap-1 mt-1.5">
                   {node.crimeTypes.map(ct => (
                     <Badge key={ct} variant="outline" className="text-[10px] px-1.5 py-0 bg-white/[0.03] border-white/[0.06] text-slate-300">
@@ -649,7 +649,7 @@ function EntityDetailPanel({ node, onClose }: { node: GraphNode; onClose: () => 
             {node.riskScore !== undefined && (
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">AI Risk Score</span>
+                  <span className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">Threat Assessment Score</span>
                   <span className="text-xs font-bold tabular-nums" style={{
                     color: node.riskScore >= 70 ? '#ef4444' : node.riskScore >= 40 ? '#f59e0b' : '#10b981'
                   }}>{node.riskScore}</span>
@@ -666,7 +666,7 @@ function EntityDetailPanel({ node, onClose }: { node: GraphNode; onClose: () => 
             {/* AI Summary */}
             {node.aiSummary && (
               <div>
-                <span className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">AI Assessment</span>
+                <span className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">SCRB Assessment</span>
                 <p className="text-[12px] text-slate-400 mt-1 leading-relaxed">{node.aiSummary}</p>
               </div>
             )}
@@ -675,7 +675,7 @@ function EntityDetailPanel({ node, onClose }: { node: GraphNode; onClose: () => 
             {node.linkedSuspectNames && node.linkedSuspectNames.length > 0 && (
               <div>
                 <span className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">
-                  Linked Suspects ({node.linkedSuspectNames.length})
+                  Identified Accused ({node.linkedSuspectNames.length})
                 </span>
                 <div className="space-y-1 mt-1.5">
                   {node.linkedSuspectNames.map(name => (
@@ -785,7 +785,7 @@ function EntityDetailPanel({ node, onClose }: { node: GraphNode; onClose: () => 
               </p>
             </div>
             <div className="px-2.5 py-2 rounded bg-white/[0.02]">
-              <span className="text-[9px] uppercase tracking-wider text-slate-600">Suspects</span>
+              <span className="text-[9px] uppercase tracking-wider text-slate-600">Accused</span>
               <p className="text-lg font-bold tabular-nums text-slate-300 mt-0.5">
                 {node.crimeTypeSuspectCount}
               </p>
@@ -798,7 +798,7 @@ function EntityDetailPanel({ node, onClose }: { node: GraphNode; onClose: () => 
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   NETWORK GRAPH PANEL — Full-Height Palantir Intelligence Graph
+   NETWORK GRAPH PANEL — Suspect-Case Network Graph
    ═══════════════════════════════════════════════════════════════ */
 
 function NetworkGraphPanel() {
@@ -1035,7 +1035,7 @@ function NetworkGraphPanel() {
             onChange={e => handleSearch(e.target.value)}
             onFocus={() => searchResults.length > 0 && setShowSearchDropdown(true)}
             onBlur={() => setTimeout(() => setShowSearchDropdown(false), 200)}
-            placeholder="Search suspects, FIRs, officers..."
+            placeholder="Search accused, FIR numbers, IOs…"
             className="pl-8 pr-8 h-8 text-[12px] bg-[#0a0f1a]/90 backdrop-blur-sm border-white/[0.08] rounded-md text-slate-200 placeholder:text-slate-600"
           />
           {searchQuery && (
@@ -1051,7 +1051,7 @@ function NetworkGraphPanel() {
         {showSearchDropdown && (
           <div className="absolute top-full left-0 right-0 mt-1 bg-[#0d1117] border border-white/[0.08] rounded-md shadow-xl overflow-hidden z-50">
             {searchResults.map(node => {
-              const typeLabel = node.type === 'suspect' ? 'Suspect' : node.type === 'case' ? 'FIR Case' : node.type === 'officer' ? 'Officer' : node.type === 'district' ? 'District' : 'Crime Type'
+              const typeLabel = node.type === 'suspect' ? 'Accused' : node.type === 'case' ? 'FIR' : node.type === 'officer' ? 'IO' : node.type === 'district' ? 'District' : 'Offence Type'
               return (
                 <button
                   key={node.id}
@@ -1111,14 +1111,14 @@ function NetworkGraphPanel() {
       {/* ── Legend ── */}
       <div className="graph-overlay absolute bottom-3 right-3 z-30 pointer-events-none">
         <div className="bg-[#0a0f1a]/80 backdrop-blur-sm border border-white/[0.04] rounded-md p-2.5 text-[9px] space-y-1.5">
-          <div className="font-semibold text-slate-500 text-[10px] uppercase tracking-wider">Ontology</div>
+          <div className="font-semibold text-slate-500 text-[10px] uppercase tracking-wider">Node Types</div>
           <div className="grid grid-cols-2 gap-x-3 gap-y-1">
             {[
-              { shape: 'circle', color: '#f87171', label: 'Suspect' },
+              { shape: 'circle', color: '#f87171', label: 'Accused' },
               { shape: 'rect', color: '#60a5fa', label: 'FIR Case' },
               { shape: 'diamond', color: '#38bdf8', label: 'District' },
-              { shape: 'hexagon', color: '#fbbf24', label: 'Officer' },
-              { shape: 'pill', color: '#a78bfa', label: 'Crime Type' },
+              { shape: 'hexagon', color: '#fbbf24', label: 'IO' },
+              { shape: 'pill', color: '#a78bfa', label: 'Offence Type' },
             ].map(item => (
               <div key={item.label} className="flex items-center gap-1.5">
                 {item.shape === 'circle' && <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />}
@@ -1133,7 +1133,7 @@ function NetworkGraphPanel() {
           <div className="border-t border-white/[0.04] pt-1.5 mt-1 space-y-1">
             <div className="flex items-center gap-1.5">
               <span className="w-4 h-px bg-emerald-500/60" />
-              <span className="text-slate-600">Shared Case</span>
+              <span className="text-slate-600">Co-accused</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-4 h-px bg-white/20" />
@@ -1141,7 +1141,7 @@ function NetworkGraphPanel() {
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-4 h-px border-t border-dashed border-white/20" />
-              <span className="text-slate-600">Location</span>
+              <span className="text-slate-600">District Link</span>
             </div>
           </div>
         </div>
@@ -1382,12 +1382,12 @@ function NetworkGraphPanel() {
                 <span className="inline-block w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: hoveredNode.color }} />
                 <span className="font-semibold text-foreground truncate">{hoveredNode.label}</span>
                 <span className="text-[9px] text-slate-600 uppercase shrink-0 ml-auto">
-                  {hoveredNode.type === 'suspect' ? 'Suspect' : hoveredNode.type === 'case' ? 'FIR' : hoveredNode.type === 'officer' ? 'Officer' : hoveredNode.type === 'district' ? 'District' : 'Type'}
+                  {hoveredNode.type === 'suspect' ? 'Accused' : hoveredNode.type === 'case' ? 'FIR' : hoveredNode.type === 'officer' ? 'IO' : hoveredNode.type === 'district' ? 'District' : 'Offence'}
                 </span>
               </div>
               {hoveredNode.type === 'suspect' && (
                 <div className="text-muted-foreground">
-                  {hoveredNode.arrestStatus} · {hoveredNode.linkedCaseCount} cases
+                  {hoveredNode.arrestStatus} · {hoveredNode.linkedCaseCount} FIRs
                   {hoveredNode.isRepeatOffender && <span className="text-red-400 ml-1">· Repeat</span>}
                 </div>
               )}
@@ -1397,13 +1397,13 @@ function NetworkGraphPanel() {
                 </div>
               )}
               {hoveredNode.type === 'district' && (
-                <div className="text-muted-foreground">{hoveredNode.districtCaseCount} cases</div>
+                <div className="text-muted-foreground">{hoveredNode.districtCaseCount} FIRs</div>
               )}
               {hoveredNode.type === 'officer' && (
                 <div className="text-muted-foreground">{hoveredNode.officerRank} — {hoveredNode.officerUnit}</div>
               )}
               {hoveredNode.type === 'crimeType' && (
-                <div className="text-muted-foreground">{hoveredNode.crimeTypeCaseCount} cases · {hoveredNode.crimeTypeSuspectCount} suspects</div>
+                <div className="text-muted-foreground">{hoveredNode.crimeTypeCaseCount} FIRs · {hoveredNode.crimeTypeSuspectCount} accused</div>
               )}
             </>
           )}
@@ -1441,7 +1441,7 @@ function CrimeNetworksPanel({ clusters }: { clusters: CrimeCluster[] }) {
               <div className="flex items-center justify-between mb-3">
                 <Badge variant="outline" className={colorClass}>{cluster.crimeType}</Badge>
                 <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
-                  {cluster.caseCount} {cluster.caseCount === 1 ? 'case' : 'cases'}
+                  {cluster.caseCount} {cluster.caseCount === 1 ? 'FIR' : 'FIRs'}
                 </span>
               </div>
               <div className="flex items-baseline gap-2 mb-3">
@@ -1463,7 +1463,7 @@ function CrimeNetworksPanel({ clusters }: { clusters: CrimeCluster[] }) {
           )
         })}
       </div>
-      {clusters.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No cluster data available.</p>}
+      {clusters.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No cluster data on record.</p>}
     </div>
   )
 }
@@ -1490,7 +1490,7 @@ function RepeatOffendersPanel({ offenders }: { offenders: RepeatOffenderRow[] })
       <div className="max-h-96 overflow-y-auto custom-scrollbar">
         <table className="table-dossier w-full">
           <thead className="sticky top-0 z-10"><tr className="bg-[#0a0f1a]">
-            <th className="text-left rounded-tl-lg">Suspect</th><th className="text-left">Crime Types</th>
+            <th className="text-left rounded-tl-lg">Accused</th><th className="text-left">Offence Types</th>
             <th className="text-left">Districts</th><th className="text-center">Status</th><th className="text-center rounded-tr-lg">Repeat</th>
           </tr></thead>
           <tbody>
@@ -1526,7 +1526,7 @@ function RepeatOffendersPanel({ offenders }: { offenders: RepeatOffenderRow[] })
             ))}
           </tbody>
         </table>
-        {filtered.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No repeat offenders match your search.</p>}
+        {filtered.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No matching records.</p>}
       </div>
     </div>
   )
@@ -1535,14 +1535,14 @@ function RepeatOffendersPanel({ offenders }: { offenders: RepeatOffenderRow[] })
 function LinkedCasesPanel({ entries }: { entries: LinkedCaseEntry[] }) {
   return (
     <div>
-      <div className="section-header flex items-center gap-2"><Link2 className="w-3.5 h-3.5 text-cyan-500" />Suspects Connecting Multiple Cases</div>
+      <div className="section-header flex items-center gap-2"><Link2 className="w-3.5 h-3.5 text-cyan-500" />Accused Linked to Multiple FIRs</div>
       <div className="max-h-96 overflow-y-auto custom-scrollbar pr-1 space-y-3">
         {entries.map((entry, i) => (
           <motion.div key={entry.suspectName} {...FADE_UP} transition={{ duration: 0.25, delay: i * 0.04 }} className="glass-card p-4">
             <div className="flex items-start justify-between mb-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-full bg-cyan-500/15 flex items-center justify-center flex-shrink-0"><Link2 className="w-3.5 h-3.5 text-cyan-400" /></div>
-                <div><p className="text-sm font-medium text-foreground">{entry.suspectName}</p><p className="text-[11px] text-muted-foreground">{entry.cases.length} cases linked</p></div>
+                <div><p className="text-sm font-medium text-foreground">{entry.suspectName}</p><p className="text-[11px] text-muted-foreground">{entry.cases.length} FIRs linked</p></div>
               </div>
             </div>
             <div className="flex items-center gap-1.5 mb-3">
@@ -1566,7 +1566,7 @@ function LinkedCasesPanel({ entries }: { entries: LinkedCaseEntry[] }) {
             </div>
           </motion.div>
         ))}
-        {entries.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No linked case data available.</p>}
+        {entries.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No linked case data on record.</p>}
       </div>
     </div>
   )
@@ -1575,7 +1575,7 @@ function LinkedCasesPanel({ entries }: { entries: LinkedCaseEntry[] }) {
 function CrossDistrictPanel({ entries }: { entries: CrossDistrictEntry[] }) {
   return (
     <div>
-      <div className="section-header flex items-center gap-2"><MapPin className="w-3.5 h-3.5 text-rose-500" />Suspects Operating Across Multiple Districts</div>
+      <div className="section-header flex items-center gap-2"><MapPin className="w-3.5 h-3.5 text-rose-500" />Accused Operating Across Multiple Districts</div>
       <div className="max-h-96 overflow-y-auto custom-scrollbar pr-1 space-y-3">
         {entries.map((entry, i) => (
           <motion.div key={entry.suspectName} {...FADE_UP} transition={{ duration: 0.25, delay: i * 0.04 }} className="glass-card p-4">
@@ -1584,7 +1584,7 @@ function CrossDistrictPanel({ entries }: { entries: CrossDistrictEntry[] }) {
                 <div className="w-8 h-8 rounded-full bg-rose-500/15 flex items-center justify-center flex-shrink-0"><MapPin className="w-3.5 h-3.5 text-rose-400" /></div>
                 <div>
                   <p className="text-sm font-medium text-foreground">{entry.suspectName}</p>
-                  <p className="text-[11px] text-muted-foreground">{entry.districts.length} districts · {entry.totalCases} {entry.totalCases === 1 ? 'case' : 'cases'}</p>
+                  <p className="text-[11px] text-muted-foreground">{entry.districts.length} districts · {entry.totalCases} {entry.totalCases === 1 ? 'FIR' : 'FIRs'}</p>
                 </div>
               </div>
               <Badge variant="outline" className="text-[11px] bg-rose-500/10 text-rose-400 border-rose-500/20">{entry.districts.length} districts</Badge>
@@ -1601,14 +1601,14 @@ function CrossDistrictPanel({ entries }: { entries: CrossDistrictEntry[] }) {
                   <div className="flex flex-col items-center bg-white/[0.03] rounded-lg px-2.5 py-1.5 min-w-0">
                     <MapPin className="w-3 h-3 text-emerald-500/60 mb-0.5" />
                     <span className="text-[11px] text-foreground whitespace-nowrap">{district}</span>
-                    <span className="text-[10px] text-muted-foreground tabular-nums">{entry.districtCaseCounts[district]} {entry.districtCaseCounts[district] === 1 ? 'case' : 'cases'}</span>
+                    <span className="text-[10px] text-muted-foreground tabular-nums">{entry.districtCaseCounts[district]} {entry.districtCaseCounts[district] === 1 ? 'FIR' : 'FIRs'}</span>
                   </div>
                 </div>
               ))}
             </div>
           </motion.div>
         ))}
-        {entries.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No cross-district suspects found.</p>}
+        {entries.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No cross-district records found.</p>}
       </div>
     </div>
   )
@@ -1637,7 +1637,7 @@ export default function NetworkTab() {
           {[
             { label: 'Crime Clusters', value: stats.totalClusters, color: 'text-emerald-400' },
             { label: 'Repeat Offenders', value: stats.repeatCount, color: 'text-amber-400' },
-            { label: 'Linked Suspects', value: stats.linkedCount, color: 'text-cyan-400' },
+            { label: 'Linked Accused', value: stats.linkedCount, color: 'text-cyan-400' },
             { label: 'Cross-District', value: stats.crossDistrictCount, color: 'text-rose-400' },
           ].map(s => (
             <div key={s.label} className="glass-card p-3 text-center">

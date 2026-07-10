@@ -134,7 +134,7 @@ export default function AIChatBar() {
                 </span>
               </div>
               <span className="text-[9px] font-mono text-slate-700">
-                Intelligence Assistant
+                SCRB Query Interface
               </span>
             </div>
 
@@ -223,7 +223,7 @@ export default function AIChatBar() {
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Ask CrimeSight AI anything about crime data..."
+          placeholder="Enter query — e.g. show active FIRs in Kalaburagi..."
           disabled={sending}
           className="flex-1 h-8 bg-[#111827] border border-white/[0.06] rounded-lg px-3 text-[13px] text-slate-200 placeholder:text-slate-600 outline-none focus:border-emerald-500/30 transition-all disabled:opacity-40"
         />

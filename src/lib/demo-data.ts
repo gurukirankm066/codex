@@ -6,11 +6,12 @@
  * Exported constants:
  *   DEMO_DISTRICTS      — 31 Karnataka districts
  *   DEMO_CRIME_TYPES    — 21 IPC / special crime types
- *   DEMO_CASES          — 150 FIR cases (weighted by district & crime type)
+ *   DEMO_CASES          — 147 FIR cases (17 narrative + 130 PRNG-generated)
  *   DEMO_OFFICERS       — 25 KSP officers
- *   DEMO_ARRESTS        — 40 arrest records
- *   DEMO_CHARGESHEETS   — 30 chargesheet filings
- *   DEMO_SUSPECTS       — 60 named suspects
+ *   DEMO_ARRESTS        — 37 arrest records (3 narrative + 34 PRNG-generated)
+ *   DEMO_CHARGESHEETS   — 28 chargesheet filings
+ *   DEMO_SUSPECTS       — 71 named suspects (15 narrative + 56 PRNG-generated)
+ *   DEMO_NARRATIVE_ARCS — 3 investigation story arcs
  *
  * Exported helpers:
  *   getDemoDistrictName(rowid)   — resolve district ROWID → name
@@ -164,7 +165,7 @@ export function getDemoCrimeTypeName(rowid: string): string {
 }
 
 // ═══════════════════════════════════════════════════════════════════════
-// 3. CASES — 150 FIRs with weighted distribution
+// 3. CASES — 147 FIRs (17 narrative + 130 PRNG-generated)
 // ═══════════════════════════════════════════════════════════════════════
 
 // ── Weight tables ──
@@ -315,6 +316,23 @@ function genDatetime(monthsAgo: number): string {
   return base.toISOString().replace('T', ' ').substring(0, 19)
 }
 
+/** Pure date computation (no rand() calls) for narrative cases */
+function narrativeDate(monthsAgo: number, day: number, hour: number, minute: number = 0): string {
+  const d = new Date()
+  d.setMonth(d.getMonth() - monthsAgo)
+  d.setDate(Math.min(day, 28))
+  d.setHours(hour, minute, 0, 0)
+  return d.toISOString().replace('T', ' ').substring(0, 19)
+}
+
+/** Pure date computation using days ago instead of months */
+function daysBeforeNow(days: number, hour: number, minute: number = 0): string {
+  const d = new Date()
+  d.setDate(d.getDate() - days)
+  d.setHours(hour, minute, 0, 0)
+  return d.toISOString().replace('T', ' ').substring(0, 19)
+}
+
 function genPlace(districtRowid: string): string {
   if (districtRowid === 'd-bengaluru-urban') return pick(PLACES_BENGALURU) + ', Bengaluru'
   if (districtRowid === 'd-mysuru') return pick(PLACES_MYSURU) + ', Mysuru'
@@ -329,7 +347,7 @@ const SENSITIVE_CRIMES = new Set([
   'ct-dowry-death', 'ct-human-trafficking',
 ])
 
-// ── Build 150 cases ──
+// ── DemoCase interface ──
 
 export interface DemoCase {
   ROWID: string
@@ -349,23 +367,336 @@ export interface DemoCase {
   is_sensitive: boolean
 }
 
-export const DEMO_CASES: DemoCase[] = Array.from({ length: 150 }, (_, i) => {
+// ═══════════════════════════════════════════════════════════════════════
+// 3a. NARRATIVE ARC CASES — 17 hardcoded cases
+// ═══════════════════════════════════════════════════════════════════════
+
+const NARRATIVE_CASES: DemoCase[] = [
+  // ── ARC 1: Operation Black Lotus (6 cases) ──
+  {
+    ROWID: 'case-0001',
+    fir_number: 'FIR/2025/KSP/0147',
+    crime_type_rowid: 'ct-narcotics',
+    district_rowid: 'd-bengaluru-urban',
+    occurrence_datetime: narrativeDate(2, 12, 16, 30),
+    complaint_datetime: narrativeDate(2, 13, 10, 0),
+    latitude: '12.9716',
+    longitude: '77.5946',
+    place_of_occurrence: 'Basavanagudi Bull Temple Road, Bengaluru',
+    complaint_mode: 'In-Person',
+    case_priority: 'Critical',
+    case_status: 'Under Investigation',
+    ai_risk_score: 88,
+    ai_summary: 'Intercepted communications indicate narcotics supply chain originating from coastal Karnataka. Three suspects identified through surveillance — Ravi Shetty (absconding), Imtiaz Ahmed (absconding), and Pradeep Gowda (arrested). ₹47.2 lakh in cash and 2.3 kg ganja seized from Pradeep\'s residence in Jayanagar. Case linked to FIR/2025/KSP/0148 and FIR/2025/KSP/0149 — same modus operandi, common phone numbers.',
+    is_sensitive: true,
+  },
+  {
+    ROWID: 'case-0002',
+    fir_number: 'FIR/2025/KSP/0148',
+    crime_type_rowid: 'ct-narcotics',
+    district_rowid: 'd-mysuru',
+    occurrence_datetime: narrativeDate(3, 5, 22, 15),
+    complaint_datetime: narrativeDate(3, 6, 9, 0),
+    latitude: '12.2958',
+    longitude: '76.6394',
+    place_of_occurrence: 'Nazarbad Mohalla, Mysuru',
+    complaint_mode: 'Phone',
+    case_priority: 'High',
+    case_status: 'Under Investigation',
+    ai_risk_score: 76,
+    ai_summary: 'Surveillance operation by Mysuru City Police confirmed receipt of narcotics consignment from Bengaluru. Vehicle KA-05-MJ-7821 (white Tata Ace) intercepted. Driver Imtiaz Ahmed fled on foot. Forensic analysis of recovered substance pending at FSL Mysuru.',
+    is_sensitive: false,
+  },
+  {
+    ROWID: 'case-0003',
+    fir_number: 'FIR/2025/KSP/0149',
+    crime_type_rowid: 'ct-arms-act',
+    district_rowid: 'd-dakshina-kannada',
+    occurrence_datetime: narrativeDate(1, 20, 3, 45),
+    complaint_datetime: narrativeDate(1, 20, 8, 0),
+    latitude: '12.9141',
+    longitude: '74.8560',
+    place_of_occurrence: 'NH-66 Highway, Surathkal, Mangaluru',
+    complaint_mode: 'Written',
+    case_priority: 'Critical',
+    case_status: 'Open',
+    ai_risk_score: 91,
+    ai_summary: 'Arms seizure during routine vehicle check at Surathkal check post. Two country-made pistols and 12 live rounds recovered from a vehicle matching description from Bengaluru surveillance. Driver fled towards Udupi district. Arms are factory-marked — Ordinance Factory batch AF-2024-0891. Possible nexus with narcotics network.',
+    is_sensitive: true,
+  },
+  {
+    ROWID: 'case-0004',
+    fir_number: 'FIR/2025/KSP/0150',
+    crime_type_rowid: 'ct-fraud',
+    district_rowid: 'd-bengaluru-urban',
+    occurrence_datetime: narrativeDate(4, 8, 11, 0),
+    complaint_datetime: narrativeDate(4, 10, 14, 30),
+    latitude: '12.9716',
+    longitude: '77.5946',
+    place_of_occurrence: 'Electronic City Phase 1, Bengaluru',
+    complaint_mode: 'Online',
+    case_priority: 'High',
+    case_status: 'Charge Sheet Filed',
+    ai_risk_score: 64,
+    ai_summary: 'Financial trail reveals ₹3.8 crore in suspicious transactions through shell companies. Bank records show payments routed through 14 accounts before conversion to cryptocurrency. Principal accused Ravi Shetty operated through front entities. Case chargesheeted under IPC 420 r/w 34 and IT Act Section 66D.',
+    is_sensitive: false,
+  },
+  {
+    ROWID: 'case-0005',
+    fir_number: 'FIR/2025/KSP/0151',
+    crime_type_rowid: 'ct-cyber-crime',
+    district_rowid: 'd-bengaluru-urban',
+    occurrence_datetime: narrativeDate(2, 18, 9, 0),
+    complaint_datetime: narrativeDate(2, 19, 16, 0),
+    latitude: '12.9716',
+    longitude: '77.5946',
+    place_of_occurrence: 'Indiranagar 100 Feet Road, Bengaluru',
+    complaint_mode: 'Online',
+    case_priority: 'Medium',
+    case_status: 'Under Investigation',
+    ai_risk_score: 58,
+    ai_summary: 'Phishing operation targeting senior citizens. Fake \'KSP Payment Portal\' website hosted on offshore servers. Digital forensics team recovered server logs showing 340+ victims. Two IP addresses traced to Mysuru — coordinate with Mysuru City Cyber Cell.',
+    is_sensitive: false,
+  },
+  {
+    ROWID: 'case-0006',
+    fir_number: 'FIR/2025/KSP/0152',
+    crime_type_rowid: 'ct-narcotics',
+    district_rowid: 'd-mysuru',
+    occurrence_datetime: narrativeDate(5, 22, 19, 30),
+    complaint_datetime: narrativeDate(5, 23, 8, 0),
+    latitude: '12.2958',
+    longitude: '76.6394',
+    place_of_occurrence: 'Hunsur Road Junction, Mysuru',
+    complaint_mode: 'In-Person',
+    case_priority: 'High',
+    case_status: 'Closed',
+    ai_risk_score: 72,
+    ai_summary: 'Pradeep Gowda arrested with 1.8 kg processed ganja near Hunsur Road junction. During interrogation, revealed supply chain from coastal Karnataka through Bengaluru-Mysuru corridor. Confessed to 3 previous deliveries. Investigation led to identification of Ravi Shetty as kingpin.',
+    is_sensitive: false,
+  },
+
+  // ── ARC 2: The Majestic Pickpocket Ring (8 cases) ──
+  {
+    ROWID: 'case-0007',
+    fir_number: 'FIR/2025/KSP/0156',
+    crime_type_rowid: 'ct-chain-snatching',
+    district_rowid: 'd-bengaluru-urban',
+    occurrence_datetime: narrativeDate(1, 10, 11, 20),
+    complaint_datetime: narrativeDate(1, 10, 12, 0),
+    latitude: '12.9716',
+    longitude: '77.5946',
+    place_of_occurrence: 'Majestic Bus Stand, Bengaluru',
+    complaint_mode: 'In-Person',
+    case_priority: 'High',
+    case_status: 'Under Investigation',
+    ai_risk_score: 62,
+    ai_summary: 'Same MO — approach victim from behind on two-wheeler, snatch chain, flee towards Shivajinagar. Victim: elderly woman, gold chain worth ₹1.2 lakh. Incident occurred near BMTC bus stand entrance. CCTV footage being analyzed.',
+    is_sensitive: false,
+  },
+  {
+    ROWID: 'case-0008',
+    fir_number: 'FIR/2025/KSP/0157',
+    crime_type_rowid: 'ct-chain-snatching',
+    district_rowid: 'd-bengaluru-urban',
+    occurrence_datetime: narrativeDate(1, 14, 12, 45),
+    complaint_datetime: narrativeDate(1, 14, 13, 30),
+    latitude: '12.9716',
+    longitude: '77.5946',
+    place_of_occurrence: 'Shivajinagar Bus Stand, Bengaluru',
+    complaint_mode: 'In-Person',
+    case_priority: 'High',
+    case_status: 'Under Investigation',
+    ai_risk_score: 65,
+    ai_summary: 'CCTV footage from Shivajinagar bus stand shows same Honda Activa KA-01-EJ-4521 spotted in 4 of 5 recent chain snatching incidents. Victim description: male, 25-30 yrs, dark complexion, red t-shirt seen fleeing on pillion. ANPR alert issued.',
+    is_sensitive: false,
+  },
+  {
+    ROWID: 'case-0009',
+    fir_number: 'FIR/2025/KSP/0158',
+    crime_type_rowid: 'ct-chain-snatching',
+    district_rowid: 'd-bengaluru-urban',
+    occurrence_datetime: narrativeDate(1, 18, 10, 30),
+    complaint_datetime: narrativeDate(1, 18, 11, 0),
+    latitude: '12.9716',
+    longitude: '77.5946',
+    place_of_occurrence: 'KR Market, Bengaluru',
+    complaint_mode: 'In-Person',
+    case_priority: 'Medium',
+    case_status: 'Open',
+    ai_risk_score: 52,
+    ai_summary: 'Chain snatching in crowded KR Market area. Victim description matches: male, 25-30 yrs, dark complexion, red t-shirt. No CCTV coverage at exact spot. Similar to FIR/2025/KSP/0156 and FIR/2025/KSP/0157 — same organized ring suspected.',
+    is_sensitive: false,
+  },
+  {
+    ROWID: 'case-0010',
+    fir_number: 'FIR/2025/KSP/0159',
+    crime_type_rowid: 'ct-chain-snatching',
+    district_rowid: 'd-bengaluru-urban',
+    occurrence_datetime: narrativeDate(1, 22, 13, 15),
+    complaint_datetime: narrativeDate(1, 22, 14, 0),
+    latitude: '12.9716',
+    longitude: '77.5946',
+    place_of_occurrence: 'City Railway Station, Bengaluru',
+    complaint_mode: 'In-Person',
+    case_priority: 'High',
+    case_status: 'Under Investigation',
+    ai_risk_score: 68,
+    ai_summary: 'Same MO — two-wheeler approach from behind, snatch chain, flee towards Shivajinagar. CCTV footage from City Railway Station shows Honda Activa KA-01-EJ-4521 arriving at 10:45 and departing at 11:02. Coordination with RPF requested.',
+    is_sensitive: false,
+  },
+  {
+    ROWID: 'case-0011',
+    fir_number: 'FIR/2025/KSP/0160',
+    crime_type_rowid: 'ct-chain-snatching',
+    district_rowid: 'd-bengaluru-urban',
+    occurrence_datetime: narrativeDate(1, 26, 11, 50),
+    complaint_datetime: narrativeDate(1, 26, 12, 30),
+    latitude: '12.9716',
+    longitude: '77.5946',
+    place_of_occurrence: 'Kempegowda Metro Station, Bengaluru',
+    complaint_mode: 'Phone',
+    case_priority: 'Medium',
+    case_status: 'Under Investigation',
+    ai_risk_score: 55,
+    ai_summary: 'Chain snatching near Kempegowda Metro Station exit. Victim was distracted by accomplice while main suspect snatched chain from behind. MO consistent with Shivajinagar-Majestic ring. BMRCL CCTV footage obtained.',
+    is_sensitive: false,
+  },
+  {
+    ROWID: 'case-0012',
+    fir_number: 'FIR/2025/KSP/0161',
+    crime_type_rowid: 'ct-theft',
+    district_rowid: 'd-bengaluru-urban',
+    occurrence_datetime: narrativeDate(2, 5, 10, 0),
+    complaint_datetime: narrativeDate(2, 5, 10, 45),
+    latitude: '12.9716',
+    longitude: '77.5946',
+    place_of_occurrence: 'Malleshwaram 18th Cross, Bengaluru',
+    complaint_mode: 'In-Person',
+    case_priority: 'Low',
+    case_status: 'Closed',
+    ai_risk_score: 42,
+    ai_summary: 'Theft of mobile phone and wallet from auto rickshaw at Malleshwaram 18th Cross. Suspect Kiran Reddy B arrested — confesses to 3 incidents in the Majestic-Shivajinagar corridor. Stolen property recovered. Case closed after charge sheet filing.',
+    is_sensitive: false,
+  },
+  {
+    ROWID: 'case-0013',
+    fir_number: 'FIR/2025/KSP/0162',
+    crime_type_rowid: 'ct-theft',
+    district_rowid: 'd-bengaluru-urban',
+    occurrence_datetime: narrativeDate(1, 28, 13, 40),
+    complaint_datetime: narrativeDate(1, 28, 15, 0),
+    latitude: '12.9716',
+    longitude: '77.5946',
+    place_of_occurrence: 'Rajajinagar 1st Block, Bengaluru',
+    complaint_mode: 'Phone',
+    case_priority: 'Medium',
+    case_status: 'Open',
+    ai_risk_score: 48,
+    ai_summary: 'Theft of two-wheeler from residential area in Rajajinagar. Vehicle: Honda Activa KA-01-EJ-4521 — same vehicle identified in chain snatching ring. Possible connection to Majestic-Shivajinagar theft syndicate. Owner confirms vehicle was stolen between 11:00-14:00.',
+    is_sensitive: false,
+  },
+  {
+    ROWID: 'case-0014',
+    fir_number: 'FIR/2025/KSP/0163',
+    crime_type_rowid: 'ct-burglary',
+    district_rowid: 'd-bengaluru-urban',
+    occurrence_datetime: narrativeDate(1, 2, 12, 15),
+    complaint_datetime: narrativeDate(1, 2, 18, 0),
+    latitude: '12.9716',
+    longitude: '77.5946',
+    place_of_occurrence: 'Yeshwanthpur Circle, Bengaluru',
+    complaint_mode: 'In-Person',
+    case_priority: 'Low',
+    case_status: 'Under Investigation',
+    ai_risk_score: 44,
+    ai_summary: 'Daytime burglary at locked residence near Yeshwanthpur Circle. Entry through rear window. Stolen: gold ornaments worth ₹80,000 and ₹15,000 cash. No CCTV in vicinity. Neighbors report suspicious two-wheeler with two males seen around noon.',
+    is_sensitive: false,
+  },
+
+  // ── ARC 3: Kalaburagi Murder Series (3 cases) ──
+  {
+    ROWID: 'case-0015',
+    fir_number: 'FIR/2025/KSP/0153',
+    crime_type_rowid: 'ct-murder',
+    district_rowid: 'd-kalaburagi',
+    occurrence_datetime: narrativeDate(1, 15, 23, 30),
+    complaint_datetime: narrativeDate(1, 16, 6, 0),
+    latitude: '17.3297',
+    longitude: '76.8343',
+    place_of_occurrence: 'Gandhi Chowk Road, Kalaburagi',
+    complaint_mode: 'In-Person',
+    case_priority: 'Critical',
+    case_status: 'Under Investigation',
+    ai_risk_score: 94,
+    ai_summary: 'Victim: Hanumanthappa M. Hadli (52), local businessman, found with blunt force injuries near Gandhi Chowk. Forensic evidence: blood spatter indicates single attacker, right-handed. No CCTV in vicinity. Witness saw white Maruti Alto (KA-31-CD-2234) fleeing scene. Vehicle registered to Siddu M alias Siddheshwar of Jalihal village.',
+    is_sensitive: true,
+  },
+  {
+    ROWID: 'case-0016',
+    fir_number: 'FIR/2025/KSP/0154',
+    crime_type_rowid: 'ct-attempt-murder',
+    district_rowid: 'd-vijayapura',
+    occurrence_datetime: narrativeDate(0, 25, 22, 15),
+    complaint_datetime: narrativeDate(0, 25, 23, 0),
+    latitude: '16.8302',
+    longitude: '75.7100',
+    place_of_occurrence: 'Twin Cities Bus Stand, Vijayapura',
+    complaint_mode: 'Phone',
+    case_priority: 'Critical',
+    case_status: 'Open',
+    ai_risk_score: 89,
+    ai_summary: 'Victim: Basavaraj Pattedar (45), agriculture trader, attacked with iron rod near bus stand. Survived with critical head injuries. Statement under Section 161 CrPC: attacker wore black jacket, spoke in Kannada with Urdu mix (Dakhni dialect). Vehicle description matches white Maruti Alto. Forensics: partial fingerprint recovered from weapon.',
+    is_sensitive: true,
+  },
+  {
+    ROWID: 'case-0017',
+    fir_number: 'FIR/2025/KSP/0155',
+    crime_type_rowid: 'ct-murder',
+    district_rowid: 'd-kalaburagi',
+    occurrence_datetime: daysBeforeNow(5, 0, 45),
+    complaint_datetime: daysBeforeNow(5, 7, 0),
+    latitude: '17.3297',
+    longitude: '76.8343',
+    place_of_occurrence: 'Station Road, Sedam, Kalaburagi',
+    complaint_mode: 'In-Person',
+    case_priority: 'Critical',
+    case_status: 'Under Investigation',
+    ai_risk_score: 97,
+    ai_summary: 'CRITICAL — Third homicide in Kalaburagi district in 47 days. Victim: Siddaramayya Kuri (38), petty shop owner. MO identical to FIR/2025/KSP/0153: blunt weapon, right-handed attacker, late night, poorly lit area. AFIS match: fingerprint from FIR/2025/KSP/0154 weapon matches partial print recovered here (94.2% confidence). Same suspect — Siddu M alias Siddheshwar — confirmed. District SP Kalaburagi alerted. Inter-state alert issued to Maharashtra and Telangana police.',
+    is_sensitive: true,
+  },
+]
+
+// ═══════════════════════════════════════════════════════════════════════
+// 3b. PRNG-GENERATED CASES — 130 cases
+// ═══════════════════════════════════════════════════════════════════════
+
+// FIR numbers reserved by narrative cases
+const RESERVED_FIR_NUMS = new Set([147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163])
+
+let _firCounter = 18 // PRNG cases start from FIR 0018
+
+function nextPrngFirNum(): number {
+  while (RESERVED_FIR_NUMS.has(_firCounter)) _firCounter++
+  return _firCounter++
+}
+
+const PRNG_CASES: DemoCase[] = Array.from({ length: 130 }, (_, i) => {
   const crimeType = weightedPick(CRIME_WEIGHTS).type
   const district = weightedPick(DISTRICT_WEIGHTS).dist
   const status = weightedPick(STATUS_WEIGHTS).status
   const priority = weightedPick(PRIORITY_WEIGHTS).priority
   const monthsAgo = Math.floor(rand() * 12)
 
-  // Occurrence always before complaint
   const occurrenceDate = genDatetime(monthsAgo)
-  const complaintDelay = Math.floor(rand() * 3) // 0-2 days after occurrence
+  const complaintDelay = Math.floor(rand() * 3)
   const complaintDate = genDatetime(Math.max(0, monthsAgo - complaintDelay))
 
   const distRecord = getDistrictMap().get(district)!
 
   const isSensitive = SENSITIVE_CRIMES.has(crimeType)
 
-  // Risk score: high for sensitive crimes, scales with priority otherwise
   let riskScore: number
   if (isSensitive) {
     riskScore = 70 + Math.floor(rand() * 30)
@@ -379,9 +710,11 @@ export const DEMO_CASES: DemoCase[] = Array.from({ length: 150 }, (_, i) => {
     riskScore = Math.floor(rand() * 25)
   }
 
+  const firNum = nextPrngFirNum()
+
   return {
-    ROWID: `case-${String(i + 1).padStart(4, '0')}`,
-    fir_number: `FIR/2025/KSP/${String(i + 1).padStart(4, '0')}`,
+    ROWID: `case-${String(i + 18).padStart(4, '0')}`,
+    fir_number: `FIR/2025/KSP/${String(firNum).padStart(4, '0')}`,
     crime_type_rowid: crimeType,
     district_rowid: district,
     occurrence_datetime: occurrenceDate,
@@ -397,6 +730,9 @@ export const DEMO_CASES: DemoCase[] = Array.from({ length: 150 }, (_, i) => {
     is_sensitive: isSensitive || priority === 'Critical',
   }
 })
+
+// ── Combine: narrative first, then PRNG ──
+export const DEMO_CASES: DemoCase[] = [...NARRATIVE_CASES, ...PRNG_CASES]
 
 // ═══════════════════════════════════════════════════════════════════════
 // 4. OFFICERS — 25 KSP officers
@@ -465,50 +801,14 @@ export const DEMO_OFFICERS: DemoOfficer[] = OFFICER_DATA.map((officer, i) => {
 })
 
 // ═══════════════════════════════════════════════════════════════════════
-// 5. SUSPECTS — 60 named suspects
+// 5. SUSPECTS — 71 named suspects (15 narrative + 56 PRNG-generated)
 // ═══════════════════════════════════════════════════════════════════════
-
-const SUSPECT_DATA: Array<{ name: string; gender: 'Male' | 'Female' }> = [
-  { name: 'Raju M', gender: 'Male' }, { name: 'Suresh K', gender: 'Male' },
-  { name: 'Manoj T', gender: 'Male' }, { name: 'Kiran P', gender: 'Male' },
-  { name: 'Venkat R', gender: 'Male' }, { name: 'Ganesh N', gender: 'Male' },
-  { name: 'Prabhu S', gender: 'Male' }, { name: 'Mohan D', gender: 'Male' },
-  { name: 'Ramesh B', gender: 'Male' }, { name: 'Siddharth J', gender: 'Male' },
-  { name: 'Ajay V', gender: 'Male' }, { name: 'Deepak G', gender: 'Male' },
-  { name: 'Naveen A', gender: 'Male' }, { name: 'Sanjay H', gender: 'Male' },
-  { name: 'Rahul M', gender: 'Male' }, { name: 'Vikram P', gender: 'Male' },
-  { name: 'Anand K', gender: 'Male' }, { name: 'Srinivas T', gender: 'Male' },
-  { name: 'Mahesh R', gender: 'Male' }, { name: 'Harsha V', gender: 'Male' },
-  { name: 'Chandra B', gender: 'Male' }, { name: 'Dinesh S', gender: 'Male' },
-  { name: 'Satish N', gender: 'Male' }, { name: 'Girish P', gender: 'Male' },
-  { name: 'Pradeep K', gender: 'Male' }, { name: 'Kumaraswamy R', gender: 'Male' },
-  { name: 'Basavaraj M', gender: 'Male' }, { name: 'Thimme Gowda S', gender: 'Male' },
-  { name: 'Lakshmana C', gender: 'Male' }, { name: 'Nanjaiah B', gender: 'Male' },
-  { name: 'Munirathna N', gender: 'Male' }, { name: 'Channabasava H', gender: 'Male' },
-  { name: 'Shivakumar D', gender: 'Male' }, { name: 'Ranganna K', gender: 'Male' },
-  { name: 'Karigowda B', gender: 'Male' }, { name: 'Mallikarjuna P', gender: 'Male' },
-  { name: 'Virupaksha G', gender: 'Male' }, { name: 'Chennabasava R', gender: 'Male' },
-  { name: 'Ningappa S', gender: 'Male' }, { name: 'Doddanna M', gender: 'Male' },
-  { name: 'Siddu M', gender: 'Male' }, { name: 'Krishna B', gender: 'Male' },
-  { name: 'Gowri S', gender: 'Female' }, { name: 'Geetha L', gender: 'Female' },
-  { name: 'Priya M', gender: 'Female' }, { name: 'Latha R', gender: 'Female' },
-  { name: 'Savitha K', gender: 'Female' }, { name: 'Nirmala D', gender: 'Female' },
-  { name: 'Usha N', gender: 'Female' }, { name: 'Padma P', gender: 'Female' },
-  { name: 'Yellamma T', gender: 'Female' }, { name: 'Akka M', gender: 'Female' },
-  { name: 'Bhavani R', gender: 'Female' }, { name: 'Mahadevi S', gender: 'Female' },
-  { name: 'Chennamma K', gender: 'Female' }, { name: 'Lakshmi B', gender: 'Female' },
-  { name: 'Sarojamma N', gender: 'Female' }, { name: 'Muthulakshmi P', gender: 'Female' },
-  { name: 'Puttaraju M', gender: 'Male' }, { name: 'Basavarajappa T', gender: 'Male' },
-  { name: 'Chikka R', gender: 'Male' }, { name: 'Gangamma H', gender: 'Female' },
-]
 
 const OCCUPATIONS = [
   'Unemployed', 'Daily Wage Labourer', 'Driver', 'Auto Rickshaw Driver',
   'Construction Worker', 'Farmer', 'Shopkeeper', 'Tailor', 'Painter',
   'Electrician', 'Plumber', 'Carpenter', 'Street Vendor', 'Security Guard',
 ]
-
-const ARREST_STATUSES = ['Arrested', 'Absconding', 'Released on Bail', 'In Custody', 'Surrendered']
 
 export interface DemoSuspect {
   ROWID: string
@@ -522,27 +822,107 @@ export interface DemoSuspect {
   is_repeat_offender: boolean
 }
 
-export const DEMO_SUSPECTS: DemoSuspect[] = SUSPECT_DATA.map((data, i) => {
+// ── 5a. NARRATIVE SUSPECTS — 15 hardcoded suspects ──
+
+const NARRATIVE_SUSPECTS: DemoSuspect[] = [
+  // Arc 1: Operation Black Lotus (7 suspects)
+  { ROWID: 'susp-001', case_rowid: 'case-0001', suspect_name: 'Ravi Shetty', gender: 'Male', age: '34', address: 'No. 47, 2nd Cross, Padmanabhanagar, Bengaluru', occupation: 'Real Estate Agent', arrest_status: 'Absconding', is_repeat_offender: true },
+  { ROWID: 'susp-002', case_rowid: 'case-0002', suspect_name: 'Imtiaz Ahmed', gender: 'Male', age: '29', address: 'No. 112, Kazi Street, Nazarbad, Mysuru', occupation: 'Transport Contractor', arrest_status: 'Absconding', is_repeat_offender: false },
+  { ROWID: 'susp-003', case_rowid: 'case-0001', suspect_name: 'Pradeep Gowda', gender: 'Male', age: '38', address: 'No. 23, 7th Main, Jayanagar 4th Block, Bengaluru', occupation: 'Unemployed', arrest_status: 'Arrested', is_repeat_offender: true },
+  { ROWID: 'susp-004', case_rowid: 'case-0003', suspect_name: 'Farooq Patel', gender: 'Male', age: '42', address: 'No. 8, Kasaragod Road, Surathkal, Mangaluru', occupation: 'Fisheries Worker', arrest_status: 'Absconding', is_repeat_offender: false },
+  // Arc 1 additional suspects
+  { ROWID: 'susp-008', case_rowid: 'case-0004', suspect_name: 'Venkateshwara Rao K. Indiranagar', gender: 'Male', age: '45', address: 'No. 156, 12th Main, Indiranagar, Bengaluru', occupation: 'Chartered Accountant', arrest_status: 'Arrested', is_repeat_offender: false },
+  { ROWID: 'susp-009', case_rowid: 'case-0002', suspect_name: 'Ganesh Bhat S. Mangaluru', gender: 'Male', age: '31', address: 'No. 67, Car Street, Kodialbail, Mangaluru', occupation: 'Driver', arrest_status: 'Absconding', is_repeat_offender: false },
+  { ROWID: 'susp-010', case_rowid: 'case-0005', suspect_name: 'Naveen Sharma R. Jayanagar', gender: 'Male', age: '26', address: 'No. 34, 9th Cross, Jayanagar 3rd Block, Bengaluru', occupation: 'IT Professional', arrest_status: 'In Custody', is_repeat_offender: false },
+
+  // Arc 2: Majestic Pickpocket Ring (6 suspects)
+  { ROWID: 'susp-005', case_rowid: 'case-0007', suspect_name: 'Mohd. Irfan', gender: 'Male', age: '27', address: 'No. 156, Pottery Road, Shivajinagar, Bengaluru', occupation: 'Auto Rickshaw Driver', arrest_status: 'Absconding', is_repeat_offender: true },
+  { ROWID: 'susp-006', case_rowid: 'case-0008', suspect_name: 'Kiran Reddy B', gender: 'Male', age: '24', address: 'No. 89, 2nd Cross, Malleshwaram, Bengaluru', occupation: 'Unemployed', arrest_status: 'Released on Bail', is_repeat_offender: true },
+  // Arc 2 additional suspects
+  { ROWID: 'susp-011', case_rowid: 'case-0010', suspect_name: 'Raju Naik T. Yeshwanthpur', gender: 'Male', age: '23', address: 'No. 45, Peenya Industrial Area, Bengaluru', occupation: 'Daily Wage Labourer', arrest_status: 'Arrested', is_repeat_offender: false },
+  { ROWID: 'susp-012', case_rowid: 'case-0009', suspect_name: 'Lakshmi Devi K. Kengeri', gender: 'Female', age: '32', address: 'No. 78, Kengeri Satellite Town, Bengaluru', occupation: 'Household Help', arrest_status: 'Arrested', is_repeat_offender: false },
+  { ROWID: 'susp-013', case_rowid: 'case-0013', suspect_name: 'Suresh Gowda M. Rajajinagar', gender: 'Male', age: '28', address: 'No. 112, 4th Block, Rajajinagar, Bengaluru', occupation: 'Street Vendor', arrest_status: 'Released on Bail', is_repeat_offender: false },
+  { ROWID: 'susp-014', case_rowid: 'case-0011', suspect_name: 'Akbar Ali S. Austin Town', gender: 'Male', age: '25', address: 'No. 23, Mosque Road, Austin Town, Bengaluru', occupation: 'Auto Rickshaw Driver', arrest_status: 'Absconding', is_repeat_offender: true },
+
+  // Arc 3: Kalaburagi Murder Series (2 suspects)
+  { ROWID: 'susp-007', case_rowid: 'case-0015', suspect_name: 'Siddu M alias Siddheshwar', gender: 'Male', age: '31', address: 'Jalihal Village, Sedam Taluk, Kalaburagi District', occupation: 'Agricultural Labourer', arrest_status: 'Absconding', is_repeat_offender: true },
+  // Arc 3 additional suspect
+  { ROWID: 'susp-015', case_rowid: 'case-0016', suspect_name: 'Mahesh T. Jalihal', gender: 'Male', age: '28', address: 'Jalihal Village, Sedam Taluk, Kalaburagi District', occupation: 'Agricultural Labourer', arrest_status: 'Arrested', is_repeat_offender: false },
+]
+
+// ── 5b. PRNG-GENERATED SUSPECTS — 56 suspects with Karnataka-specific names ──
+
+const KARNATAKA_MALE_FIRST = [
+  'Basavarajappa', 'Chennabasava', 'Puttaraju', 'Thimme Gowda', 'Munirathna',
+  'Gangadhara', 'Shivarathna', 'Basavaraj', 'Mahadeva', 'Channabasava',
+  'Lakshmana', 'Nanjaiah', 'Virupaksha', 'Doddanna', 'Ningappa',
+  'Karigowda', 'Mallikarjuna', 'Ranganna', 'Shivakumar', 'Siddegowda',
+  'Kempaiah', 'Muniswamy', 'Gowrish', 'Basava', 'Kariyappa',
+  'Hanumanthappa', 'Rudresh', 'Prasanna', 'Vinay', 'Santhosh',
+  'Gururaj', 'Chidanand', 'Ramesh', 'Dinesh', 'Suresh',
+  'Prakash', 'Manjunath', 'Venkatesh', 'Raghavendra', 'Harish',
+]
+
+const KARNATAKA_FEMALE_FIRST = [
+  'Gangamma', 'Bhavani', 'Mahadevi', 'Chennamma', 'Lakshmi',
+  'Sarojamma', 'Muthulakshmi', 'Yashoda', 'Puttamma', 'Nagamma',
+  'Thayamma', 'Muddamma', 'Kempamma', 'Lakshmamma', 'Siddamma',
+  'Munamma', 'Basamma', 'Kamalamma', 'Neelamma', 'Akamma',
+  'Padmavathi', 'Savithramma', 'Nandini', 'Kavitha', 'Meenakshi',
+  'Annapurna', 'Sowbhagya', 'Vasanthi', 'Bharathi', 'Geethanjali',
+]
+
+const KARNATAKA_INITIALS = ['T', 'R', 'M', 'S', 'N', 'H', 'K', 'B', 'P', 'G', 'D', 'V', 'A', 'J', 'C']
+
+const KARNATAKA_PLACE_SURNAMES = [
+  'Mallesh', 'Koppal', 'Hadli', 'Bellary', 'Ramanagara',
+  'Chitradurga', 'Shivamogga', 'Hassan', 'Mandya', 'Mysuru',
+  'Tumakuru', 'Kolar', 'Davanagere', 'Haveri', 'Dharwad',
+  'Belagavi', 'Raichur', 'Ballari', 'Udupi', 'Chikkamagaluru',
+  'Gadag', 'Bagalkot', 'Bidar', 'Kalaburagi', 'Vijayapura',
+  'Yadgir', 'Kodagu', 'Chamarajanagar', 'Chikballapur',
+]
+
+function genKarnatakaName(gender: 'Male' | 'Female'): string {
+  const first = gender === 'Male' ? pick(KARNATAKA_MALE_FIRST) : pick(KARNATAKA_FEMALE_FIRST)
+  const initial = pick(KARNATAKA_INITIALS)
+  const place = pick(KARNATAKA_PLACE_SURNAMES)
+  return `${first} ${initial}. ${place}`
+}
+
+const ARREST_STATUS_WEIGHTS = [
+  { status: 'Absconding', w: 30 },
+  { status: 'Arrested', w: 25 },
+  { status: 'Released on Bail', w: 20 },
+  { status: 'In Custody', w: 15 },
+  { status: 'Surrendered', w: 10 },
+]
+
+const PRNG_SUSPECTS: DemoSuspect[] = Array.from({ length: 56 }, (_, i) => {
   const caseIdx = Math.floor(rand() * DEMO_CASES.length)
   const c = DEMO_CASES[caseIdx]
   const isRepeat = rand() < 0.15
   const districtName = getDistrictMap().get(c.district_rowid)?.district_name ?? 'Unknown'
+  const gender: 'Male' | 'Female' = rand() < 0.75 ? 'Male' : 'Female'
   const age = 18 + Math.floor(rand() * 45)
   return {
-    ROWID: `susp-${i + 1}`,
+    ROWID: `susp-${i + 16}`,
     case_rowid: c.ROWID,
-    suspect_name: data.name,
-    gender: data.gender,
+    suspect_name: genKarnatakaName(gender),
+    gender,
     age: String(age),
     address: `${Math.floor(rand() * 200) + 1}, ${pick(PLACES_GENERIC)}, ${districtName}`,
     occupation: pick(OCCUPATIONS),
-    arrest_status: pick(ARREST_STATUSES),
+    arrest_status: weightedPick(ARREST_STATUS_WEIGHTS).status,
     is_repeat_offender: isRepeat,
   }
 })
 
+// ── Combine: narrative first, then PRNG ──
+export const DEMO_SUSPECTS: DemoSuspect[] = [...NARRATIVE_SUSPECTS, ...PRNG_SUSPECTS]
+
 // ═══════════════════════════════════════════════════════════════════════
-// 6. ARRESTS — 40 arrest records
+// 6. ARRESTS — 37 arrest records (3 narrative + 34 PRNG-generated)
 // ═══════════════════════════════════════════════════════════════════════
 
 export interface DemoArrest {
@@ -555,13 +935,47 @@ export interface DemoArrest {
   arresting_officer_rowid: string
 }
 
-export const DEMO_ARRESTS: DemoArrest[] = Array.from({ length: 40 }, (_, i) => {
+// ── 6a. NARRATIVE ARRESTS — 3 hardcoded arrests ──
+
+const NARRATIVE_ARRESTS: DemoArrest[] = [
+  {
+    ROWID: 'arr-1',
+    case_rowid: 'case-0001',
+    accused_rowid: 'susp-003',
+    arrest_type: 'Arrest',
+    arrest_datetime: narrativeDate(2, 14, 6, 0),
+    arrest_location: 'No. 23, 7th Main, Jayanagar 4th Block, Bengaluru',
+    arresting_officer_rowid: 'off-3',
+  },
+  {
+    ROWID: 'arr-2',
+    case_rowid: 'case-0010',
+    accused_rowid: 'susp-011',
+    arrest_type: 'Arrest',
+    arrest_datetime: narrativeDate(0, 28, 16, 30),
+    arrest_location: 'City Railway Station, Bengaluru',
+    arresting_officer_rowid: 'off-2',
+  },
+  {
+    ROWID: 'arr-3',
+    case_rowid: 'case-0016',
+    accused_rowid: 'susp-015',
+    arrest_type: 'Arrest',
+    arrest_datetime: daysBeforeNow(3, 14, 0),
+    arrest_location: 'Twin Cities Bus Stand, Vijayapura',
+    arresting_officer_rowid: 'off-10',
+  },
+]
+
+// ── 6b. PRNG-GENERATED ARRESTS — 34 arrests ──
+
+const PRNG_ARRESTS: DemoArrest[] = Array.from({ length: 34 }, (_, i) => {
   const caseIdx = Math.floor(rand() * DEMO_CASES.length)
   const c = DEMO_CASES[caseIdx]
   return {
-    ROWID: `arr-${i + 1}`,
+    ROWID: `arr-${i + 4}`,
     case_rowid: c.ROWID,
-    accused_rowid: `susp-${i + 1}`,
+    accused_rowid: `susp-${Math.floor(rand() * DEMO_SUSPECTS.length) + 1}`,
     arrest_type: rand() > 0.3 ? 'Arrest' : 'Surrender',
     arrest_datetime: genDatetime(Math.floor(rand() * 6)),
     arrest_location: c.place_of_occurrence,
@@ -569,8 +983,11 @@ export const DEMO_ARRESTS: DemoArrest[] = Array.from({ length: 40 }, (_, i) => {
   }
 })
 
+// ── Combine ──
+export const DEMO_ARRESTS: DemoArrest[] = [...NARRATIVE_ARRESTS, ...PRNG_ARRESTS]
+
 // ═══════════════════════════════════════════════════════════════════════
-// 7. CHARGESHEETS — 30 chargesheet filings
+// 7. CHARGESHEETS — 28 chargesheet filings (PRNG-generated)
 // ═══════════════════════════════════════════════════════════════════════
 
 const COURTS = [
@@ -612,7 +1029,7 @@ const CHARGESHEET_ELIGIBLE = DEMO_CASES.filter(
   (c) => c.case_status === 'Closed' || c.case_status === 'Charge Sheet Filed'
 )
 
-export const DEMO_CHARGESHEETS: DemoChargesheet[] = Array.from({ length: 30 }, (_, i) => {
+export const DEMO_CHARGESHEETS: DemoChargesheet[] = Array.from({ length: 28 }, (_, i) => {
   const c = CHARGESHEET_ELIGIBLE[i % CHARGESHEET_ELIGIBLE.length]
   return {
     ROWID: `cs-${i + 1}`,
@@ -624,3 +1041,43 @@ export const DEMO_CHARGESHEETS: DemoChargesheet[] = Array.from({ length: 30 }, (
     filing_status: rand() > 0.2 ? 'Filed' : 'Under Review',
   }
 })
+
+// ═══════════════════════════════════════════════════════════════════════
+// 8. NARRATIVE ARCS — 3 investigation story arcs
+// ═══════════════════════════════════════════════════════════════════════
+
+export const DEMO_NARRATIVE_ARCS = [
+  {
+    id: 'operation-black-lotus',
+    name: 'Operation Black Lotus',
+    type: 'Cross-District Narcotics Ring',
+    status: 'Active Investigation',
+    caseIds: ['case-0001', 'case-0002', 'case-0003', 'case-0004', 'case-0005', 'case-0006'],
+    suspectNames: ['Ravi Shetty', 'Imtiaz Ahmed', 'Pradeep Gowda', 'Farooq Patel'],
+    districts: ['Bengaluru Urban', 'Mysuru', 'Dakshina Kannada'],
+    leadOfficer: 'Arun Gowda H, SHO',
+    description: 'Inter-district narcotics and arms trafficking network operating between coastal Karnataka and Bengaluru. Six FIRs registered across three districts. Kingpin Ravi Shetty remains absconding. Financial trail shows ₹3.8 crore in suspicious transactions through shell companies.',
+  },
+  {
+    id: 'majestic-pickpocket-ring',
+    name: 'The Majestic Pickpocket Ring',
+    type: 'Organized Chain Snatching Syndicate',
+    status: 'Active Investigation',
+    caseIds: ['case-0007', 'case-0008', 'case-0009', 'case-0010', 'case-0011', 'case-0012', 'case-0013', 'case-0014'],
+    suspectNames: ['Mohd. Irfan', 'Kiran Reddy B'],
+    districts: ['Bengaluru Urban'],
+    leadOfficer: 'Priya Sharma M, CI',
+    description: 'Organized chain snatching and theft ring operating in central Bengaluru during peak hours (10:00-14:00). Eight FIRs with identical MO — two-wheeler approach, snatch and flee. CCTV identifies recurring vehicle: Honda Activa KA-01-EJ-4521. Primary accused Mohd. Irfan remains absconding.',
+  },
+  {
+    id: 'kalaburagi-murder-series',
+    name: 'Kalaburagi Murder Series',
+    type: 'Serial Homicide Investigation',
+    status: 'CRITICAL — Active Manhunt',
+    caseIds: ['case-0015', 'case-0016', 'case-0017'],
+    suspectNames: ['Siddu M alias Siddheshwar'],
+    districts: ['Kalaburagi', 'Vijayapura'],
+    leadOfficer: 'Jagadish Patil S, SP',
+    description: 'Three violent attacks (2 murders, 1 attempted murder) in 47 days across Kalaburagi and Vijayapura. Identical MO: blunt weapon, right-handed attacker, late-night (22:00-01:00), poorly lit areas. AFIS match confirms single suspect. Inter-state alert issued.',
+  },
+] as const

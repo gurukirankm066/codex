@@ -42,40 +42,40 @@ const TAB_LABELS: Record<string, string> = {
 
 const QUICK_ACTIONS: QuickAction[] = [
   {
-    label: 'Understanding the Graph',
+    label: 'Graph Legend',
     color: '#10b981',
     question: 'What do the shapes and colors in the Intelligence Graph mean?',
-    answer: `The Intelligence Graph maps every entity as a traversable node:\n\n• **Circles** (colored) = Suspects — red = absconding, green = arrested, amber = released on bail, blue = in custody\n• **Rounded rectangles** = FIR Cases — color reflects priority (red = Critical, amber = High, yellow = Medium)\n• **Diamonds** (blue) = Districts where crimes occurred\n• **Hexagons** (amber) = Officers who made arrests\n• **Pills** (colored) = Crime types\n\n**Node size** indicates connectedness — larger nodes have more links. Green lines between suspects mean they share a case (co-accused). Click any node to open its full dossier.`,
+    answer: `The network graph maps entities as nodes:\n\n• **Circles** = Suspects (red = absconding, green = arrested, amber = bail, blue = custody)\n• **Rounded rectangles** = FIR cases (red = Critical, amber = High, yellow = Medium priority)\n• **Diamonds** = Districts of occurrence\n• **Hexagons** = Arresting officers\n• **Pills** = Offence categories\n\nNode size reflects number of links. Green lines between suspects indicate co-accused in a shared FIR. Click any node for subject dossier.`,
   },
   {
     label: 'Search & Navigate',
     color: '#60a5fa',
-    question: 'How do I search and navigate the graph?',
-    answer: `**Search:** Type a suspect name, FIR number, or officer name in the search bar (top-left). Results appear in a dropdown — click one to fly directly to that node.\n\n**Navigation:**\n• **Scroll** (mouse wheel) to zoom in/out\n• **Click + drag** on empty space to pan the canvas\n• **Click + drag** a node to reposition it\n• **Click** any node to select it and view its dossier on the right\n• **Click** empty space to deselect\n• **Filter pills** (top-right) toggle entity types on/off to isolate patterns`,
+    question: 'Graph search and navigation',
+    answer: `Type a suspect name, FIR number, or IO name in the search bar. Click a result to fly to that node. Scroll to zoom, click and drag on empty space to pan, drag a node to reposition. Click a node for its dossier; click empty space to deselect. Filter pills (top-right) toggle entity types on/off.`,
   },
   {
-    label: 'AI Risk Score',
+    label: 'Threat Score',
     color: '#f59e0b',
     question: 'What does the AI Risk Score mean?',
-    answer: `The **AI Risk Score** (0-100) is assigned to every FIR case based on:\n\n• Crime severity and IPC section\n• Suspect profile (repeat offender, absconding status)\n• Geographic pattern (cross-district involvement)\n• Case age and investigation velocity\n\n**>= 70** = High risk — prioritize for immediate attention\n**40-69** = Moderate — monitor investigation progress\n**< 40** = Standard — normal investigation timeline\n\nThe score is visible in the case dossier panel when you click a FIR node, or in the FIR Registry.`,
+    answer: `The **Threat Assessment Score** (0-100) is assigned to every FIR based on crime severity, suspect profile (repeat/absconding), cross-district involvement, and investigation velocity.\n\n**70 and above** = High risk — immediate attention required\n**40-69** = Moderate — monitor progress\n**Below 40** = Standard — normal timeline\n\nVisible in FIR dossier and registry.`,
   },
   {
     label: 'Geo Intelligence Map',
     color: '#38bdf8',
-    question: 'How do I use the Geo Intelligence map?',
-    answer: `The **Geo Intelligence** tab shows an interactive choropleth map of all 31 Karnataka districts.\n\n• **Color intensity** on each district reflects total crime volume\n• **Hover** any district for a quick stats tooltip (cases, arrests, absconders)\n• **Click** a district to drill down — see crime type breakdown, top FIR cases, and linked suspects\n• Use the **date range filter** to analyze crime patterns over specific time periods\n\nThis is your primary tool for identifying geographic hotspots and resource allocation.`,
+    question: 'District map usage',
+    answer: `Choropleth map of 31 Karnataka districts. Color intensity reflects crime volume. Hover for stats, click for drill-down to view offence breakdown, recent FIRs, and identified accused.`,
   },
   {
     label: 'FIR Registry',
     color: '#a78bfa',
-    question: 'How do I use the FIR Registry?',
-    answer: `The **FIR Registry** is your complete searchable case database.\n\n• **Search** by FIR number, suspect name, or location using the search bar\n• **Filter** by case status (Open, Under Investigation, Closed, Charge Sheet Filed), priority, crime type, or district\n• **Click** any FIR row to expand full case details: linked suspects, arrest records, investigating officer, and AI assessment\n• **Sort** any column by clicking the column header\n\nUse this tab when you need to look up a specific case or filter the entire database.`,
+    question: 'FIR database search',
+    answer: `The **FIR Registry** is your complete searchable case database.\n\n• **Search** by FIR number, suspect name, or location using the search bar\n• **Filter** by case status (Open, Under Investigation, Closed, Charge Sheet Filed), priority, crime type, or district\n• **Click** any FIR row to expand full case details: linked suspects, arrest records, investigating officer, and AI assessment\n• **Sort** any column by clicking the column header`,
   },
   {
     label: 'Repeat Offenders',
     color: '#ef4444',
-    question: 'How does the system track repeat offenders?',
-    answer: `CrimeSight automatically flags **repeat offenders** across multiple tabs:\n\n• **Link Analysis > Repeat Offenders** sub-tab — full table with search, showing repeat count, crime types, districts, and arrest status\n• **Intelligence Graph** — repeat offenders appear as larger nodes with a dashed red ring around them\n• **Link Analysis > Cross-District** sub-tab — suspects operating across multiple districts\n\nIn the graph, green lines between suspects indicate they are co-accused in the same case, helping you identify criminal networks.`,
+    question: 'Repeat offender tracking',
+    answer: `System flags repeat offenders across multiple tabs:\n\n• **Link Analysis > Repeat Offenders** — table with repeat count, offence types, districts, arrest status\n• **Network Graph** — repeat offenders shown as larger nodes with a dashed red ring\n• **Link Analysis > Cross-District** — suspects operating across multiple districts\n\nGreen lines between suspects = co-accused in the same FIR.`,
   },
 ]
 
@@ -193,7 +193,7 @@ export default function HelpWidget() {
   }, [])
 
   // Build welcome message based on current tab
-  const welcomeMessage = `Welcome to CrimeSight AI. You are currently on the **${TAB_LABELS[activeTab] || activeTab}** tab.\n\nI can help you navigate the platform, understand features, and answer questions. Tap a topic below or type your question.`
+  const welcomeMessage = `CrimeSight v2.0 — SCRB Help Desk\n\nCurrent module: **${TAB_LABELS[activeTab] || activeTab}**. Select a topic below or enter your query.`
 
   return (
     <>
@@ -252,7 +252,7 @@ export default function HelpWidget() {
                 </div>
                 <div>
                   <p className="text-[11px] font-semibold text-white tracking-wide">CrimeSight AI</p>
-                  <p className="text-[9px] text-slate-500 tracking-wide">Platform Assistant</p>
+                  <p className="text-[9px] text-slate-500 tracking-wide">SCRB Help Desk</p>
                 </div>
               </div>
               <div className="flex items-center gap-1">

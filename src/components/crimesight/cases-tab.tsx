@@ -98,7 +98,7 @@ export default function CasesTab() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-slate-500" />
           <Input
-            placeholder="Search FIR number, crime type, location..."
+            placeholder="Search by FIR number, offence type, or location..."
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1) }}
             className="pl-9 h-9 text-xs bg-white/[0.03] border-white/[0.08] focus:border-emerald-500/30 rounded-lg transition-all"
@@ -332,7 +332,7 @@ export default function CasesTab() {
 
       <div className="flex items-center justify-between mt-4 text-xs">
         <span className="text-slate-400 tabular-nums">
-          Showing {(page - 1) * ITEMS_PER_PAGE + 1}–{Math.min(page * ITEMS_PER_PAGE, filtered.length)} of {filtered.length}
+          Showing {(page - 1) * ITEMS_PER_PAGE + 1}–{Math.min(page * ITEMS_PER_PAGE, filtered.length)} of {filtered.length} registered cases
         </span>
         <div className="flex gap-1.5">
           <Button variant="outline" size="sm" className="h-7 px-3 text-[10px] border-white/10 hover:bg-emerald-500/10 hover:border-emerald-500/30" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>

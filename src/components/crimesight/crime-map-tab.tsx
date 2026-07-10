@@ -200,9 +200,9 @@ export default function CrimeMapTab() {
     const s = dashboardStats
     if (!s) return []
     return [
-      { label: 'Total Cases', value: s.totalCases, icon: Gavel, color: 'text-red-400' },
+      { label: 'Registered FIRs', value: s.totalCases, icon: Gavel, color: 'text-red-400' },
       { label: 'Active Investigations', value: s.activeInvestigations, icon: Radio, color: 'text-amber-400' },
-      { label: 'Arrests', value: s.arrests, icon: Shield, color: 'text-emerald-400' },
+      { label: 'Arrests Made', value: s.arrests, icon: Shield, color: 'text-emerald-400' },
       { label: 'Chargesheets', value: s.chargesheets, icon: Users, color: 'text-cyan-400' },
     ]
   }, [dashboardStats])
@@ -442,7 +442,7 @@ export default function CrimeMapTab() {
                 <g className="pointer-events-none">
                   <rect x={tooltipPos.x + 12} y={tooltipPos.y - 14} width={Math.max(tooltipPos.name.length * 7 + 60, 120)} height={36} rx={6} fill="rgba(17,17,24,0.95)" stroke="rgba(255,255,255,0.1)" strokeWidth={0.5} />
                   <text x={tooltipPos.x + 20} y={tooltipPos.y + 2} fill="white" fontSize={11} fontWeight={600}>{tooltipPos.name}</text>
-                  <text x={tooltipPos.x + 20} y={tooltipPos.y + 16} fill="rgba(255,255,255,0.5)" fontSize={9}>{tooltipPos.cases} cases — Click to explore</text>
+                  <text x={tooltipPos.x + 20} y={tooltipPos.y + 16} fill="rgba(255,255,255,0.5)" fontSize={9}>{tooltipPos.cases} FIRs — Click to drill down</text>
                 </g>
               )}
             </svg>
@@ -453,7 +453,7 @@ export default function CrimeMapTab() {
             <div className="absolute inset-0 flex items-center justify-center bg-[#111118]/80 z-20">
               <div className="flex items-center gap-2 text-sm text-slate-400">
                 <div className="w-4 h-4 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-                Loading district data...
+                Loading district data…
               </div>
             </div>
           )}
@@ -512,15 +512,15 @@ export default function CrimeMapTab() {
 
                   <div className="grid grid-cols-2 gap-3 mt-3">
                     <div className="bg-white/[0.03] rounded-lg p-3">
-                      <p className="text-[10px] text-slate-500 uppercase tracking-wider">Total Cases</p>
+                      <p className="text-[10px] text-slate-500 uppercase tracking-wider">Registered FIRs</p>
                       <p className="text-lg font-bold text-white">{selectedDistrict.totalCases}</p>
                     </div>
                     <div className="bg-white/[0.03] rounded-lg p-3">
-                      <p className="text-[10px] text-slate-500 uppercase tracking-wider">Active</p>
+                      <p className="text-[10px] text-slate-500 uppercase tracking-wider">Open Investigations</p>
                       <p className="text-lg font-bold text-amber-400">{selectedDistrict.activeCases}</p>
                     </div>
                     <div className="bg-white/[0.03] rounded-lg p-3">
-                      <p className="text-[10px] text-slate-500 uppercase tracking-wider">Critical</p>
+                      <p className="text-[10px] text-slate-500 uppercase tracking-wider">High-Priority FIRs</p>
                       <p className="text-lg font-bold text-red-400">{selectedDistrict.criticalCases}</p>
                     </div>
                     <div className="bg-white/[0.03] rounded-lg p-3">
@@ -532,7 +532,7 @@ export default function CrimeMapTab() {
                   {/* Crime type breakdown */}
                   {selectedDistrict.byType && Object.keys(selectedDistrict.byType).length > 0 && (
                     <div className="mt-4">
-                      <p className="text-xs text-slate-500 uppercase tracking-wider mb-2">Crime Breakdown</p>
+                      <p className="text-xs text-slate-500 uppercase tracking-wider mb-2">Offence Classification</p>
                       <div className="space-y-2 max-h-32 overflow-y-auto custom-scrollbar pr-1">
                         {Object.entries(selectedDistrict.byType).sort(([, a], [, b]) => b - a).slice(0, 6).map(([type, count]) => {
                           const pct = selectedDistrict.totalCases > 0 ? (count / selectedDistrict.totalCases) * 100 : 0
@@ -556,7 +556,7 @@ export default function CrimeMapTab() {
               ) : (
                 <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-sm text-slate-500 py-8 text-center flex flex-col items-center gap-2">
                   <MapPin className="w-8 h-8 text-slate-700" />
-                  <p>Click a district on the map to explore</p>
+                  <p>Select a district for crime statistics and FIR breakdown</p>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -575,7 +575,7 @@ export default function CrimeMapTab() {
               {alerts.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-slate-600">
                   <AlertTriangle className="w-5 mb-2 opacity-40" />
-                  <p className="text-[11px]">No recent alerts</p>
+                  <p className="text-[11px]">No pending alerts</p>
                 </div>
               ) : (
                 <div className="divide-y divide-white/[0.03]">

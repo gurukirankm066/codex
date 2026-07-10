@@ -13,7 +13,7 @@ import {
 } from '@/lib/demo-data'
 import { useCrimeSightStore } from '@/lib/store'
 
-const SUBTABS = ['Crime Types', 'Districts', 'Time of Day', 'Monthly'] as const
+const SUBTABS = ['Offence Type', 'District-wise', 'Hourly Pattern', 'Monthly Trend'] as const
 
 const CHART_COLORS = ['#10b981', '#22d3ee', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316']
 
@@ -120,7 +120,7 @@ export default function TrendsTab() {
         <div className="flex items-center gap-2.5">
           <TrendingUp className="size-4 text-emerald-400" />
           <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">
-            Crime Analytics
+            Statistical Analysis — Crime Trend Report
           </h2>
         </div>
         <div className="flex items-center gap-2">
@@ -131,7 +131,7 @@ export default function TrendsTab() {
             onClick={clearDateRange}
             className={`text-[9px] px-2 py-0.5 rounded transition-colors ${hasDateFilter ? 'text-amber-400 hover:bg-amber-500/10' : 'text-slate-600 hover:text-slate-400'}`}
           >
-            {hasDateFilter ? 'Clear Filter' : 'All Time'}
+            {hasDateFilter ? 'Reset' : 'FY 2024-25'}
           </button>
         </div>
       </div>
@@ -157,10 +157,10 @@ export default function TrendsTab() {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-        <StatCard icon={Clock} label="Peak Hour" value={stats.peakHour} color="bg-red-500/20" />
-        <StatCard icon={ShieldAlert} label="Top Crime" value={stats.topType} color="bg-amber-500/20" />
-        <StatCard icon={MapPin} label="Top District" value={stats.topDistrict} color="bg-emerald-500/20" />
-        <StatCard icon={TrendingUp} label="Avg/Month" value={String(stats.avgMonthly)} color="bg-cyan-500/20" />
+        <StatCard icon={Clock} label="Peak Offence Window" value={stats.peakHour} color="bg-red-500/20" />
+        <StatCard icon={ShieldAlert} label="Predominant Offence" value={stats.topType} color="bg-amber-500/20" />
+        <StatCard icon={MapPin} label="Highest Crime Volume" value={stats.topDistrict} color="bg-emerald-500/20" />
+        <StatCard icon={TrendingUp} label="Monthly Registration Rate" value={String(stats.avgMonthly)} color="bg-cyan-500/20" />
       </div>
 
       <div className="flex gap-1 mb-4">
@@ -180,7 +180,7 @@ export default function TrendsTab() {
       <motion.div key={activeSub} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
         {activeSub === 0 && (
           <div className="chart-container">
-            <h3 className="text-xs font-semibold text-emerald-400/90 mb-4">Crime Type Distribution</h3>
+            <h3 className="text-xs font-semibold text-emerald-400/90 mb-4">Offence Classification — All Districts</h3>
             <ResponsiveContainer width="100%" height={400}>
               <BarChart data={crimeTypeData} layout="vertical" margin={{ left: 20, right: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
@@ -199,7 +199,7 @@ export default function TrendsTab() {
 
         {activeSub === 1 && (
           <div className="chart-container">
-            <h3 className="text-xs font-semibold text-emerald-400/90 mb-4">District Comparison — Top 12</h3>
+            <h3 className="text-xs font-semibold text-emerald-400/90 mb-4">District-wise Crime Volume — Top 12 Reporting Districts</h3>
             <ResponsiveContainer width="100%" height={400}>
               <BarChart data={districtData} margin={{ left: 10, right: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
@@ -216,7 +216,7 @@ export default function TrendsTab() {
 
         {activeSub === 2 && (
           <div className="chart-container">
-            <h3 className="text-xs font-semibold text-emerald-400/90 mb-4">24-Hour Crime Frequency Pattern</h3>
+            <h3 className="text-xs font-semibold text-emerald-400/90 mb-4">Offence Frequency by Hour of Day — All Districts</h3>
             <ResponsiveContainer width="100%" height={350}>
               <AreaChart data={hourlyData} margin={{ left: 10, right: 20 }}>
                 <defs>
@@ -238,7 +238,7 @@ export default function TrendsTab() {
 
         {activeSub === 3 && (
           <div className="chart-container">
-            <h3 className="text-xs font-semibold text-emerald-400/90 mb-4">Monthly Case Registration Trend</h3>
+            <h3 className="text-xs font-semibold text-emerald-400/90 mb-4">Monthly FIR Registration — Current Financial Year</h3>
             <ResponsiveContainer width="100%" height={350}>
               <LineChart data={monthlyData} margin={{ left: 10, right: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />

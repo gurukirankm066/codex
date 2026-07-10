@@ -257,7 +257,7 @@ export default function MostWantedTab() {
               Priority Targets
             </h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              High-risk individuals requiring immediate attention
+              Subjects flagged for immediate apprehension — SCRB Fugitive Tracking Cell
             </p>
           </div>
         </div>
@@ -299,7 +299,7 @@ export default function MostWantedTab() {
         {filteredTargets.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-slate-600 gap-2">
             <Crosshair className="size-5 opacity-40" />
-            <p className="text-[11px]">No targets match this filter</p>
+            <p className="text-[11px]">No subjects match current filter criteria</p>
           </div>
         ) : (
           <motion.div
@@ -380,7 +380,7 @@ export default function MostWantedTab() {
                     <div className="flex items-center justify-between">
                       <span className="text-[9px] text-slate-600 uppercase tracking-wider font-medium flex items-center gap-1">
                         <Shield className="size-2.5" />
-                        Risk Score
+                        Threat Level
                       </span>
                       <span className={`text-[10px] font-bold tabular-nums ${
                         riskScore >= 76 ? 'text-red-400' :
@@ -406,7 +406,7 @@ export default function MostWantedTab() {
                   <div className="flex items-center justify-between pt-2 border-t border-white/[0.04]">
                     <span className="text-[9px] text-slate-500 uppercase tracking-wider font-medium flex items-center gap-1">
                       <User className="size-2.5" />
-                      Linked Cases
+                      Associated FIRs
                     </span>
                     <span className="text-[11px] font-bold text-emerald-400 tabular-nums">
                       {linkedCases}

@@ -507,7 +507,7 @@ export default function AIAnalysisTab() {
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2.5">
           <Brain className="size-4 text-cyan-400" />
-          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Anomaly Detection</h2>
+          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Pattern Anomaly Report</h2>
           <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">
             Z-Score Analysis
           </Badge>
@@ -524,7 +524,7 @@ export default function AIAnalysisTab() {
           className="bg-cyan-600 hover:bg-cyan-500 text-white gap-2 font-medium transition-all"
         >
           <Brain className="size-4" />
-          {scanning ? 'Scanning...' : 'Run Analysis'}
+          {scanning ? 'Assessing...' : 'Run Assessment'}
         </Button>
         {scanning && (
           <div className="flex-1 max-w-md">
@@ -536,12 +536,12 @@ export default function AIAnalysisTab() {
                 transition={{ duration: 0.3 }}
               />
             </div>
-            <p className="text-[10px] text-cyan-400/60 mt-1 font-mono">Analyzing {DEMO_CASES.length} cases across 31 districts...</p>
+            <p className="text-[10px] text-cyan-400/60 mt-1 font-mono">Assessing {DEMO_CASES.length} FIRs across 31 districts...</p>
           </div>
         )}
         {anomaliesVisible && (
           <Badge variant="outline" className="text-emerald-400 border-emerald-500/20 bg-emerald-500/5 text-[10px]">
-            {computedAnomalies.length} anomalies detected
+            {computedAnomalies.length} anomalies flagged
           </Badge>
         )}
       </div>
@@ -570,7 +570,7 @@ export default function AIAnalysisTab() {
                       <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">{a.type}</Badge>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[8px] font-mono text-violet-400/60 bg-violet-500/10 border border-violet-500/15 rounded px-1.5 py-0.5">AI</span>
+                      <span className="text-[8px] font-mono text-violet-400/60 bg-violet-500/10 border border-violet-500/15 rounded px-1.5 py-0.5">SCRB</span>
                       <span className="text-[9px] text-slate-600">{a.timestamp}</span>
                     </div>
                   </div>
@@ -591,7 +591,7 @@ export default function AIAnalysisTab() {
       <div className="flex items-center justify-between mb-5 mt-8">
         <div className="flex items-center gap-2.5">
           <Shield className="size-4 text-red-400" />
-          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Risk Assessment</h2>
+          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Case Risk Scoring</h2>
           <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">
             Score Distribution
           </Badge>
@@ -621,7 +621,7 @@ export default function AIAnalysisTab() {
       </div>
 
       <div className="space-y-2 mb-8">
-        <p className="text-[10px] text-slate-500 uppercase tracking-wider font-medium mb-3">Top 5 Highest Risk Cases</p>
+        <p className="text-[10px] text-slate-500 uppercase tracking-wider font-medium mb-3">Top 5 Highest Risk FIRs</p>
         {topRiskCases.map((c, i) => (
           <motion.div
             key={c.ROWID}
@@ -654,7 +654,7 @@ export default function AIAnalysisTab() {
       <div className="flex items-center justify-between mb-5 mt-8">
         <div className="flex items-center gap-2.5">
           <Zap className="size-4 text-violet-400" />
-          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Predictive Insights</h2>
+          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">AI Risk Assessment — SCRB Intelligence Wing</h2>
           <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">
             Statistical Computing
           </Badge>

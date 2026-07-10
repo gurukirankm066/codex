@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Shield, BarChart3, TrendingUp, GitBranch, Target, FileText, Brain, Map, Clock,
-  Radio, Lock, Eye, Search, AlertTriangle, Zap
+  Radio, Lock, Search, AlertTriangle, Zap
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import CrimeMapTab from '@/components/crimesight/crime-map-tab'
@@ -42,7 +42,7 @@ const GEOJSON_TO_DB: Record<string, string> = {
 const tabs = [
   { value: 'map', label: 'Geo Intelligence', icon: Map, shortLabel: 'GEO' },
   { value: 'dashboard', label: 'Command Center', icon: BarChart3, shortLabel: 'CMD' },
-  { value: 'trends', label: 'Crime Analytics', icon: TrendingUp, shortLabel: 'ANL' },
+  { value: 'trends', label: 'Statistical Cell', icon: TrendingUp, shortLabel: 'STAT' },
   { value: 'network', label: 'Link Analysis', icon: GitBranch, shortLabel: 'LNK' },
   { value: 'most-wanted', label: 'Priority Targets', icon: Target, shortLabel: 'TGT' },
   { value: 'cases', label: 'FIR Registry', icon: FileText, shortLabel: 'FIR' },
@@ -209,7 +209,7 @@ export default function Home() {
                     </Badge>
                   </div>
                   <p className="text-[10px] text-slate-500 tracking-wide">
-                    State Crime Records Bureau &mdash; SCRB
+                    State Crime Records Bureau, Bengaluru
                   </p>
                 </div>
               </div>
@@ -218,21 +218,21 @@ export default function Home() {
             {/* Center: KPIs */}
             <div className="hidden lg:flex items-center gap-5">
               {[
-                { label: 'Critical Alerts', value: newAlerts > 0 ? `${3 + newAlerts} new` : '3 pending', color: 'text-red-400', dot: 'bg-red-500' },
-                { label: 'Active Cases', value: (stats.activeInvestigations ?? 0).toLocaleString(), color: 'text-amber-400', dot: 'bg-amber-500' },
-                { label: 'Absconders', value: '12', color: 'text-rose-400', dot: 'bg-rose-500' },
-                { label: 'Total FIRs', value: (stats.totalCases ?? 0).toLocaleString(), color: 'text-slate-300', dot: 'bg-slate-500' },
+                { label: 'Pending Alerts', value: newAlerts > 0 ? `${3 + newAlerts} new` : '3 open', color: 'text-red-400', dot: 'bg-red-500', tab: 'dashboard' as const, pulse: true },
+                { label: 'Open FIRs', value: (stats.activeInvestigations ?? 0).toLocaleString(), color: 'text-amber-400', dot: 'bg-amber-500', tab: 'dashboard' as const },
+                { label: 'Wanted', value: '9', color: 'text-rose-400', dot: 'bg-rose-500', tab: 'most-wanted' as const },
+                { label: 'Total FIRs', value: (stats.totalCases ?? 0).toLocaleString(), color: 'text-slate-300', dot: 'bg-slate-500', tab: 'cases' as const },
               ].map(s => (
                 <button
                   key={s.label}
-                  onClick={() => s.label === 'Active Cases' ? handleTabChange('dashboard') : s.label === 'Absconders' ? handleTabChange('most-wanted') : null}
-                  className="flex items-center gap-2.5 group cursor-default hover:opacity-80 transition-opacity"
+                  onClick={() => handleTabChange(s.tab)}
+                  className="flex items-center gap-2.5 hover:opacity-80 transition-opacity"
                 >
                   <div className="text-right">
                     <p className="text-[9px] text-slate-600 uppercase tracking-wider font-medium">{s.label}</p>
                     <p className={`text-[13px] font-bold tabular-nums ${s.color}`}>{s.value}</p>
                   </div>
-                  <div className={`size-1.5 rounded-full ${s.dot} ${s.label === 'Critical Alerts' && newAlerts > 0 ? 'animate-pulse' : ''}`} />
+                  <div className={`size-1.5 rounded-full ${s.dot} ${s.pulse && newAlerts > 0 ? 'animate-pulse' : ''}`} />
                 </button>
               ))}
             </div>
@@ -267,9 +267,9 @@ export default function Home() {
               <div className="flex items-center gap-1.5">
                 <Zap className="size-3 text-emerald-400" />
                 <span className="text-[11px] font-bold text-emerald-400 tracking-wide">
-                  CrimeSight AI
+                  CrimeSight
                 </span>
-                <span className="text-[9px] text-emerald-600/70 font-mono">v2.0</span>
+                <span className="text-[9px] text-emerald-600/70 font-mono">v2.0.1</span>
               </div>
               <span className="text-[10px] text-slate-700">·</span>
               <span className="text-[10px] text-slate-500"><LiveDate /></span>
@@ -330,15 +330,15 @@ export default function Home() {
           <div className="flex items-center justify-between px-4 lg:px-6 h-5 bg-[#060a12]/95 backdrop-blur-sm border-t border-white/[0.06] text-[9px] text-slate-600 uppercase tracking-wider">
             <div className="flex items-center gap-1">
               <Radio className="size-2.5 text-emerald-500/60" />
-              <span className="text-emerald-500/60">System Operational</span>
+              <span className="text-emerald-500/60">SCRB Network &mdash; Online</span>
             </div>
+            <span className="text-slate-700 hidden sm:inline">
+              Data as of <span className="text-slate-500"><LiveClock /></span> hrs
+            </span>
             <div className="hidden sm:flex items-center gap-3">
-              <span className="text-emerald-600/70">CrimeSight AI v2.0</span>
+              <span className="text-emerald-600/70">CrimeSight v2.0.1</span>
               <span className="text-slate-700">·</span>
-              <div className="flex items-center gap-1">
-                <Eye className="size-2.5 text-slate-600" />
-                <span>Audited &mdash; SCRB</span>
-              </div>
+              <span>For Official Use Only</span>
             </div>
           </div>
 
