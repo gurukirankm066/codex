@@ -85,21 +85,31 @@ function LiveDate() {
 // FLOATING PARTICLES
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 
-const PARTICLES = Array.from({ length: 25 }, (_, i) => ({
-  id: i,
-  left: `${Math.random() * 100}%`,
-  size: 1 + Math.random() * 2,
-  duration: 15 + Math.random() * 25,
-  delay: Math.random() * 20,
-  color: ['#10b981', '#22d3ee', '#8b5cf6', '#f59e0b'][Math.floor(Math.random() * 4)],
-  anim: ['particle-float-1', 'particle-float-2', 'particle-float-3'][Math.floor(Math.random() * 3)],
-  opacity: 0.2 + Math.random() * 0.4,
-}))
+// Deterministic pseudo-random using golden ratio (no Math.random — avoids hydration mismatch)
+function seeded(i: number, offset: number): number {
+  const x = Math.sin(i * 9301 + offset * 49297 + 233280) * 0.5 + 0.5
+  return x - Math.floor(x)
+}
 
 function ParticleField() {
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => { setMounted(true) }, [])
+  if (!mounted) return null
+
+  const particles = Array.from({ length: 25 }, (_, i) => ({
+    id: i,
+    left: `${seeded(i, 1) * 100}%`,
+    size: 1 + seeded(i, 2) * 2,
+    duration: 15 + seeded(i, 3) * 25,
+    delay: seeded(i, 4) * 20,
+    color: ['#10b981', '#22d3ee', '#8b5cf6', '#f59e0b'][Math.floor(seeded(i, 5) * 4)],
+    anim: ['particle-float-1', 'particle-float-2', 'particle-float-3'][Math.floor(seeded(i, 6) * 3)],
+    opacity: 0.2 + seeded(i, 7) * 0.4,
+  }))
+
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-      {PARTICLES.map(p => (
+      {particles.map(p => (
         <div
           key={p.id}
           className="cyber-particle"
@@ -191,6 +201,8 @@ function BootSequence({ onComplete }: { onComplete: () => void }) {
   const [currentLine, setCurrentLine] = useState(0)
   const [displayedChars, setDisplayedChars] = useState(0)
   const [progress, setProgress] = useState(0)
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => { setMounted(true) }, [])
 
   useEffect(() => {
     if (phase !== 'booting') return
@@ -240,24 +252,26 @@ function BootSequence({ onComplete }: { onComplete: () => void }) {
           transition={{ duration: 0.5 }}
         >
           {/* Background particles for boot */}
-          <div className="absolute inset-0 overflow-hidden">
-            {Array.from({ length: 30 }).map((_, i) => (
-              <div
-                key={i}
-                className="cyber-particle"
-                style={{
-                  left: `${Math.random() * 100}%`,
-                  top: `${Math.random() * 100}%`,
-                  width: `${1 + Math.random() * 2}px`,
-                  height: `${1 + Math.random() * 2}px`,
-                  backgroundColor: '#10b981',
-                  boxShadow: '0 0 4px #10b981',
-                  opacity: 0.15 + Math.random() * 0.25,
-                  animation: `particle-float-1 ${10 + Math.random() * 20}s linear ${Math.random() * 10}s infinite`,
-                }}
-              />
-            ))}
-          </div>
+          {mounted ? (
+            <div className="absolute inset-0 overflow-hidden">
+              {Array.from({ length: 30 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="cyber-particle"
+                  style={{
+                    left: `${seeded(i, 10) * 100}%`,
+                    top: `${seeded(i, 11) * 100}%`,
+                    width: `${1 + seeded(i, 12) * 2}px`,
+                    height: `${1 + seeded(i, 13) * 2}px`,
+                    backgroundColor: '#10b981',
+                    boxShadow: '0 0 4px #10b981',
+                    opacity: 0.15 + seeded(i, 14) * 0.25,
+                    animation: `particle-float-1 ${10 + seeded(i, 15) * 20}s linear ${seeded(i, 16) * 10}s infinite`,
+                  }}
+                />
+              ))}
+            </div>
+          ) : null}
 
           <div className="relative flex flex-col items-center gap-6">
             {/* Animated shield icon with glow ring */}
@@ -341,6 +355,8 @@ function BootSequence({ onComplete }: { onComplete: () => void }) {
 
 export default function Home() {
   const [booted, setBooted] = useState(false)
+  const [clientReady, setClientReady] = useState(false)
+  useEffect(() => { setClientReady(true) }, [])
   const { activeTab, setActiveTab: storeSetActiveTab, setTickerItems, tickerItems, selectedDistrict: storeSelectedDistrict, setSelectedDistrict: storeSetSelectedDistrict, navigateToDistrict: storeNavDistrict } = useCrimeSightStore()
   const [stats, setStats] = useState<Record<string, number>>({})
   const [newAlerts, setNewAlerts] = useState(0)
@@ -371,7 +387,7 @@ export default function Home() {
   useEffect(() => {
     const interval = setInterval(() => {
       setNewAlerts(prev => prev + 1)
-    }, 35000 + Math.random() * 25000)
+    }, 45000)
     return () => clearInterval(interval)
   }, [])
 
@@ -387,16 +403,17 @@ export default function Home() {
 
   const Active = tabComponents[activeTab]
 
-  if (!booted) {
+  if (!clientReady || !booted) {
+    if (!clientReady) return <div className="h-screen bg-[#0a0f1a]" />
     return <BootSequence onComplete={() => setBooted(true)} />
   }
 
   return (
+    <div className="h-screen flex flex-col bg-[#0a0f1a] ops-atmosphere relative" suppressHydrationWarning>
     <motion.div
-      className="h-screen flex flex-col bg-[#0a0f1a] ops-atmosphere relative"
-      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
+      className="contents"
     >
         {/* Particle Field */}
         <ParticleField />
@@ -580,5 +597,6 @@ export default function Home() {
         </div>
         </footer>
     </motion.div>
+    </div>
   )
 }
