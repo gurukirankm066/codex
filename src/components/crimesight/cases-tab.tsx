@@ -84,7 +84,7 @@ export default function CasesTab() {
     <div>
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2.5">
-          <FileText className="size-4 text-emerald-400" />
+          <FileText className="size-4 text-emerald-400 neon-text-emerald" />
           <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">
             FIR Registry
           </h2>
@@ -101,7 +101,7 @@ export default function CasesTab() {
             placeholder="Search FIR number, crime type, location..."
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1) }}
-            className="pl-9 h-9 text-xs bg-white/[0.03] border-white/[0.08] focus:border-emerald-500/30 rounded-lg transition-colors"
+            className="pl-9 h-9 text-xs bg-white/[0.03] border-white/[0.08] focus:border-emerald-500/50 focus:shadow-[0_0_12px_rgba(16,185,129,0.15)] rounded-lg transition-all"
           />
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -195,7 +195,7 @@ export default function CasesTab() {
         </div>
       </div>
 
-      <div className="glass-card overflow-hidden">
+      <div className="glass-card overflow-hidden" style={{ borderTop: '1px solid rgba(16, 185, 129, 0.2)' }}>
         <div className="overflow-x-auto custom-scrollbar">
           <table className="table-dossier w-full">
             <thead>
@@ -228,18 +228,18 @@ export default function CasesTab() {
                         {expanded ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
                       </td>
                       <td>
-                        <span className="font-mono text-xs text-emerald-400">{c.fir_number}</span>
+                        <span className="font-mono text-xs text-emerald-400 neon-text-emerald">{c.fir_number}</span>
                       </td>
                       <td>
                         <div className="flex items-center gap-1.5">
-                          <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" style={{ boxShadow: '0 0 6px rgba(16,185,129,0.6)' }} />
                           <span className="text-xs">{getDemoCrimeTypeName(c.crime_type_rowid)}</span>
                         </div>
                       </td>
                       <td className="hidden md:table-cell">
                         <button
                           onClick={(e) => { e.stopPropagation(); navigateToDistrict(c.district_rowid) }}
-                          className="text-xs text-slate-400 hover:text-emerald-400 transition-colors flex items-center gap-1"
+                          className="text-xs text-slate-400 hover:text-emerald-300 transition-colors flex items-center gap-1"
                         >
                           <MapPin className="size-2.5" />
                           {getDemoDistrictName(c.district_rowid)}
@@ -251,7 +251,11 @@ export default function CasesTab() {
                         </Badge>
                       </td>
                       <td>
-                        <Badge variant="outline" className={`text-[10px] px-1.5 ${PRIORITY_STYLES[c.case_priority] || ''}`}>
+                        <Badge
+                          variant="outline"
+                          className={`text-[10px] px-1.5 ${PRIORITY_STYLES[c.case_priority] || ''}`}
+                          style={c.case_priority === 'Critical' ? { boxShadow: '0 0 8px rgba(239,68,68,0.3)' } : c.case_priority === 'High' ? { boxShadow: '0 0 6px rgba(245,158,11,0.2)' } : undefined}
+                        >
                           {c.case_priority}
                         </Badge>
                       </td>
@@ -314,9 +318,9 @@ export default function CasesTab() {
                 </div>
               </div>
               {c.ai_summary && (
-                <div className="mt-3 p-3.5 rounded-lg bg-emerald-500/5 border border-emerald-500/15">
+                <div className="mt-3 p-3.5 rounded-lg bg-emerald-500/5 border border-emerald-500/25 neon-box-emerald">
                   <p className="text-[10px] text-emerald-400 font-semibold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                    <Brain className="size-3" />
+                    <Brain className="size-3 neon-text-emerald" />
                     AI Assessment
                   </p>
                   <p className="text-xs text-slate-300 leading-relaxed">{c.ai_summary}</p>
@@ -332,10 +336,10 @@ export default function CasesTab() {
           Showing {(page - 1) * ITEMS_PER_PAGE + 1}–{Math.min(page * ITEMS_PER_PAGE, filtered.length)} of {filtered.length}
         </span>
         <div className="flex gap-1.5">
-          <Button variant="outline" size="sm" className="h-7 px-3 text-[10px] border-white/10 hover:bg-white/5" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
+          <Button variant="outline" size="sm" className="h-7 px-3 text-[10px] border-white/10 hover:bg-emerald-500/10 hover:border-emerald-500/30" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
             <ChevronLeft className="size-3 mr-1" /> Prev
           </Button>
-          <Button variant="outline" size="sm" className="h-7 px-3 text-[10px] border-white/10 hover:bg-white/5" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>
+          <Button variant="outline" size="sm" className="h-7 px-3 text-[10px] border-white/10 hover:bg-emerald-500/10 hover:border-emerald-500/30" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>
             Next <ChevronRight className="size-3 ml-1" />
           </Button>
         </div>

@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Shield, BarChart3, TrendingUp, GitBranch, Target, FileText, Brain, Map, Clock,
-  Radio, Lock, Eye, Search, AlertTriangle
+  Radio, Lock, Eye, Search, AlertTriangle, Zap
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import CrimeMapTab from '@/components/crimesight/crime-map-tab'
@@ -82,8 +82,46 @@ function LiveDate() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════
+// FLOATING PARTICLES
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+
+const PARTICLES = Array.from({ length: 25 }, (_, i) => ({
+  id: i,
+  left: `${Math.random() * 100}%`,
+  size: 1 + Math.random() * 2,
+  duration: 15 + Math.random() * 25,
+  delay: Math.random() * 20,
+  color: ['#10b981', '#22d3ee', '#8b5cf6', '#f59e0b'][Math.floor(Math.random() * 4)],
+  anim: ['particle-float-1', 'particle-float-2', 'particle-float-3'][Math.floor(Math.random() * 3)],
+  opacity: 0.2 + Math.random() * 0.4,
+}))
+
+function ParticleField() {
+  return (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+      {PARTICLES.map(p => (
+        <div
+          key={p.id}
+          className="cyber-particle"
+          style={{
+            left: p.left,
+            bottom: '-10px',
+            width: `${p.size}px`,
+            height: `${p.size}px`,
+            backgroundColor: p.color,
+            boxShadow: `0 0 ${p.size * 3}px ${p.color}`,
+            animation: `${p.anim} ${p.duration}s linear ${p.delay}s infinite`,
+            opacity: p.opacity,
+          }}
+        />
+      ))}
+    </div>
+  )
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════
 // TICKER MARQUEE
-// ═════════════════════════════════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════════════════════════════
 
 function TickerMarquee({ items }: { items: { id: string; fir: string; district: string; crimeType: string; priority: string; status: string; date: string }[] }) {
   if (items.length === 0) return null
@@ -98,14 +136,14 @@ function TickerMarquee({ items }: { items: { id: string; fir: string; district: 
   const doubled = [...items, ...items]
 
   return (
-    <div className="relative overflow-hidden h-6 bg-[#060a12] border-t border-white/[0.03]">
+    <div className="relative overflow-hidden h-6 bg-[#060a12] ticker-neon-border">
       <div className="absolute left-0 top-0 bottom-0 w-16 z-10 bg-gradient-to-r from-[#060a12] to-transparent pointer-events-none" />
       <div className="absolute right-0 top-0 bottom-0 w-16 z-10 bg-gradient-to-l from-[#060a12] to-transparent pointer-events-none" />
 
       <div className="flex items-center h-full">
-        <div className="flex items-center gap-1 px-3 shrink-0 border-r border-white/[0.06] h-full bg-red-500/5">
-          <AlertTriangle className="size-3 text-red-400" />
-          <span className="text-[9px] font-bold text-red-400 uppercase tracking-wider">Live Feed</span>
+        <div className="flex items-center gap-1 px-3 shrink-0 border-r border-white/[0.06] h-full bg-red-500/10">
+          <AlertTriangle className="size-3 text-red-400 neon-text-red" />
+          <span className="text-[9px] font-bold text-red-400 uppercase tracking-wider neon-text-red">Live Feed</span>
         </div>
 
         <div className="overflow-hidden flex-1">
@@ -116,12 +154,14 @@ function TickerMarquee({ items }: { items: { id: string; fir: string; district: 
           >
             {doubled.map((item, i) => (
               <span key={`${item.id}-${i}`} className="flex items-center gap-2 text-[10px]">
-                <span className="font-mono text-emerald-400/70">{item.fir}</span>
-                <span className="text-slate-500">·</span>
+                <span className="font-mono text-emerald-400/80 neon-text-emerald">{item.fir}</span>
+                <span className="text-slate-600">·</span>
                 <span className="text-slate-300">{item.crimeType}</span>
-                <span className="text-slate-600">in</span>
+                <span className="text-slate-700">in</span>
                 <span className="text-slate-400">{item.district}</span>
-                <span className={`text-[9px] font-semibold ${priorityColor[item.priority] || 'text-slate-400'}`}>
+                <span className={`text-[9px] font-semibold ${priorityColor[item.priority] || 'text-slate-400'} ${
+                  item.priority === 'Critical' ? 'neon-text-red' : item.priority === 'High' ? 'neon-text-amber' : ''
+                }`}>
                   [{item.priority}]
                 </span>
                 <span className="text-slate-700">—</span>
@@ -134,9 +174,9 @@ function TickerMarquee({ items }: { items: { id: string; fir: string; district: 
   )
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════════════════════
-// BOOT SEQUENCE
-// ═══════════════════════════════════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+// BOOT SEQUENCE — Dramatic cyberpunk boot
+// ═══════════════════════════════════════════════════════════════════════════════════════════
 
 const BOOT_LINES = [
   'INITIALIZING INTELLIGENCE MODULES...',
@@ -150,6 +190,7 @@ function BootSequence({ onComplete }: { onComplete: () => void }) {
   const [phase, setPhase] = useState<'booting' | 'fading' | 'done'>('booting')
   const [currentLine, setCurrentLine] = useState(0)
   const [displayedChars, setDisplayedChars] = useState(0)
+  const [progress, setProgress] = useState(0)
 
   useEffect(() => {
     if (phase !== 'booting') return
@@ -164,13 +205,14 @@ function BootSequence({ onComplete }: { onComplete: () => void }) {
     if (displayedChars < line.length) {
       const timer = setTimeout(() => {
         setDisplayedChars(prev => prev + 1)
-      }, 35)
+        setProgress(((currentLine + displayedChars / line.length) / BOOT_LINES.length) * 100)
+      }, 30)
       return () => clearTimeout(timer)
     } else {
       const timer = setTimeout(() => {
         setCurrentLine(prev => prev + 1)
         setDisplayedChars(0)
-      }, 200)
+      }, 180)
       return () => clearTimeout(timer)
     }
   }, [phase, currentLine, displayedChars])
@@ -197,18 +239,69 @@ function BootSequence({ onComplete }: { onComplete: () => void }) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.5 }}
         >
-          <div className="flex flex-col items-center gap-5">
-            <Shield className="size-8 text-emerald-400" />
+          {/* Background particles for boot */}
+          <div className="absolute inset-0 overflow-hidden">
+            {Array.from({ length: 30 }).map((_, i) => (
+              <div
+                key={i}
+                className="cyber-particle"
+                style={{
+                  left: `${Math.random() * 100}%`,
+                  top: `${Math.random() * 100}%`,
+                  width: `${1 + Math.random() * 2}px`,
+                  height: `${1 + Math.random() * 2}px`,
+                  backgroundColor: '#10b981',
+                  boxShadow: '0 0 4px #10b981',
+                  opacity: 0.15 + Math.random() * 0.25,
+                  animation: `particle-float-1 ${10 + Math.random() * 20}s linear ${Math.random() * 10}s infinite`,
+                }}
+              />
+            ))}
+          </div>
 
-            <div className="text-[16px] font-bold uppercase tracking-widest text-emerald-400">
-              CRIMESIGHT AI v2.0
+          <div className="relative flex flex-col items-center gap-6">
+            {/* Animated shield icon with glow ring */}
+            <div className="relative">
+              <div
+                className="absolute -inset-4 rounded-full border border-emerald-500/20"
+                style={{ animation: 'radar-pulse 2s ease-in-out infinite' }}
+              />
+              <div
+                className="absolute -inset-8 rounded-full border border-emerald-500/10"
+                style={{ animation: 'radar-pulse 2s ease-in-out infinite 0.5s' }}
+              />
+              <div
+                className="w-16 h-16 rounded-2xl flex items-center justify-center bg-emerald-500/10 border border-emerald-500/30"
+                style={{ animation: 'boot-glow-pulse 2s ease-in-out infinite' }}
+              >
+                <Shield className="size-8 text-emerald-400 neon-text-emerald" />
+              </div>
             </div>
 
-            <div className="text-[10px] uppercase tracking-[0.3em] text-slate-500">
-              KARNATAKA STATE POLICE
+            {/* Title with glitch effect */}
+            <div className="text-center">
+              <h1
+                className="text-2xl font-black uppercase tracking-[0.3em] text-emerald-400 glitch-text neon-text-emerald"
+                data-text="CRIMESIGHT AI"
+              >
+                CRIMESIGHT AI
+              </h1>
+              <div className="text-[11px] uppercase tracking-[0.5em] text-slate-500 mt-1 font-medium">
+                v2.0 // OPERATIONS CENTER
+              </div>
             </div>
 
-            <div className="mt-4 flex flex-col gap-1 font-mono text-[11px]">
+            {/* Boot progress bar */}
+            <div className="w-64 h-1 rounded-full bg-white/[0.06] overflow-hidden">
+              <motion.div
+                className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-cyan-400 to-emerald-500"
+                style={{ width: `${progress}%`, boxShadow: '0 0 10px rgba(16, 185, 129, 0.5)' }}
+                transition={{ duration: 0.15 }}
+              />
+            </div>
+
+            {/* Terminal lines */}
+            <div className="flex flex-col gap-1 font-mono text-[11px]">
               {BOOT_LINES.map((line, idx) => {
                 const isTyping = idx === currentLine && phase === 'booting'
                 const isDone = idx < currentLine || (idx === currentLine && displayedChars >= line.length && phase === 'booting')
@@ -217,7 +310,7 @@ function BootSequence({ onComplete }: { onComplete: () => void }) {
 
                 return (
                   <div key={idx} className="flex items-center gap-0 h-4">
-                    <span className="text-emerald-500">&gt;</span>
+                    <span className="text-emerald-500 mr-1">&gt;</span>
                     <span className="text-slate-400">
                       {isDone
                         ? line
@@ -226,9 +319,15 @@ function BootSequence({ onComplete }: { onComplete: () => void }) {
                           : ''
                       }
                       {showBlink && (
-                        <span className="inline-block w-[7px] h-[14px] bg-emerald-400 ml-0.5 align-middle animate-pulse" />
+                        <span
+                          className="inline-block w-[7px] h-[14px] bg-emerald-400 ml-0.5 align-middle"
+                          style={{ animation: 'cursor-blink 1s step-end infinite' }}
+                        />
                       )}
                     </span>
+                    {isDone && !showBlink && (
+                      <span className="text-emerald-500 ml-2 text-[9px]">OK</span>
+                    )}
                   </div>
                 )
               })}
@@ -268,7 +367,7 @@ export default function Home() {
       .catch(() => {})
   }, [setTickerItems])
 
-  // Simulated live feed — increment alert counter every 35-60 seconds
+  // Simulated live feed
   useEffect(() => {
     const interval = setInterval(() => {
       setNewAlerts(prev => prev + 1)
@@ -276,30 +375,11 @@ export default function Home() {
     return () => clearInterval(interval)
   }, [])
 
-  // Reset new alert count when user views Command Center — use ref to avoid cascading renders
+  // Reset new alert count when user views Command Center
   useEffect(() => {
     if (activeTab === 'dashboard' && prevTabRef.current === 'dashboard') queueMicrotask(() => setNewAlerts(0))
     prevTabRef.current = activeTab
   }, [activeTab])
-
-  // Respond to cross-tab district navigation — NOTE: this effect references variables from crime-map-tab
-  // that don't exist in page scope. Disabled for now.
-  /*
-  useEffect(() => {
-    if (storeSelectedDistrict && mapStats.length > 0) {
-      const districtName = getDemoDistrictName(storeSelectedDistrict)
-      const geoName = Object.entries(GEOJSON_TO_DB).find(([_, db]) => db === districtName)?.[0] || districtName
-      const match = mapStats.find(d => d.name === geoName || d.name === districtName)
-      if (match) {
-        setSelectedDistrict(match)
-        setDrillDown(null)
-        setDrillLoading(false)
-        setSelectedFeature(null)
-      }
-      storeSetSelectedDistrict(null)
-    }
-  }, [storeSelectedDistrict, mapStats, storeSetSelectedDistrict])
-  */
 
   const handleTabChange = useCallback((tab: string) => {
     storeSetActiveTab(tab as typeof activeTab)
@@ -318,17 +398,24 @@ export default function Home() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
     >
-        {/* Ambient Glow Spots */}
-        <div className="ambient-glow w-[300px] h-[300px] bg-emerald-500/[0.03] top-20 left-10" style={{ animation: 'drift-1 20s ease-in-out infinite' }} />
-        <div className="ambient-glow w-[250px] h-[250px] bg-cyan-500/[0.02] bottom-40 right-20" style={{ animation: 'drift-2 25s ease-in-out infinite' }} />
+        {/* Particle Field */}
+        <ParticleField />
+
+        {/* Visible Ambient Glow Orbs */}
+        <div className="ambient-glow w-[500px] h-[500px] bg-emerald-500/[0.07] top-20 left-10" style={{ animation: 'drift-1 20s ease-in-out infinite' }} />
+        <div className="ambient-glow w-[400px] h-[400px] bg-cyan-500/[0.05] bottom-40 right-20" style={{ animation: 'drift-2 25s ease-in-out infinite' }} />
+        <div className="ambient-glow w-[350px] h-[350px] bg-violet-500/[0.04] top-1/2 left-1/2" style={{ animation: 'drift-3 30s ease-in-out infinite' }} />
 
         {/* ─── Top Bar: Government Header ─── */}
-        <header className="shrink-0 bg-[#060a12] border-b border-white/[0.06]">
+        <header className="shrink-0 bg-[#060a12]/90 backdrop-blur-sm border-b border-emerald-500/10 relative z-10">
         {/* Tier 1: Organization Branding */}
         <div className="flex items-center justify-between px-4 lg:px-6 h-12">
           <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-8 h-8 rounded-md bg-emerald-500/10 border border-emerald-500/20">
-              <Shield className="size-4 text-emerald-400" />
+            <div
+              className="flex items-center justify-center w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/30"
+              style={{ boxShadow: '0 0 15px rgba(16, 185, 129, 0.15)' }}
+            >
+              <Shield className="size-4 text-emerald-400 neon-text-emerald" />
             </div>
             <div className="flex items-center gap-2.5">
               <div>
@@ -338,7 +425,8 @@ export default function Home() {
                   </h1>
                   <Badge
                     variant="outline"
-                    className="h-4 px-1.5 text-[9px] font-bold tracking-wider text-emerald-400 border-emerald-500/30 bg-emerald-500/5 flex items-center gap-1"
+                    className="h-4 px-1.5 text-[9px] font-bold tracking-wider text-emerald-400 border-emerald-500/30 bg-emerald-500/10 flex items-center gap-1"
+                    style={{ boxShadow: '0 0 8px rgba(16, 185, 129, 0.2)' }}
                   >
                     <span className="relative flex size-1.5">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -357,8 +445,8 @@ export default function Home() {
           {/* Center: Actionable Intelligence KPIs */}
           <div className="hidden lg:flex items-center gap-5">
             {[
-              { label: 'Critical Alerts', value: newAlerts > 0 ? `${3 + newAlerts} new` : '3 pending', color: 'text-red-400', dot: 'bg-red-500' },
-              { label: 'Active Cases', value: (stats.activeInvestigations ?? 0).toLocaleString(), color: 'text-amber-400', dot: 'bg-amber-500' },
+              { label: 'Critical Alerts', value: newAlerts > 0 ? `${3 + newAlerts} new` : '3 pending', color: 'text-red-400 neon-text-red', dot: 'bg-red-500' },
+              { label: 'Active Cases', value: (stats.activeInvestigations ?? 0).toLocaleString(), color: 'text-amber-400 neon-text-amber', dot: 'bg-amber-500' },
               { label: 'Absconders', value: '12', color: 'text-rose-400', dot: 'bg-rose-500' },
               { label: 'Total FIRs', value: (stats.totalCases ?? 0).toLocaleString(), color: 'text-slate-300', dot: 'bg-slate-500' },
             ].map(s => (
@@ -371,7 +459,9 @@ export default function Home() {
                   <p className="text-[9px] text-slate-600 uppercase tracking-wider font-medium">{s.label}</p>
                   <p className={`text-[13px] font-bold tabular-nums ${s.color}`}>{s.value}</p>
                 </div>
-                <div className={`size-1.5 rounded-full ${s.dot} ${s.label === 'Critical Alerts' && newAlerts > 0 ? 'animate-pulse' : ''}`} />
+                <div className={`size-1.5 rounded-full ${s.dot} ${s.label === 'Critical Alerts' && newAlerts > 0 ? 'animate-pulse' : ''}`}
+                  style={{ boxShadow: `0 0 6px ${s.dot === 'bg-red-500' ? 'rgba(239,68,68,0.5)' : s.dot === 'bg-amber-500' ? 'rgba(245,158,11,0.5)' : 'transparent'}` }}
+                />
               </button>
             ))}
           </div>
@@ -380,7 +470,7 @@ export default function Home() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => { setShowSearch(prev => !prev); setTimeout(() => searchInputRef.current?.focus(), 50) }}
-              className="flex items-center gap-1.5 h-7 px-2 rounded-md text-[10px] text-slate-500 hover:text-slate-300 hover:bg-white/5 transition-colors"
+              className="flex items-center gap-1.5 h-7 px-2 rounded-md text-[10px] text-slate-500 hover:text-emerald-400 hover:bg-emerald-500/5 transition-colors"
             >
               <Search className="size-3" />
               <span className="hidden sm:inline">Search</span>
@@ -389,13 +479,14 @@ export default function Home() {
             <Badge
               variant="outline"
               className="hidden sm:flex h-5 px-2 text-[9px] font-bold tracking-wider text-amber-400 border-amber-500/30 bg-amber-500/5 items-center gap-1"
+              style={{ boxShadow: '0 0 8px rgba(245, 158, 11, 0.1)' }}
             >
               <Lock className="size-2.5" />
               RESTRICTED
             </Badge>
             <div className="flex items-center gap-1.5 text-slate-500">
-              <Clock className="size-3" />
-              <span className="text-[11px] font-mono tabular-nums"><LiveClock /></span>
+              <Clock className="size-3 text-emerald-500/60" />
+              <span className="text-[11px] font-mono tabular-nums text-emerald-400/70"><LiveClock /></span>
             </div>
           </div>
         </div>
@@ -404,14 +495,20 @@ export default function Home() {
         <div className="flex items-center justify-between px-4 lg:px-6 border-t border-white/[0.04]">
           <div className="flex items-center gap-3 py-0.5">
             <div className="flex items-center gap-1.5">
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-[11px] font-semibold text-slate-300 tracking-wide">CrimeSight AI v2.0</span>
+              <Zap className="size-3 text-emerald-400 neon-text-emerald" />
+              <span
+                className="text-[11px] font-bold text-emerald-400 tracking-wide glitch-text"
+                data-text="CrimeSight AI"
+              >
+                CrimeSight AI
+              </span>
+              <span className="text-[9px] text-emerald-600 font-mono">v2.0</span>
             </div>
-            <span className="text-[10px] text-slate-600">·</span>
+            <span className="text-[10px] text-slate-700">·</span>
             <span className="text-[10px] text-slate-500"><LiveDate /></span>
           </div>
 
-          <nav className="flex items-center" aria-label="Main navigation">
+          <nav className="flex items-center gap-1" aria-label="Main navigation">
             {tabs.map(tab => {
               const active = activeTab === tab.value
               return (
@@ -420,16 +517,16 @@ export default function Home() {
                   onClick={() => handleTabChange(tab.value)}
                   className={`
                     relative flex items-center gap-1.5 px-3.5 h-9 text-[11px] font-medium
-                    transition-all duration-200 rounded-md
+                    transition-all duration-300 rounded-lg
                     ${active
-                      ? 'text-emerald-400 bg-emerald-500/10'
+                      ? 'neon-tab-active'
                       : 'text-slate-500 hover:text-slate-300 hover:bg-white/[0.03]'
                     }
                   `}
                   role="tab"
                   aria-selected={active}
                 >
-                  <tab.icon className="size-3" />
+                  <tab.icon className={`size-3 ${active ? 'text-emerald-300' : ''}`} />
                   <span className="hidden md:inline">{tab.label}</span>
                   <span className="md:hidden text-[9px] font-bold tracking-wider">{tab.shortLabel}</span>
                 </button>
@@ -443,7 +540,7 @@ export default function Home() {
         <TickerMarquee items={tickerItems} />
 
         {/* ─── Main Content ─── */}
-        <main className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+        <main className="flex-1 min-h-0 overflow-y-auto custom-scrollbar relative z-[2]">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
@@ -462,23 +559,23 @@ export default function Home() {
         <HelpWidget />
 
         {/* ─── System Status Footer ─── */}
-        <footer className="shrink-0">
-        <div className="flex items-center justify-between px-4 lg:px-6 h-5 bg-[#060a12] border-t border-white/[0.04] text-[9px] text-slate-600 uppercase tracking-wider">
+        <footer className="shrink-0 relative z-10">
+        <div className="flex items-center justify-between px-4 lg:px-6 h-5 bg-[#060a12]/90 backdrop-blur-sm border-t border-emerald-500/10 text-[9px] text-slate-600 uppercase tracking-wider">
           <div className="flex items-center gap-1">
-            <Radio className="size-2.5 text-emerald-500" />
-            <span>System Operational</span>
+            <Radio className="size-2.5 text-emerald-500" style={{ filter: 'drop-shadow(0 0 3px rgba(16,185,129,0.5))' }} />
+            <span className="text-emerald-500/70">System Operational</span>
           </div>
           <div className="hidden sm:flex items-center gap-3">
-            <span>CrimeSight AI v2.0</span>
+            <span className="text-emerald-600">CrimeSight AI v2.0</span>
             <span className="text-slate-700">·</span>
             <div className="flex items-center gap-1">
-              <Eye className="size-2.5" />
+              <Eye className="size-2.5 text-emerald-500/50" />
               <span>Audited &mdash; SCRB</span>
             </div>
           </div>
         </div>
 
-        <div className="border-t border-white/[0.06] bg-[#080c16] shrink-0">
+        <div className="border-t border-emerald-500/10 bg-[#080c16]/90 backdrop-blur-sm shrink-0">
           <AIChatBar />
         </div>
         </footer>

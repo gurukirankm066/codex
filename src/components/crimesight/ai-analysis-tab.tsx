@@ -514,7 +514,7 @@ export default function AIAnalysisTab() {
       {/* ═══ Section 1: Anomaly Detection ═══ */}
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2.5">
-          <Brain className="size-4 text-cyan-400" />
+          <Brain className="size-4 text-cyan-400 neon-text-emerald" />
           <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Anomaly Detection</h2>
           <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">
             Z-Score Analysis
@@ -529,9 +529,9 @@ export default function AIAnalysisTab() {
         <Button
           onClick={handleScan}
           disabled={scanning}
-          className="relative bg-cyan-600 hover:bg-cyan-500 text-white gap-2 font-medium shadow-[0_0_20px_rgba(6,182,212,0.2)] hover:shadow-[0_0_25px_rgba(6,182,212,0.3)] transition-all"
+          className="neon-button relative bg-cyan-600 hover:bg-cyan-500 text-white gap-2 font-medium shadow-[0_0_20px_rgba(6,182,212,0.2)] shadow-[0_0_15px_rgba(16,185,129,0.3)] hover:shadow-[0_0_25px_rgba(6,182,212,0.3)] transition-all"
         >
-          <Brain className="size-4" />
+          <Brain className="size-4 neon-text-emerald" />
           {scanning ? 'Scanning...' : 'Run Analysis'}
         </Button>
         {scanning && (
@@ -569,7 +569,7 @@ export default function AIAnalysisTab() {
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.08 }}
-                  className={`glass-card p-4 border-l-2 ${style.border}`}
+                  className={`glass-card p-4 border-l-2 ${style.border} ${a.severity === 'Critical' ? 'cyber-pulse-red' : a.severity === 'Warning' ? 'cyber-pulse-amber' : ''}`}
                 >
                   <div className="flex items-start justify-between mb-2">
                     <div className="flex items-center gap-2">
@@ -578,7 +578,7 @@ export default function AIAnalysisTab() {
                       <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">{a.type}</Badge>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[8px] font-mono text-violet-400/60 bg-violet-500/10 border border-violet-500/15 rounded px-1.5 py-0.5">AI</span>
+                      <span className="text-[8px] font-mono text-violet-400/60 bg-violet-500/10 border border-violet-500/15 rounded px-1.5 py-0.5" style={{ boxShadow: '0 0 8px rgba(16,185,129,0.2)' }}>AI</span>
                       <span className="text-[9px] text-slate-600">{a.timestamp}</span>
                     </div>
                   </div>
@@ -598,7 +598,7 @@ export default function AIAnalysisTab() {
       {/* ═══ Section 2: Risk Assessment ═══ */}
       <div className="flex items-center justify-between mb-5 mt-8">
         <div className="flex items-center gap-2.5">
-          <Shield className="size-4 text-red-400" />
+          <Shield className="size-4 text-red-400 neon-text-emerald" />
           <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Risk Assessment</h2>
           <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">
             Score Distribution
@@ -661,7 +661,7 @@ export default function AIAnalysisTab() {
       {/* ═══ Section 3: Predictive Insights ═══ */}
       <div className="flex items-center justify-between mb-5 mt-8">
         <div className="flex items-center gap-2.5">
-          <Zap className="size-4 text-violet-400" />
+          <Zap className="size-4 text-violet-400 neon-text-emerald" />
           <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Predictive Insights</h2>
           <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">
             Statistical Computing
@@ -702,7 +702,8 @@ export default function AIAnalysisTab() {
                         className="h-full rounded-full" 
                         style={{ 
                           width: `${p.confidence}%`,
-                          background: p.confidence >= 70 ? '#10b981' : p.confidence >= 50 ? '#f59e0b' : '#ef4444'
+                          background: p.confidence >= 70 ? '#10b981' : p.confidence >= 50 ? '#f59e0b' : '#ef4444',
+                          boxShadow: `0 0 10px ${p.confidence >= 70 ? '#10b981' : p.confidence >= 50 ? '#f59e0b' : '#ef4444'}40`
                         }} 
                       />
                     </div>
