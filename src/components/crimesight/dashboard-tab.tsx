@@ -14,6 +14,7 @@ import {
   Crosshair,
   Network,
   FileText,
+  Cloud,
 } from 'lucide-react'
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts'
 import { Badge } from '@/components/ui/badge'
@@ -989,6 +990,55 @@ export default function DashboardTab() {
                 </motion.div>
               )
             })}
+          </div>
+        </motion.div>
+
+        {/* ── Cloud Infrastructure ── */}
+        <motion.div
+          variants={sectionFade}
+          initial="hidden"
+          animate="show"
+          className="glass-card p-4"
+        >
+          <div className="flex items-center gap-2 mb-3">
+            <Cloud className="size-3.5 text-cyan-400" />
+            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
+              Cloud Infrastructure
+            </span>
+            <span className="ml-auto text-[9px] font-mono text-emerald-500/70 uppercase tracking-wider flex items-center gap-1">
+              <span className="relative flex size-1.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full size-1.5 bg-emerald-500" />
+              </span>
+              Operational
+            </span>
+          </div>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-[10px]">
+              <span className="text-slate-500">Platform</span>
+              <span className="text-slate-300 font-medium">Zoho Catalyst</span>
+            </div>
+            <div className="flex items-center justify-between text-[10px]">
+              <span className="text-slate-500">Database</span>
+              <span className="text-slate-300 font-medium">PostgreSQL (Catalyst Data Store)</span>
+            </div>
+            <div className="flex items-center justify-between text-[10px]">
+              <span className="text-slate-500">Data Models</span>
+              <span className="text-cyan-400 font-semibold tabular-nums">17 tables</span>
+            </div>
+            <div className="flex items-center justify-between text-[10px]">
+              <span className="text-slate-500">Data Source</span>
+              <span className="text-slate-300 font-medium">KSP CCTNS / SCRB</span>
+            </div>
+            <div className="flex items-center justify-between text-[10px]">
+              <span className="text-slate-500">Records Ingested</span>
+              <span className="text-emerald-400 font-semibold tabular-nums">2,556 entities</span>
+            </div>
+            <div className="mt-2 pt-2 border-t border-white/[0.04]">
+              <p className="text-[9px] text-slate-600 leading-relaxed">
+                Deployed on <span className="text-cyan-500/60">Zoho Catalyst Cloud Scale</span> · Auto-swap Prisma schema (SQLite ↔ PostgreSQL) · Serverless functions
+              </p>
+            </div>
           </div>
         </motion.div>
       </div>

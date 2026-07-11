@@ -15,6 +15,7 @@ import MostWantedTab from '@/components/crimesight/most-wanted-tab'
 import CasesTab from '@/components/crimesight/cases-tab'
 import AIAnalysisTab from '@/components/crimesight/ai-analysis-tab'
 import AIChatBar from '@/components/crimesight/ai-chat-bar'
+import LoginScreen from '@/components/crimesight/login-screen'
 import AlertsPanel from '@/components/crimesight/alerts-panel'
 import CommandPalette from '@/components/crimesight/command-palette'
 import VoiceFirModal from '@/components/crimesight/voice-fir-modal'
@@ -138,6 +139,8 @@ function TickerMarquee({ items }: { items: { id: string; fir: string; district: 
 
 export default function Home() {
   const { activeTab, setActiveTab: storeSetActiveTab, setTickerItems, tickerItems, selectedFirId } = useCrimeSightStore()
+  const [authenticated, setAuthenticated] = useState(false)
+  const [authUser, setAuthUser] = useState('')
   const [stats, setStats] = useState<Record<string, number>>({})
   const [newAlerts, setNewAlerts] = useState(0)
   const [showAlerts, setShowAlerts] = useState(false)
@@ -197,6 +200,11 @@ export default function Home() {
   }, [storeSetActiveTab])
 
   const Active = tabComponents[activeTab]
+
+  // Login gate
+  if (!authenticated) {
+    return <LoginScreen onAuthenticated={(user) => { setAuthenticated(true); setAuthUser(user) }} />
+  }
 
   return (
     <div className="h-screen flex flex-col bg-[#0a0f1a] relative" suppressHydrationWarning>
@@ -314,6 +322,12 @@ export default function Home() {
               <div className="flex items-center gap-1.5 text-slate-500">
                 <Clock className="size-3 text-emerald-500/50" />
                 <span className="text-[11px] font-mono tabular-nums text-slate-400"><LiveClock /></span>
+                {authUser && (
+                  <>
+                    <span className="text-slate-700 mx-1">|</span>
+                    <span className="text-[9px] text-emerald-500/50 uppercase tracking-wider">{authUser}</span>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -451,6 +465,8 @@ export default function Home() {
             </span>
             <div className="hidden sm:flex items-center gap-3">
               <span className="text-emerald-600/70">CrimeSight v2.0.1</span>
+              <span className="text-slate-700">·</span>
+              <span className="text-cyan-600/60" title="Zoho Catalyst Cloud · 17 Data Models · PostgreSQL">☁ Catalyst</span>
               <span className="text-slate-700">·</span>
               <span>For Official Use Only</span>
             </div>

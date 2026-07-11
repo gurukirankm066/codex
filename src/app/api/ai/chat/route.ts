@@ -2,6 +2,7 @@ import { db } from '@/lib/db'
 import { NextResponse } from 'next/server'
 import {
   DEMO_CASES, DEMO_DISTRICTS, DEMO_SUSPECTS, DEMO_ARRESTS, DEMO_CHARGESHEETS,
+  DEMO_NARRATIVE_ARCS,
   getDemoDistrictName, getDemoCrimeTypeName
 } from '@/lib/demo-data'
 
@@ -86,6 +87,17 @@ function buildDemoContext(question: string): string {
   if (recentCritical.length > 0) {
     context += `\nRECENT CRITICAL CASES:\n`
     recentCritical.forEach((c, i) => { context += `${i + 1}. ${c}\n` })
+  }
+
+  // Active intelligence operations / narrative arcs
+  if (DEMO_NARRATIVE_ARCS.length > 0) {
+    context += `\nACTIVE INTELLIGENCE OPERATIONS:\n`
+    DEMO_NARRATIVE_ARCS.forEach((arc, i) => {
+      context += `${i + 1}. ${arc.name} [${arc.status}]\n`
+      context += `   Lead: ${arc.leadOfficer} | FIRs: ${arc.caseIds.length} | Suspects: ${arc.suspectNames.join(', ')}\n`
+      context += `   Districts: ${arc.districts.join(', ')}\n`
+      context += `   Summary: ${arc.description}\n`
+    })
   }
 
   // If user asks about a specific district, include its full breakdown
@@ -173,6 +185,22 @@ export async function POST(request: Request) {
     const ZAI = (await import('z-ai-web-dev-sdk')).default
     const zai = await ZAI.create()
 
+    // Import cross-reference intelligence from KSP data
+    let kspIntel = ''
+    try {
+      const { KSP_REPEAT_OFFENDERS, KSP_SPATIAL_CLUSTERS, KSP_TOTAL_CASES, KSP_TOTAL_SUSPECTS, KSP_TOTAL_ARRESTS, KSP_TOTAL_VEHICLES } = await import('@/lib/ksp-data')
+      kspIntel = `\n\nKSP CROSS-REFERENCE INTELLIGENCE (Real Database):\n`
+      kspIntel += `- ${KSP_TOTAL_CASES} total cases in KSP database\n`
+      kspIntel += `- ${KSP_TOTAL_SUSPECTS} suspects identified\n`
+      kspIntel += `- ${KSP_TOTAL_ARRESTS} arrests recorded\n`
+      kspIntel += `- ${KSP_TOTAL_VEHICLES} vehicles linked to cases\n`
+      kspIntel += `- ${KSP_REPEAT_OFFENDERS.length} repeat offenders detected via cross-case entity linking\n`
+      kspIntel += `- ${KSP_SPATIAL_CLUSTERS.length} spatial crime clusters identified\n`
+      if (KSP_REPEAT_OFFENDERS.length > 0) {
+        kspIntel += `- Top cross-linked suspects: ${KSP_REPEAT_OFFENDERS.slice(0, 8).map(r => `${r.name} (${r.caseCount} cases, ${r.districts.length} districts)`).join('; ')}\n`
+      }
+    } catch { /* ksp-data unavailable */ }
+
     // Build message array with conversation history
     const messages: { role: string; content: string }[] = [
       {
@@ -191,7 +219,7 @@ RULES:
 - Reference districts by their correct Karnataka names (e.g., "Bengaluru Urban" not "Bangalore Urban")
 
 DATA CONTEXT:
-${contextData}`,
+${contextData}${kspIntel}`,
       },
     ]
 
