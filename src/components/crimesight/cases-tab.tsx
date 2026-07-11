@@ -8,15 +8,13 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
   Search, Filter, ChevronDown, ChevronUp, FileText, MapPin,
-  ChevronLeft, ChevronRight, Check, Shield, Network, X, Users, Search as SearchIcon
+  ChevronLeft, ChevronRight, Check, Shield, Network, X, Users, Search as SearchIcon,
+  Car, Fingerprint, AlertTriangle
 } from 'lucide-react'
 import {
-  DEMO_CASES, DEMO_DISTRICTS, DEMO_CRIME_TYPES,
-  getDemoDistrictName, getDemoCrimeTypeName,
-  DEMO_NARRATIVE_ARCS, getCaseNarrativeArc, getArcCases, getCaseSuspects,
-  getCaseTimeline,
-} from '@/lib/demo-data'
-import InvestigationTimeline from '@/components/crimesight/investigation-timeline'
+  KSP_CASES, KSP_DISTRICT_STATS,
+  getRepeatOffendersForCase, getLinkedCases, getCaseIntelligenceBrief,
+} from '@/lib/ksp-data'
 import CaseCrackerModal from '@/components/crimesight/case-cracker-modal'
 import AiReportModal from '@/components/crimesight/ai-report-modal'
 import { useCrimeSightStore } from '@/lib/store'
@@ -35,29 +33,29 @@ const STATUS_STYLES: Record<string, string> = {
   'Under Investigation': 'text-amber-400 bg-amber-500/10 border-amber-500/20',
   Closed: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
   'Charge Sheet Filed': 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20',
-  'Transfer Pending': 'text-slate-400 bg-slate-500/10 border-slate-500/20',
 }
 
 const RISK_COLORS: Record<string, string> = {
   high: '#ef4444', medium: '#f59e0b', low: '#10b981',
 }
 
-const ARC_BADGE_STYLES: Record<string, string> = {
-  'operation-black-lotus': 'bg-violet-500/10 text-violet-400 border-violet-500/20',
-  'majestic-pickpocket-ring': 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-  'kalaburagi-murder-series': 'bg-red-500/10 text-red-400 border-red-500/20',
-}
-
 const ARREST_STYLES: Record<string, string> = {
   'Arrested': 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
   'Absconding': 'text-red-400 bg-red-500/10 border-red-500/20',
   'Released on Bail': 'text-amber-400 bg-amber-500/10 border-amber-500/20',
+  'Not Arrested': 'text-slate-400 bg-slate-500/10 border-slate-500/20',
 }
 
 function getRiskColor(score: number) {
   if (score >= 70) return 'high'
   if (score >= 40) return 'medium'
   return 'low'
+}
+
+const SPATIAL_RISK_STYLES: Record<string, string> = {
+  high: 'text-red-400 bg-red-500/10 border-red-500/20',
+  medium: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
+  low: 'text-emerald-400/60 bg-emerald-500/5 border-emerald-500/10',
 }
 
 export default function CasesTab() {
@@ -68,48 +66,47 @@ export default function CasesTab() {
   const [page, setPage] = useState(1)
   const [expandedRow, setExpandedRow] = useState<string | null>(null)
   const [crackCase, setCrackCase] = useState<{ caseId: string; fir: string; crimeType: string; district: string } | null>(null)
-  const [reportCase, setReportCase] = useState<number | null>(null)
+  const [reportCaseRowid, setReportCaseRowid] = useState<string | null>(null)
   const {
     selectedFirId, navigateToDistrict,
-    activeNarrativeArc, setActiveNarrativeArc, clearArcSelection,
-    navigateToArcNetwork, navigateToSuspect,
+    navigateToSuspect, setActiveTab,
   } = useCrimeSightStore()
 
   // When navigated from another tab, selectedFirId takes precedence for expansion
   const effectiveExpandedRow = selectedFirId || expandedRow
 
-  // Reset page when arc filter changes (store-driven, not user-initiated)
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { setPage(1) }, [activeNarrativeArc])
-
-  const activeArc = activeNarrativeArc ? DEMO_NARRATIVE_ARCS.find(a => a.id === activeNarrativeArc) ?? null : null
-
   const filtered = useMemo(() => {
-    // Start with arc-filtered set if an arc is active
-    let data = activeNarrativeArc ? getArcCases(activeNarrativeArc) : [...DEMO_CASES]
+    let data = [...KSP_CASES]
     if (search) {
       const q = search.toLowerCase()
       data = data.filter(c =>
-        c.fir_number.toLowerCase().includes(q) ||
-        getDemoCrimeTypeName(c.crime_type_rowid).toLowerCase().includes(q) ||
-        c.place_of_occurrence.toLowerCase().includes(q)
+        c.fir.toLowerCase().includes(q) ||
+        c.crimeType.toLowerCase().includes(q) ||
+        c.place.toLowerCase().includes(q)
       )
     }
-    if (districtFilter !== 'all') data = data.filter(c => c.district_rowid === districtFilter)
-    if (statusFilter !== 'all') data = data.filter(c => c.case_status === statusFilter)
-    if (priorityFilter !== 'all') data = data.filter(c => c.case_priority === priorityFilter)
+    if (districtFilter !== 'all') data = data.filter(c => c.district === districtFilter)
+    if (statusFilter !== 'all') data = data.filter(c => c.status === statusFilter)
+    if (priorityFilter !== 'all') data = data.filter(c => c.priority === priorityFilter)
     return data
-  }, [search, districtFilter, statusFilter, priorityFilter, activeNarrativeArc])
+  }, [search, districtFilter, statusFilter, priorityFilter])
 
   const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE)
   const paged = filtered.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE)
 
   const uniqueDistricts = useMemo(() =>
-    [...new Set(DEMO_CASES.map(c => c.district_rowid))].map(id => ({ id, name: getDemoDistrictName(id) })).sort((a, b) => a.name.localeCompare(b.name)),
+    Object.keys(KSP_DISTRICT_STATS).sort((a, b) => a.localeCompare(b)),
   [])
-  const uniqueStatuses = ['Open', 'Under Investigation', 'Closed', 'Charge Sheet Filed', 'Transfer Pending']
+
+  const uniqueStatuses = useMemo(() =>
+    [...new Set(KSP_CASES.map(c => c.status))].sort(),
+  [])
+
   const uniquePriorities = ['Critical', 'High', 'Medium', 'Low']
-  const showArcColumn = paged.some(c => getCaseNarrativeArc(c.ROWID) !== null)
+
+  // Reset page when filters change
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setPage(1) }, [search, districtFilter, statusFilter, priorityFilter])
 
   return (
     <div>
@@ -125,159 +122,118 @@ export default function CasesTab() {
         </span>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-3 mb-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-slate-500" />
+      {/* Filters */}
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <div className="relative flex-1 min-w-[200px] max-w-xs">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-slate-500" />
           <Input
-            placeholder="Search FIR no., IPC section, or location…"
+            placeholder="Search FIR, crime type, place…"
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1) }}
-            className="pl-9 h-9 text-xs bg-white/[0.03] border-white/[0.08] focus:border-emerald-500/30 rounded-lg transition-all"
+            className="h-8 text-xs bg-white/5 border-white/10 pl-8 placeholder:text-slate-600"
           />
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className="h-8 text-xs bg-white/5 border-white/10 hover:bg-white/8 hover:border-white/15 text-slate-300 justify-between min-w-[140px] font-normal">
-                <span className="truncate">{districtFilter === 'all' ? 'All Districts' : getDemoDistrictName(districtFilter)}</span>
-                <ChevronDown className="size-3 text-slate-500 ml-1.5 shrink-0" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[200px] p-1 bg-[#111827] border-white/10" align="start">
-              <div className="max-h-60 overflow-y-auto custom-scrollbar">
+
+        {/* District filter */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className="h-8 text-xs bg-white/5 border-white/10 hover:bg-white/8 hover:border-white/15 text-slate-300 justify-between min-w-[160px] font-normal">
+              <span className="flex items-center gap-1.5">
+                <MapPin className="size-3 text-slate-500" />
+                {districtFilter === 'all' ? 'All Districts' : districtFilter}
+              </span>
+              <ChevronDown className="size-3 text-slate-500" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-52 p-1.5 bg-[#0d1424] border-white/10" align="start">
+            <div className="max-h-60 overflow-y-auto custom-scrollbar">
+              <button
+                onClick={() => { setDistrictFilter('all'); setPage(1) }}
+                className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${districtFilter === 'all' ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
+              >
+                All Districts
+                {districtFilter === 'all' && <Check className="size-3" />}
+              </button>
+              {uniqueDistricts.map(d => (
                 <button
-                  onClick={() => { setDistrictFilter('all'); setPage(1) }}
-                  className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${districtFilter === 'all' ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
+                  key={d}
+                  onClick={() => { setDistrictFilter(d); setPage(1) }}
+                  className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${districtFilter === d ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
                 >
-                  All Districts
-                  {districtFilter === 'all' && <Check className="size-3" />}
+                  {d}
+                  {districtFilter === d && <Check className="size-3" />}
                 </button>
-                {uniqueDistricts.map(d => (
-                  <button
-                    key={d.id}
-                    onClick={() => { setDistrictFilter(d.id); setPage(1) }}
-                    className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${districtFilter === d.id ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
-                  >
-                    {d.name}
-                    {districtFilter === d.id && <Check className="size-3" />}
-                  </button>
-                ))}
-              </div>
-            </PopoverContent>
-          </Popover>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className="h-8 text-xs bg-white/5 border-white/10 hover:bg-white/8 hover:border-white/15 text-slate-300 justify-between min-w-[140px] font-normal">
-                <span className="truncate">{statusFilter === 'all' ? 'All Status' : statusFilter}</span>
-                <ChevronDown className="size-3 text-slate-500 ml-1.5 shrink-0" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[200px] p-1 bg-[#111827] border-white/10" align="start">
-              <div className="max-h-60 overflow-y-auto custom-scrollbar">
-                <button
-                  onClick={() => { setStatusFilter('all'); setPage(1) }}
-                  className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${statusFilter === 'all' ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
-                >
-                  All Status
-                  {statusFilter === 'all' && <Check className="size-3" />}
-                </button>
-                {uniqueStatuses.map(s => (
-                  <button
-                    key={s}
-                    onClick={() => { setStatusFilter(s); setPage(1) }}
-                    className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${statusFilter === s ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
-                  >
-                    {s}
-                    {statusFilter === s && <Check className="size-3" />}
-                  </button>
-                ))}
-              </div>
-            </PopoverContent>
-          </Popover>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className="h-8 text-xs bg-white/5 border-white/10 hover:bg-white/8 hover:border-white/15 text-slate-300 justify-between min-w-[140px] font-normal">
-                <span className="truncate">{priorityFilter === 'all' ? 'All Priority' : priorityFilter}</span>
-                <ChevronDown className="size-3 text-slate-500 ml-1.5 shrink-0" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[200px] p-1 bg-[#111827] border-white/10" align="start">
-              <div className="max-h-60 overflow-y-auto custom-scrollbar">
-                <button
-                  onClick={() => { setPriorityFilter('all'); setPage(1) }}
-                  className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${priorityFilter === 'all' ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
-                >
-                  All Priority
-                  {priorityFilter === 'all' && <Check className="size-3" />}
-                </button>
-                {uniquePriorities.map(p => (
-                  <button
-                    key={p}
-                    onClick={() => { setPriorityFilter(p); setPage(1) }}
-                    className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${priorityFilter === p ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
-                  >
-                    {p}
-                    {priorityFilter === p && <Check className="size-3" />}
-                  </button>
-                ))}
-              </div>
-            </PopoverContent>
-          </Popover>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className="h-8 text-xs bg-white/5 border-white/10 hover:bg-white/8 hover:border-white/15 text-slate-300 justify-between min-w-[170px] font-normal">
-                <span className="truncate">{activeArc ? activeArc.name : 'All Operations'}</span>
-                <ChevronDown className="size-3 text-slate-500 ml-1.5 shrink-0" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[240px] p-1 bg-[#111827] border-white/10" align="start">
-              <div className="max-h-60 overflow-y-auto custom-scrollbar">
-                <button
-                  onClick={() => { clearArcSelection(); setPage(1) }}
-                  className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${!activeNarrativeArc ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
-                >
-                  All Operations
-                  {!activeNarrativeArc && <Check className="size-3" />}
-                </button>
-                {DEMO_NARRATIVE_ARCS.map(arc => (
-                  <button
-                    key={arc.id}
-                    onClick={() => { setActiveNarrativeArc(arc.id); setPage(1) }}
-                    className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${activeNarrativeArc === arc.id ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
-                  >
-                    <span className="truncate">{arc.name}</span>
-                    {activeNarrativeArc === arc.id && <Check className="size-3 shrink-0" />}
-                  </button>
-                ))}
-              </div>
-            </PopoverContent>
-          </Popover>
-        </div>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
+
+        {/* Status filter */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className="h-8 text-xs bg-white/5 border-white/10 hover:bg-white/8 hover:border-white/15 text-slate-300 justify-between min-w-[140px] font-normal">
+              <span className="flex items-center gap-1.5">
+                <Filter className="size-3 text-slate-500" />
+                {statusFilter === 'all' ? 'All Status' : statusFilter}
+              </span>
+              <ChevronDown className="size-3 text-slate-500" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-48 p-1.5 bg-[#0d1424] border-white/10" align="start">
+            <button
+              onClick={() => { setStatusFilter('all'); setPage(1) }}
+              className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${statusFilter === 'all' ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
+            >
+              All Status
+              {statusFilter === 'all' && <Check className="size-3" />}
+            </button>
+            {uniqueStatuses.map(s => (
+              <button
+                key={s}
+                onClick={() => { setStatusFilter(s); setPage(1) }}
+                className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${statusFilter === s ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
+              >
+                {s}
+                {statusFilter === s && <Check className="size-3" />}
+              </button>
+            ))}
+          </PopoverContent>
+        </Popover>
+
+        {/* Priority filter */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className="h-8 text-xs bg-white/5 border-white/10 hover:bg-white/8 hover:border-white/15 text-slate-300 justify-between min-w-[120px] font-normal">
+              <span className="flex items-center gap-1.5">
+                <AlertTriangle className="size-3 text-slate-500" />
+                {priorityFilter === 'all' ? 'Priority' : priorityFilter}
+              </span>
+              <ChevronDown className="size-3 text-slate-500" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-40 p-1.5 bg-[#0d1424] border-white/10" align="start">
+            <button
+              onClick={() => { setPriorityFilter('all'); setPage(1) }}
+              className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${priorityFilter === 'all' ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
+            >
+              All Priority
+              {priorityFilter === 'all' && <Check className="size-3" />}
+            </button>
+            {uniquePriorities.map(p => (
+              <button
+                key={p}
+                onClick={() => { setPriorityFilter(p); setPage(1) }}
+                className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${priorityFilter === p ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
+              >
+                {p}
+                {priorityFilter === p && <Check className="size-3" />}
+              </button>
+            ))}
+          </PopoverContent>
+        </Popover>
       </div>
 
-      {activeArc && (
-        <div className={`flex items-center justify-between gap-3 px-3.5 py-2 mb-3 rounded-lg border ${
-          activeArc.status === 'CRITICAL — Active Manhunt'
-            ? 'bg-red-500/5 border-red-500/20'
-            : 'bg-amber-500/5 border-amber-500/20'
-        }`}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className={`w-2 h-2 rounded-full shrink-0 ${
-              activeArc.status === 'CRITICAL — Active Manhunt' ? 'bg-red-500' : 'bg-amber-500'
-            }`} />
-            <span className="text-[11px] text-slate-300 truncate">
-              {activeArc.name} — {activeArc.caseIds.length} linked FIR{activeArc.caseIds.length !== 1 ? 's' : ''}
-            </span>
-          </div>
-          <button
-            onClick={clearArcSelection}
-            className="shrink-0 flex items-center gap-1 text-[10px] text-slate-500 hover:text-slate-300 transition-colors"
-          >
-            Clear Filter <X className="size-3" />
-          </button>
-        </div>
-      )}
-
+      {/* Table */}
       <div className="glass-card overflow-hidden border-t border-emerald-500/10">
         <div className="overflow-x-auto custom-scrollbar">
           <table className="table-dossier w-full">
@@ -289,83 +245,89 @@ export default function CasesTab() {
                 <th className="hidden md:table-cell">District</th>
                 <th>Status</th>
                 <th>Priority</th>
-                {showArcColumn && <th>Operation</th>}
                 <th className="hidden lg:table-cell">Date</th>
-                <th className="hidden lg:table-cell w-28">Priority Index</th>
+                <th className="hidden lg:table-cell w-28">Risk Score</th>
+                <th className="w-10"></th>
               </tr>
             </thead>
             <tbody>
               <AnimatePresence>
-                {paged.map((c, i) => {
-                  const expanded = effectiveExpandedRow === c.ROWID
-                  const riskColor = getRiskColor(c.ai_risk_score || 0)
+                {paged.map((kase, i) => {
+                  const expanded = effectiveExpandedRow === kase.rowid
+                  const riskColor = getRiskColor(kase.riskScore)
                   return (
                     <motion.tr
-                      key={c.ROWID}
+                      key={kase.rowid}
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
-                      transition={{ delay: i * 0.03 }}
+                      transition={{ delay: i * 0.02 }}
                       className="cursor-pointer hover:bg-white/[0.02]"
-                      onClick={() => setExpandedRow(expanded ? null : c.ROWID)}
+                      onClick={() => setExpandedRow(expanded ? null : kase.rowid)}
                     >
                       <td className="text-slate-600">
                         {expanded ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
                       </td>
                       <td>
-                        <span className="font-mono text-xs text-emerald-400">{c.fir_number}</span>
+                        <span className="font-mono text-xs text-emerald-400">{kase.fir}</span>
                       </td>
                       <td>
                         <div className="flex items-center gap-1.5">
                           <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                          <span className="text-xs">{getDemoCrimeTypeName(c.crime_type_rowid)}</span>
+                          <span className="text-xs">{kase.crimeType}</span>
                         </div>
                       </td>
                       <td className="hidden md:table-cell">
                         <button
-                          onClick={(e) => { e.stopPropagation(); navigateToDistrict(c.district_rowid) }}
+                          onClick={(e) => { e.stopPropagation(); navigateToDistrict(kase.districtRowid) }}
                           className="text-xs text-slate-400 hover:text-emerald-300 transition-colors flex items-center gap-1"
                         >
                           <MapPin className="size-2.5" />
-                          {getDemoDistrictName(c.district_rowid)}
+                          {kase.district}
                         </button>
                       </td>
                       <td>
-                        <Badge variant="outline" className={`text-[10px] px-1.5 ${STATUS_STYLES[c.case_status] || ''}`}>
-                          {c.case_status}
+                        <Badge variant="outline" className={`text-[10px] px-1.5 ${STATUS_STYLES[kase.status] || ''}`}>
+                          {kase.status}
                         </Badge>
                       </td>
                       <td>
                         <Badge
                           variant="outline"
-                          className={`text-[10px] px-1.5 ${PRIORITY_STYLES[c.case_priority] || ''}`}
+                          className={`text-[10px] px-1.5 ${PRIORITY_STYLES[kase.priority] || ''}`}
                         >
-                          {c.case_priority}
+                          {kase.priority}
                         </Badge>
                       </td>
-                      {showArcColumn && (
-                        <td>
-                          {(() => {
-                            const arc = getCaseNarrativeArc(c.ROWID)
-                            if (!arc) return <span className="text-[10px] text-slate-600">—</span>
-                            return (
-                              <Badge variant="outline" className={`text-[9px] px-1.5 whitespace-nowrap ${ARC_BADGE_STYLES[arc.id] || 'bg-slate-500/10 text-slate-400 border-slate-500/20'}`}>
-                                {arc.name}
-                              </Badge>
-                            )
-                          })()}
-                        </td>
-                      )}
                       <td className="hidden lg:table-cell">
                         <span className="text-xs text-slate-500">
-                          {c.complaint_datetime?.split(' ')[0] || '—'}
+                          {kase.occurrenceDate?.split(' ')[0] || '—'}
                         </span>
                       </td>
                       <td className="hidden lg:table-cell">
                         <div className="flex items-center gap-2">
                           <div className="threat-bar flex-1">
-                            <div className="threat-bar-fill" style={{ width: `${c.ai_risk_score || 0}%`, background: RISK_COLORS[riskColor] }} />
+                            <div className="threat-bar-fill" style={{ width: `${kase.riskScore}%`, background: RISK_COLORS[riskColor] }} />
                           </div>
-                          <span className="text-[10px] font-mono text-slate-400 w-6 text-right">{c.ai_risk_score || 0}</span>
+                          <span className="text-[10px] font-mono text-slate-400 w-6 text-right">{Math.round(kase.riskScore)}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
+                          {kase.hasRepeatOffender && (
+                            <Badge variant="outline" className="text-[8px] px-1 py-0 bg-amber-500/10 text-amber-400 border-amber-500/20 whitespace-nowrap">
+                              REPEAT
+                            </Badge>
+                          )}
+                          {kase.similarCases.length > 0 && (
+                            <Badge variant="outline" className="text-[8px] px-1 py-0 bg-blue-500/10 text-blue-400 border-blue-500/20 whitespace-nowrap">
+                              {kase.similarCases.length}
+                            </Badge>
+                          )}
+                          {kase.forensicMatches.length > 0 && (
+                            <Badge variant="outline" className="text-[8px] px-1 py-0 bg-violet-500/10 text-violet-400 border-violet-500/20 whitespace-nowrap">
+                              FORENSIC
+                            </Badge>
+                          )}
                         </div>
                       </td>
                     </motion.tr>
@@ -376,111 +338,254 @@ export default function CasesTab() {
           </table>
         </div>
 
+        {/* Expanded row detail */}
         {effectiveExpandedRow && (() => {
-          const c = DEMO_CASES.find(x => x.ROWID === effectiveExpandedRow)
-          if (!c) return null
+          const kase = KSP_CASES.find(x => x.rowid === effectiveExpandedRow)
+          if (!kase) return null
+          const brief = getCaseIntelligenceBrief(kase.rowid)
+          const linkedCases = getLinkedCases(kase.rowid)
+          const repeatOffenders = getRepeatOffendersForCase(kase.rowid)
+
+          // Evidence grouped by type
+          const evidenceByType = kase.evidence.reduce<Record<string, number>>((acc, e) => {
+            acc[e.name] = (acc[e.name] || 0) + 1
+            return acc
+          }, {})
+          const forensicPending = kase.evidence.filter(e => e.forensicStatus && e.forensicStatus !== 'Completed').length
+          const forensicCompleted = kase.evidence.filter(e => e.forensicStatus === 'Completed').length
+
           return (
             <motion.div
+              key={`detail-${kase.rowid}`}
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               className="border-t border-white/[0.06] p-4 bg-white/[0.02]"
               onClick={e => e.stopPropagation()}
             >
+              {/* Case details grid */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                 <div>
                   <p className="text-slate-500 mb-1">FIR Number</p>
-                  <p className="font-mono text-emerald-400">{c.fir_number}</p>
+                  <p className="font-mono text-emerald-400">{kase.fir}</p>
                 </div>
                 <div>
                   <p className="text-slate-500 mb-1">Place of Occurrence</p>
-                  <p className="text-slate-300">{c.place_of_occurrence}</p>
+                  <p className="text-slate-300">{kase.place}</p>
                 </div>
                 <div>
                   <p className="text-slate-500 mb-1">Complaint Mode</p>
-                  <p className="text-slate-300">{c.complaint_mode}</p>
+                  <p className="text-slate-300">{kase.complaintMode}</p>
                 </div>
                 <div>
                   <p className="text-slate-500 mb-1">Occurrence</p>
-                  <p className="text-slate-300">{c.occurrence_datetime || '—'}</p>
+                  <p className="text-slate-300">{kase.occurrenceDate || '—'}</p>
                 </div>
                 <div>
-                  <p className="text-slate-500 mb-1">Complaint</p>
-                  <p className="text-slate-300">{c.complaint_datetime || '—'}</p>
+                  <p className="text-slate-500 mb-1">Complaint Filed</p>
+                  <p className="text-slate-300">{kase.complaintDate || '—'}</p>
                 </div>
                 <div>
-                  <p className="text-slate-500 mb-1">Case Priority Index (CPI)</p>
-                  <p className="font-bold" style={{ color: RISK_COLORS[getRiskColor(c.ai_risk_score || 0)] }}>{c.ai_risk_score}/100</p>
+                  <p className="text-slate-500 mb-1">Risk Score</p>
+                  <p className="font-bold" style={{ color: RISK_COLORS[getRiskColor(kase.riskScore)] }}>{Math.round(kase.riskScore)}/100</p>
                 </div>
                 <div className="hidden md:block">
                   <p className="text-slate-500 mb-1">Investigation Status</p>
-                  <p className="text-slate-300">{c.case_status === 'Closed' ? 'Case disposed' : c.case_status === 'Under Investigation' ? 'IO assigned, investigation in progress' : c.case_status === 'Charge Sheet Filed' ? 'Chargesheet filed before Hon\'ble Court' : c.case_status}</p>
+                  <p className="text-slate-300">
+                    {kase.status === 'Closed' ? 'Case disposed' : kase.status === 'Under Investigation' ? 'IO assigned, investigation in progress' : kase.status === 'Charge Sheet Filed' ? "Chargesheet filed before Hon'ble Court" : kase.status}
+                  </p>
                 </div>
               </div>
-              {c.ai_summary && (
-                <div className="mt-3 p-3.5 rounded-lg bg-emerald-500/5 border border-emerald-500/15">
-                  <p className="text-[10px] text-emerald-400 font-semibold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                    <Shield className="size-3" />
-                    SCRB Intelligence Note
+
+              {/* SCRB Intelligence Brief */}
+              <div className="mt-4 p-3.5 rounded-lg bg-emerald-500/[0.06] border border-emerald-500/15">
+                <p className="text-[10px] text-emerald-400 font-semibold uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                  <Shield className="size-3.5" />
+                  SCRB Intelligence Brief
+                </p>
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  {brief.repeatOffenderCount > 0 && (
+                    <Badge variant="outline" className="text-[9px] px-1.5 bg-amber-500/10 text-amber-400 border-amber-500/20">
+                      {brief.repeatOffenderCount} repeat offender{brief.repeatOffenderCount !== 1 ? 's' : ''} linked
+                    </Badge>
+                  )}
+                  {brief.linkedCaseCount > 0 && (
+                    <Badge variant="outline" className="text-[9px] px-1.5 bg-blue-500/10 text-blue-400 border-blue-500/20">
+                      {brief.linkedCaseCount} similar case{brief.linkedCaseCount !== 1 ? 's' : ''}
+                    </Badge>
+                  )}
+                  {brief.forensicMatchCount > 0 && (
+                    <Badge variant="outline" className="text-[9px] px-1.5 bg-violet-500/10 text-violet-400 border-violet-500/20">
+                      {brief.forensicMatchCount} forensic match{brief.forensicMatchCount !== 1 ? 'es' : ''}
+                    </Badge>
+                  )}
+                  <Badge variant="outline" className={`text-[9px] px-1.5 ${SPATIAL_RISK_STYLES[brief.spatialClusterRisk]}`}>
+                    Spatial risk: {brief.spatialClusterRisk}
+                  </Badge>
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed">{brief.topInsight}</p>
+              </div>
+
+              {/* Linked Suspects */}
+              {kase.suspects.length > 0 && (
+                <div className="mt-3 p-3.5 rounded-lg bg-white/[0.02] border border-white/[0.06]">
+                  <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                    <Users className="size-3" />
+                    Linked Suspects ({kase.suspects.length})
                   </p>
-                  <p className="text-xs text-slate-300 leading-relaxed">{c.ai_summary}</p>
+                  <div className="max-h-48 overflow-y-auto custom-scrollbar space-y-2">
+                    {kase.suspects.map(s => (
+                      <div key={s.rowid} className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <button
+                            onClick={() => navigateToSuspect(s.name)}
+                            className="text-xs text-emerald-400 hover:text-emerald-300 transition-colors truncate"
+                          >
+                            {s.name}
+                          </button>
+                          <span className="text-[10px] text-slate-600 shrink-0">
+                            {s.gender}, {s.age}y, {s.occupation}
+                          </span>
+                          {s.isRepeatOffender && (
+                            <Badge variant="outline" className="text-[8px] px-1 py-0 bg-amber-500/10 text-amber-400 border-amber-500/20 whitespace-nowrap">
+                              Repeat Offender
+                            </Badge>
+                          )}
+                        </div>
+                        <Badge variant="outline" className={`text-[9px] px-1.5 shrink-0 ${ARREST_STYLES[s.arrestStatus] || 'text-slate-400 bg-slate-500/10 border-slate-500/20'}`}>
+                          {s.arrestStatus}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
-              {(() => {
-                const caseSuspects = getCaseSuspects(c.ROWID)
-                if (caseSuspects.length === 0) return null
-                return (
-                  <div className="mt-3 p-3.5 rounded-lg bg-white/[0.02] border border-white/[0.06]">
-                    <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                      <Users className="size-3" />
-                      Linked Suspects
-                    </p>
-                    <div className="space-y-2">
-                      {caseSuspects.map(s => (
-                        <div key={s.ROWID} className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <button
-                              onClick={() => navigateToSuspect(s.suspect_name)}
-                              className="text-xs text-emerald-400 hover:text-emerald-300 transition-colors truncate"
-                            >
-                              {s.suspect_name}
-                            </button>
-                            {s.is_repeat_offender && (
-                              <Badge variant="outline" className="text-[8px] px-1 py-0 bg-amber-500/10 text-amber-400 border-amber-500/20 whitespace-nowrap">
-                                Repeat Offender
-                              </Badge>
-                            )}
-                          </div>
-                          <Badge variant="outline" className={`text-[9px] px-1.5 shrink-0 ${ARREST_STYLES[s.arrest_status] || 'text-slate-400 bg-slate-500/10 border-slate-500/20'}`}>
-                            {s.arrest_status}
-                          </Badge>
+
+              {/* Vehicles */}
+              {kase.vehicles.length > 0 && (
+                <div className="mt-3 p-3.5 rounded-lg bg-white/[0.02] border border-white/[0.06]">
+                  <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                    <Car className="size-3" />
+                    Vehicles ({kase.vehicles.length})
+                  </p>
+                  <div className="max-h-48 overflow-y-auto custom-scrollbar space-y-2">
+                    {kase.vehicles.map(v => (
+                      <div key={v.rowid} className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-mono text-xs text-slate-300">{v.number}</span>
+                          <span className="text-[10px] text-slate-500">
+                            {v.color} {v.make} {v.model}
+                          </span>
+                          <span className="text-[10px] text-slate-600">
+                            Owner: {v.owner}
+                          </span>
                         </div>
-                      ))}
-                    </div>
+                        {v.seized && (
+                          <Badge variant="outline" className="text-[8px] px-1 py-0 bg-red-500/10 text-red-400 border-red-500/20 whitespace-nowrap">
+                            Seized
+                          </Badge>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                )
-              })()}
-              {(() => {
-                const timelineEvents = getCaseTimeline(c.ROWID)
-                if (timelineEvents.length === 0) return null
-                return (
-                  <div className="mt-3 p-3.5 rounded-lg bg-white/[0.02] border border-white/[0.06]">
-                    <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-2.5">
-                      Investigation Timeline
-                    </p>
-                    <InvestigationTimeline events={timelineEvents} />
+                </div>
+              )}
+
+              {/* Evidence Summary */}
+              {kase.evidence.length > 0 && (
+                <div className="mt-3 p-3.5 rounded-lg bg-white/[0.02] border border-white/[0.06]">
+                  <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                    <Fingerprint className="size-3" />
+                    Evidence Summary ({kase.evidence.length} items)
+                  </p>
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    {Object.entries(evidenceByType).map(([type, count]) => (
+                      <span key={type} className="text-[10px] text-slate-400 bg-white/5 rounded px-2 py-0.5">
+                        {type}: <span className="text-slate-300 font-medium">{count}</span>
+                      </span>
+                    ))}
                   </div>
-                )
-              })()}
+                  <div className="flex gap-3 text-[10px]">
+                    {forensicCompleted > 0 && (
+                      <span className="text-emerald-400">✓ {forensicCompleted} forensically matched</span>
+                    )}
+                    {forensicPending > 0 && (
+                      <span className="text-amber-400">⏳ {forensicPending} pending analysis</span>
+                    )}
+                    {forensicCompleted === 0 && forensicPending === 0 && (
+                      <span className="text-slate-500">No forensic analysis requested</span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Linked / Similar Cases */}
+              {linkedCases.length > 0 && (
+                <div className="mt-3 p-3.5 rounded-lg bg-white/[0.02] border border-white/[0.06]">
+                  <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                    <Network className="size-3" />
+                    Linked Cases ({linkedCases.length})
+                  </p>
+                  <div className="max-h-48 overflow-y-auto custom-scrollbar space-y-1.5">
+                    {linkedCases.map(lc => (
+                      <div key={lc.rowid} className="flex items-center justify-between gap-3 text-xs">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-mono text-emerald-400">{lc.fir}</span>
+                          <span className="text-slate-400">{lc.crimeType}</span>
+                          <span className="text-slate-600">• {lc.district}</span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <Badge variant="outline" className={`text-[9px] px-1.5 ${STATUS_STYLES[lc.status] || 'text-slate-400 bg-slate-500/10 border-slate-500/20'}`}>
+                            {lc.status}
+                          </Badge>
+                          {lc.matchReason && (
+                            <span className="text-[9px] text-slate-500 max-w-[180px] truncate">{lc.matchReason}</span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Repeat Offenders Detail */}
+              {repeatOffenders.length > 0 && (
+                <div className="mt-3 p-3.5 rounded-lg bg-amber-500/[0.04] border border-amber-500/15">
+                  <p className="text-[10px] text-amber-400 font-semibold uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                    <AlertTriangle className="size-3" />
+                    Repeat Offender Detail
+                  </p>
+                  <div className="space-y-2">
+                    {repeatOffenders.map(ro => (
+                      <div key={ro.phone} className="flex items-center justify-between gap-3 text-xs">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <button
+                            onClick={() => navigateToSuspect(ro.name)}
+                            className="text-xs text-amber-300 hover:text-amber-200 transition-colors truncate"
+                          >
+                            {ro.name}
+                          </button>
+                          <span className="text-[10px] text-slate-600">Ph: {ro.phone}</span>
+                        </div>
+                        <Badge variant="outline" className="text-[9px] px-1.5 bg-red-500/10 text-red-400 border-red-500/20 shrink-0">
+                          {ro.totalCases} FIRs
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Action buttons */}
               <div className="flex items-center gap-2 pt-2 mt-3 border-t border-white/[0.04]">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setCrackCase({
-                    caseId: c.ROWID,
-                    fir: c.fir_number,
-                    crimeType: getDemoCrimeTypeName(c.crime_type_rowid),
-                    district: getDemoDistrictName(c.district_rowid),
+                    caseId: kase.rowid,
+                    fir: kase.fir,
+                    crimeType: kase.crimeType,
+                    district: kase.district,
                   })}
                   className="h-7 px-3 text-[10px] border-red-500/20 text-red-400 hover:bg-red-500/10 hover:text-red-300 hover:border-red-500/30"
                 >
@@ -490,33 +595,34 @@ export default function CasesTab() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setReportCase(parseInt(c.ROWID.replace('case-', ''), 10))}
+                  onClick={() => setReportCaseRowid(kase.rowid)}
                   className="h-7 px-3 text-[10px] border-amber-500/20 text-amber-400 hover:bg-amber-500/10 hover:text-amber-300 hover:border-amber-500/30"
                 >
                   <FileText className="size-3 mr-1.5" />
                   Generate Report
                 </Button>
-                {(() => {
-                  const arc = getCaseNarrativeArc(c.ROWID)
-                  if (!arc) return null
-                  return (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => navigateToArcNetwork(arc.id)}
-                      className="h-7 px-3 text-[10px] border-white/10 hover:bg-emerald-500/10 hover:border-emerald-500/30 text-slate-300 hover:text-emerald-300 ml-auto"
-                    >
-                      <Network className="size-3 mr-1.5" />
-                      View in Network
-                    </Button>
-                  )
-                })()}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (kase.suspects.length > 0) {
+                      navigateToSuspect(kase.suspects[0].name)
+                    } else {
+                      setActiveTab('network')
+                    }
+                  }}
+                  className="h-7 px-3 text-[10px] border-white/10 hover:bg-emerald-500/10 hover:border-emerald-500/30 text-slate-300 hover:text-emerald-300 ml-auto"
+                >
+                  <Network className="size-3 mr-1.5" />
+                  View in Network
+                </Button>
               </div>
             </motion.div>
           )
         })()}
       </div>
 
+      {/* Pagination */}
       <div className="flex items-center justify-between mt-4 text-xs">
         <span className="text-slate-400 tabular-nums">
           Showing {(page - 1) * ITEMS_PER_PAGE + 1}–{Math.min(page * ITEMS_PER_PAGE, filtered.length)} of {filtered.length} FIRs (CCTNS)
@@ -544,10 +650,10 @@ export default function CasesTab() {
           onClose={() => setCrackCase(null)}
         />
       )}
-      {reportCase !== null && (
+      {reportCaseRowid !== null && (
         <AiReportModal
-          caseId={reportCase}
-          onClose={() => setReportCase(null)}
+          caseRowid={reportCaseRowid}
+          onClose={() => setReportCaseRowid(null)}
         />
       )}
     </div>

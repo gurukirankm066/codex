@@ -599,3 +599,142 @@ Stage Summary:
 - Dark theme (#030712), emerald accent (#10b981), monospace fonts for data, no indigo/blue
 - framer-motion AnimatePresence for slide transitions
 - Accessible: aria-labels on all buttons, keyboard navigation
+---
+Task ID: 6
+Agent: full-stack-developer
+Task: Migrate CasesTab to use KSP_CASES (500 real cases with cross-referencing intelligence)
+
+Work Log:
+- Read existing cases-tab.tsx to understand current structure (555 lines, DEMO_CASES based)
+- Read ksp-data.ts to understand available data types, exports, and functions
+- Rewrote cases-tab.tsx to use KSP_CASES instead of DEMO_CASES
+- Removed ALL imports from @/lib/demo-data
+- Removed narrative arc filtering (demo-specific concept not in KSP data)
+- Added Intelligence Brief section in expanded rows using getCaseIntelligenceBrief()
+- Added cross-reference badges in table rows: REPEAT (amber), linked count (blue), FORENSIC (violet)
+- Added Vehicles section in expanded rows with seized status badges
+- Added Evidence Summary section with count by type and forensic status breakdown
+- Added Similar/Linked Cases section using getLinkedCases() with match reasons
+- Added Repeat Offender Detail section with FIR count badges
+- Wired CaseCrackerModal with correct KSP rowids
+- Used hashRowid() to generate numeric caseId for AiReportModal
+- Replaced Operation/Arc column with cross-reference badges column
+- Maintained existing dark theme (glass-card, emerald accents, slate text)
+- Maintained all filter popovers, pagination, risk score bars, status/priority badges
+
+Stage Summary:
+- CasesTab now displays 500 KSP cases with full cross-referencing intelligence
+- Expanded rows show: case details, intelligence brief, suspects, vehicles, evidence, linked cases, repeat offenders
+- CaseCrackerModal properly wired with KSP case rowids
+- Zero lint errors on cases-tab.tsx
+- File: src/components/crimesight/cases-tab.tsx (~670 lines)
+
+---
+Task ID: 10
+Agent: full-stack-developer
+Task: Create cross-reference API endpoints and wire dashboard stats
+
+Work Log:
+- Created `src/app/api/cross-reference/route.ts` — GET endpoint returning cross-reference intelligence summary with total forensic matches (computed from KSP_CASES), linked case pairs (sum of similarCases), top 10 repeat offenders sorted by case count, all spatial clusters, and all intelligence insights
+- Created `src/app/api/cross-reference/[caseId]/route.ts` — GET endpoint for case-specific cross-references using getKSPCase, getCaseIntelligenceBrief, getLinkedCases, getRepeatOffendersForCase; returns 404 if case not found
+- Rewrote `src/app/api/dashboard/route.ts` — replaced Prisma DB + demo-data fallback with KSP in-memory data as primary source; computes activeInvestigations (Open + Under Investigation), closedCases, chargeSheetFiled, criticalCases, forensicMatches, and uses exported KSP constants for totals
+- Rewrote `src/app/api/alerts/route.ts` — replaced complex Prisma DB queries (critical cases, stale investigations, chargesheet pending, repeat offenders, district spikes) with KSP_INTELLIGENCE_INSIGHTS as the alert source; maps each insight to {id, type, severity, title, description, timestamp, caseRowid} and sorts by severity
+- All endpoints use try/catch with console.error logging
+- All endpoints use NextResponse.json() with proper error status codes (404 for missing case, 500 for server errors)
+- Verified zero lint errors in new/updated files
+
+Stage Summary:
+- 4 files touched (2 new, 2 rewritten)
+- All APIs now use KSP in-memory data — no DB dependency
+- Dashboard stats: 12 metrics (totalCases, activeInvestigations, closedCases, chargeSheetFiled, criticalCases, repeatOffenders, forensicMatches, spatialClusters, totalSuspects, totalArrests, totalVehicles, totalEvidence)
+- Cross-reference summary: 6 summary metrics + top 10 repeat offenders + all clusters + all insights
+- Cross-reference per-case: full case object + intelligence brief + linked cases (max 10) + repeat offenders
+- Alerts: derived from KSP_INTELLIGENCE_INSIGHTS, sorted by severity
+
+---
+Task ID: 7
+Agent: Full-Stack Developer
+Task: Fix AIReportModal to work with KSP data
+
+Work Log:
+- Read existing `ai-report-modal.tsx` — used number `caseId`, fetched from `/api/ai/report`, had generic demo fallback
+- Read `cases-tab.tsx` — used `hashRowid()` to convert string rowid to number before passing to AiReportModal
+- Read `ksp-data.ts` — confirmed `getKSPCase(rowid)`, `getRepeatOffendersForCase()`, `getLinkedCases()`, `getCaseIntelligenceBrief()` exports and full type definitions
+- Completely rewrote `ai-report-modal.tsx`:
+  - Changed props from `{ caseId: number; onClose }` to `{ caseRowid: string; onClose }`
+  - Removed API fetch; uses `getKSPCase(caseRowid)` for standalone KSP data access
+  - Built SCRB-format report with 8 sections: Document Header, Case Summary, Suspect Profiles, Vehicle Information, Evidence Summary, Cross-Reference Intelligence, Arrest Information, Recommendations
+  - Evidence summary: counts by type, forensic status breakdown (Complete/Pending/Not Sent) in stat cards
+  - Cross-reference: repeat offender links with badge, linked/similar cases list (max 10), intelligence brief with cluster risk
+  - Recommendations: dynamically generated from case data (lookout circulars, warrants, forensic follow-up, vehicle seizure, cluster coordination, sensitive case protocols, priority escalation, statutory compliance)
+  - Dark glass-card styling with emerald headers, red for critical items
+  - Badges for repeat offenders, seized vehicles, arrest status, priority, sensitivity
+  - Loading animation with emerald progress ring and 4 KSP-specific stages
+  - "Download PDF" placeholder with toast feedback, "Re-Generate" button
+  - Removed `ReportData`, `ReportResult`, `SECTIONS` interfaces — replaced with rich structured KSP data
+- Updated `cases-tab.tsx`:
+  - Changed `reportCase` state from `number | null` to `reportCaseRowid: string | null`
+  - Changed `setReportCase(hashRowid(kase.rowid))` → `setReportCaseRowid(kase.rowid)`
+  - Updated AiReportModal usage: `caseRowid={reportCaseRowid}`
+  - Removed unused `hashRowid()` function
+
+Stage Summary:
+- 2 files modified
+- AiReportModal now fully standalone with KSP data — no API call needed
+- Proper SCRB intelligence report format with 8 sections and data-driven recommendations
+- cases-tab passes string rowid directly — no more numeric conversion
+
+---
+Task ID: 9
+Agent: full-stack-developer
+Task: Upgrade Intelligence Briefing component with real KSP data
+
+Work Log:
+- Read existing intelligence-briefing.tsx (1063 lines, 7-slide fullscreen presentation)
+- Read ksp-data.ts exports: KSP_CASES, KSP_REPEAT_OFFENDERS, KSP_SPATIAL_CLUSTERS, KSP_INTELLIGENCE_INSIGHTS, KSP_DISTRICT_STATS, KSP_CRIME_TYPE_STATS, KSP_TOTAL_CASES/SUSPECTS/VEHICLES/EVIDENCE/ARRESTS
+- Read store.ts for setActiveTab integration
+- Verified Badge component exists at @/components/ui/badge
+- Completely rewrote intelligence-briefing.tsx as a 5-step Palantir Foundry-style narrative walkthrough
+- Step 1 (Data Overview): animated counters for 500 FIRs, 491 suspects, 275 vehicles, 1,290 evidence; top 5 districts by case count with progress bars from KSP_DISTRICT_STATS; top 5 crime types from KSP_CRIME_TYPE_STATS
+- Step 2 (Cross-Reference Intelligence): "CONNECTS the dots" narrative; highlight banner with cross-district suspect count; top 5 repeat offenders from KSP_REPEAT_OFFENDERS sorted by totalCases; top 5 spatial clusters from KSP_SPATIAL_CLUSTERS sorted by case count
+- Step 3 (Intelligence Insights): iterates KSP_INTELLIGENCE_INSIGHTS with severity badges (critical=red, high=amber, medium=yellow, low=slate); type icons (Users for repeat_offender, MapPin for spatial_cluster, Clock for temporal_pattern, Fingerprint for forensic_match) using shadcn Badge
+- Step 4 (Recommended Actions): 5 dynamically generated recommendations from real data — spatial deployment, CCTNS lookout for top repeat offender, forensic follow-up count, inter-district coordination, critical case prioritization
+- Step 5 (Ready to Investigate): summary with critical/high counts; CTA buttons: "Open FIR Registry" → setActiveTab('cases'), "View Network Analysis" → setActiveTab('network')
+- Design: bg-[#0a0f1a] modal, max-w-2xl mx-auto, bg-black/80 backdrop-blur-sm overlay, numbered step circles with checkmarks, glass card styling, emerald accents, framer-motion AnimatePresence transitions
+- Fixed lint: replaced setState-in-effect with alias pattern (step/direction → current/dir)
+- Zero lint errors
+
+Stage Summary:
+- Replaced 7-slide fullscreen presentation with 5-step centered modal walkthrough
+- All data from real KSP cross-referencing exports — zero placeholder data
+- Store integration: setActiveTab('cases') and setActiveTab('network') on CTA buttons
+- File: src/components/crimesight/intelligence-briefing.tsx (~900 lines)
+---
+Task ID: 6
+Agent: Main Orchestrator + 3 Parallel Sub-Agents
+Task: Phase 3 Intelligence Upgrade - Cross-Referencing Intelligence Engine
+
+Work Log:
+- Discovered ksp-data.ts (1.3MB) already exists with 500 pre-processed KSP cases, cross-references, repeat offenders, spatial clusters, forensic matches
+- Identified critical gap: CasesTab still used old DEMO_CASES (147 cases) instead of KSP_CASES (500 cases)
+- Migrated CasesTab to KSP_CASES with full cross-reference intelligence display
+- Added REPEAT/FORENSIC/LINKED badges in table rows
+- Added SCRB Intelligence Brief section in expanded rows (repeat offenders, similar cases, forensic matches, spatial risk)
+- Added suspects, vehicles, evidence summary, linked cases in expanded rows
+- Wired CaseCrackerModal with correct KSP rowids
+- Created AI Report Modal with full SCRB report format using KSP data
+- Built Intelligence Briefing modal (5-step Palantir Foundry Narrative walkthrough)
+- Created cross-reference API endpoints (/api/cross-reference, /api/cross-reference/[caseId])
+- Updated dashboard API to serve KSP stats (500 cases, 244 active, 30 repeat offenders, 396 forensic matches)
+- Updated alerts API with KSP intelligence insights
+- Fixed Intelligence Briefing portal rendering (insertBefore DOM error, AnimatePresence conflicts)
+- Browser-verified all features: FIR Registry, expanded case details, Intelligence Briefing 5-step flow
+
+Stage Summary:
+- CasesTab now displays 500 KSP cases with cross-reference badges (REPEAT, FORENSIC, LINKED)
+- Expanded rows show full SCRB Intelligence Brief with repeat offenders, linked cases, forensic matches
+- Intelligence Briefing modal: 5-step walkthrough (Data Overview → Cross-Reference → Insights → Actions → CTA)
+- Cross-reference API endpoints serving real intelligence data
+- Dashboard shows KSP-derived stats (500 FIRs, 244 open, 30 repeat offenders, 396 forensic matches)
+- All existing components preserved and working
+- Key files: cases-tab.tsx, intelligence-briefing.tsx, ai-report-modal.tsx, cross-reference API routes
