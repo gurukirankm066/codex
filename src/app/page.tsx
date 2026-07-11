@@ -137,7 +137,7 @@ function TickerMarquee({ items }: { items: { id: string; fir: string; district: 
 }
 
 export default function Home() {
-  const { activeTab, setActiveTab: storeSetActiveTab, setTickerItems, tickerItems } = useCrimeSightStore()
+  const { activeTab, setActiveTab: storeSetActiveTab, setTickerItems, tickerItems, selectedFirId } = useCrimeSightStore()
   const [stats, setStats] = useState<Record<string, number>>({})
   const [newAlerts, setNewAlerts] = useState(0)
   const [showAlerts, setShowAlerts] = useState(false)
@@ -409,17 +409,32 @@ export default function Home() {
           onClose={() => setShowBriefing(false)}
         />
 
-        {/* AI Report Modal */}
-        <AiReportModal
-          open={showAiReport}
-          onClose={() => setShowAiReport(false)}
-        />
+        {/* AI Report Modal — only render when explicitly opened with a valid case */}
+        {showAiReport && selectedFirId && (
+          <AiReportModal
+            caseRowid={selectedFirId}
+            onClose={() => setShowAiReport(false)}
+          />
+        )}
 
-        {/* Investigation Timeline */}
-        <InvestigationTimeline
-          open={showTimeline}
-          onClose={() => setShowTimeline(false)}
-        />
+        {/* Investigation Timeline — wrapped in a dialog when opened */}
+        {showTimeline && selectedFirId && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            onClick={() => setShowTimeline(false)}
+          >
+            <div
+              className="w-full max-w-lg max-h-[80vh] overflow-y-auto rounded-xl border border-white/[0.06] bg-[#0a0f1a] p-5 custom-scrollbar"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-bold text-white">Investigation Timeline</h3>
+                <button onClick={() => setShowTimeline(false)} className="text-slate-500 hover:text-white text-sm">✕</button>
+              </div>
+              <InvestigationTimeline events={[]} />
+            </div>
+          </div>
+        )}
 
         {/* Help Widget */}
         <HelpWidget />

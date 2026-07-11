@@ -305,7 +305,16 @@ export default function DashboardTab() {
 
   /* ── Fallback guard ── */
   const d = data ?? DEMO_DATA
-  const { stats, alerts } = d
+  const stats = {
+    totalCases: d.stats?.totalCases ?? DEMO_DATA.stats.totalCases,
+    activeInvestigations: d.stats?.activeInvestigations ?? DEMO_DATA.stats.activeInvestigations,
+    arrests: d.stats?.arrests ?? d.stats?.totalArrests ?? DEMO_DATA.stats.arrests,
+    chargesheets: d.stats?.chargesheets ?? d.stats?.chargeSheetFiled ?? DEMO_DATA.stats.chargesheets,
+    districts: d.stats?.districts ?? DEMO_DATA.stats.districts,
+    officers: d.stats?.officers ?? DEMO_DATA.stats.officers,
+  }
+  const alerts = Array.isArray(d.alerts) ? d.alerts : DEMO_DATA.alerts
+  const recentCases = Array.isArray(d.recentCases) ? d.recentCases : DEMO_DATA.recentCases
 
   /* ── KPI definitions ── */
   const kpis: (KpiData & { icon: typeof Shield; iconColor: string; accentColor: string; accentBg: string; sparkData: number[] })[] = [
@@ -407,7 +416,7 @@ export default function DashboardTab() {
   }
 
   /* ── Latest 10 alerts (from both alerts + recentCases) ── */
-  const allAlerts: AlertItem[] = [...alerts, ...d.recentCases]
+  const allAlerts: AlertItem[] = [...alerts, ...recentCases]
     .reduce<AlertItem[]>((acc, cur) => {
       if (!acc.find((a) => a.id === cur.id)) acc.push(cur)
       return acc
