@@ -291,3 +291,89 @@ Stage Summary:
 - Command palette: "Predictive risk scoring" (was "AI risk scoring"), "Focus Query Interface" (was "Focus AI Chat")
 - Zero new lint errors in edited files
 - Phase 1 complete
+
+---
+Task ID: 2a
+Agent: Network Tab KSP Polish
+Task: Add KSP terminology, section header, and data source footer to network-tab.tsx
+
+Work Log:
+- Added `GitBranch` to lucide-react imports (was missing; Badge already imported)
+- Renamed sub-tab: 'Suspect-Case Network Graph' → 'Accused-Case Association Graph'
+- Renamed sub-tab: 'Cross-District' → 'Inter-District'
+- Renamed summary strip: 'Crime Clusters' → 'Identified Clusters'
+- Renamed summary strip: 'Linked Accused' → 'Co-Accused Pairs'
+- Renamed comment: `{/* AI Summary */}` → `{/* SCRB Intelligence Note */}`
+- Changed text: 'No matching records.' → 'No records matching filter criteria.'
+- Added section header: GitBranch icon + "Link Analysis — SCRB Association Mapping" h2 + LIVE badge + en-IN date
+- Added data source footer: "Source: CCTNS + SCRB Crime Database, Bengaluru" + live timestamp in en-IN format
+
+Stage Summary:
+- 9 targeted edits across network-tab.tsx (file grew from 1679 to 1701 lines)
+- No visual/rendering code changed — only text labels, comments, and two new JSX blocks
+- Zero TypeScript errors from network-tab.tsx (pre-existing errors in unrelated files only)
+- All KSP/SCRB terminology consistent with other tabs (trends, cases, ai-analysis)
+
+---
+Task ID: 2b
+Agent: Crime Map Tab KSP Polish
+Task: Add KSP terminology, section header, and data source footer to crime-map-tab.tsx
+
+Work Log:
+- Verified MapPinned and Radio already imported from lucide-react; Badge already imported
+- Added section header after opening return div: MapPinned icon + "Geo Intelligence — Karnataka District Mapping" h2 + LIVE badge (emerald) + en-IN date
+- Renamed map title: 'Karnataka Crime Map' → 'Karnataka — District Crime Choropleth'
+- Renamed drill-down title: 'Crime Locations' → 'Crime Locations & FIR Mapping'
+- Renamed overlay label: 'Crime Hotspots' → 'Identified Hotspots'
+- Added data source footer before closing outermost div: "Source: SCRB Geo-Spatial Database, Karnataka State Police" + live timestamp in en-IN format with hour:minute hour12:false
+
+Stage Summary:
+- 4 targeted edits across crime-map-tab.tsx (file grew from 612 to ~634 lines)
+- No SVG rendering code changed — only text labels and two new JSX blocks (section header + footer)
+- Zero TypeScript errors from crime-map-tab.tsx
+- KSP/SCRB terminology consistent with other polished tabs (trends, cases, ai-analysis, network)
+---
+Task ID: 2a
+Agent: Network Tab KSP Polish
+Task: Add KSP terminology, section header, data source footer to Link Analysis tab
+
+Work Log:
+- Added section header: "Link Analysis — SCRB Association Mapping" with GitBranch icon, LIVE badge, date
+- Renamed sub-tabs: "Accused-Case Association Graph", "Inter-District"
+- Renamed summary strip: "Identified Clusters", "Co-Accused Pairs"
+- Renamed comment: "SCRB Intelligence Note" (was "AI Summary")
+- Added CCTNS + SCRB data source footer with live timestamp
+
+Stage Summary:
+- 6 text changes, zero visual/rendering code touched
+- Verified in browser: header, sub-tabs, footer all visible
+---
+Task ID: 2b
+Agent: Crime Map Tab KSP Polish
+Task: Add KSP terminology, section header, data source footer to Geo Intelligence tab
+
+Work Log:
+- Added section header: "Geo Intelligence — Karnataka District Mapping" with MapPinned icon, LIVE badge, date
+- Renamed map title: "Karnataka — District Crime Choropleth"
+- Renamed overlay: "Identified Hotspots"
+- Added SCRB Geo-Spatial Database footer with live timestamp
+
+Stage Summary:
+- 4 text changes, zero SVG/rendering code touched
+- Verified in browser
+---
+Task ID: 2c
+Agent: Main Orchestrator
+Task: Add cross-tab navigation (Most Wanted → Network graph search)
+
+Work Log:
+- Added `networkSearchQuery`, `setNetworkSearchQuery`, `navigateToNetworkSearch` to Zustand store
+- Added "Link Analysis" button (GitBranch icon) to each suspect card in Most Wanted tab
+- Added useEffect in NetworkGraphPanel to react to `networkSearchQuery` and auto-fill search
+- Browser-verified: clicking "Link Analysis" on "Siddu M alias Siddheshwar" navigates to Link Analysis tab with search pre-filled
+
+Stage Summary:
+- Store: 3 new fields/actions
+- Most Wanted: 1 new import (GitBranch), 1 new cross-tab action button per card
+- Network Tab: 1 new useEffect to consume store search query
+- Cross-tab navigation: Priority Targets → Link Analysis (with pre-filled search) now works

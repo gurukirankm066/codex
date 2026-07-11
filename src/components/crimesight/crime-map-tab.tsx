@@ -281,6 +281,20 @@ export default function CrimeMapTab() {
      ═══════════════════════════════════════════════════════════════ */
   return (
     <div className="flex flex-col gap-4 min-h-0">
+      {/* ── Section Label ── */}
+      <div className="flex items-center gap-2.5">
+        <MapPinned className="size-4 text-emerald-400" />
+        <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">
+          Geo Intelligence — Karnataka District Mapping
+        </h2>
+        <Badge className="h-5 px-2 text-[9px] font-bold tracking-wider bg-emerald-500/15 text-emerald-400 border-emerald-500/30 flex items-center gap-1.5">
+          <Radio className="size-2.5" />
+          LIVE
+        </Badge>
+        <span className="text-[10px] text-slate-600 ml-auto tabular-nums">
+          {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+        </span>
+      </div>
       {/* ── 1. Top Stat Cards ── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {statCards.length === 0
@@ -330,7 +344,7 @@ export default function CrimeMapTab() {
               <div className="flex items-center gap-1.5 bg-black/50 backdrop-blur-sm px-2.5 py-1.5 rounded-md border border-white/[0.08]">
                 <MapPin className="w-3.5 h-3.5 text-emerald-500" />
                 <span className="text-xs font-medium text-white">
-                  {drillDown ? drillDown.district + ' — Crime Locations' : 'Karnataka Crime Map'}
+                  {drillDown ? drillDown.district + ' — Crime Locations & FIR Mapping' : 'Karnataka — District Crime Choropleth'}
                 </span>
                 {drillDown && <Badge variant="secondary" className="text-[10px] px-1.5 py-0 ml-1">{drillDown.totalCases} cases</Badge>}
               </div>
@@ -463,7 +477,7 @@ export default function CrimeMapTab() {
             <div className="absolute bottom-3 left-3 z-10 w-72 max-h-48 bg-black/60 backdrop-blur-sm rounded-lg border border-white/[0.08] p-3 flex flex-col">
               <div className="flex items-center gap-2 mb-2 shrink-0">
                 <MapPinned className="w-3.5 h-3.5 text-amber-400" />
-                <span className="text-xs font-semibold text-white">Crime Hotspots</span>
+                <span className="text-xs font-semibold text-white">Identified Hotspots</span>
                 <Badge variant="secondary" className="text-[9px] px-1.5 py-0 ml-auto">{drillDown.locationClusters.length} areas</Badge>
               </div>
               <div className="flex-1 overflow-y-auto custom-scrollbar space-y-1 min-h-0">
@@ -606,6 +620,13 @@ export default function CrimeMapTab() {
             </div>
           </div>
         </div>
+      {/* Data Source Footer */}
+      <div className="flex items-center justify-between pt-3 border-t border-white/[0.04]">
+        <span className="text-[9px] text-slate-600">Source: SCRB Geo-Spatial Database, Karnataka State Police</span>
+        <span className="text-[9px] text-slate-600 tabular-nums">
+          Map data: {new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })} hrs
+        </span>
+      </div>
       </div>
     </div>
   )

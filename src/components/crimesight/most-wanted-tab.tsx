@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { User, MapPin, AlertTriangle, Shield, Crosshair } from 'lucide-react'
+import { User, MapPin, AlertTriangle, Shield, Crosshair, GitBranch } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import {
   DEMO_SUSPECTS,
@@ -128,7 +128,7 @@ const cardItem: Record<string, any> = {
 
 export default function MostWantedTab() {
   const [filter, setFilter] = useState<FilterKey>('all')
-  const { navigateToDistrict } = useCrimeSightStore()
+  const { navigateToDistrict, navigateToNetworkSearch } = useCrimeSightStore()
 
   /* ── Process & sort suspects client-side ── */
   const { targets, filterCounts } = useMemo(() => {
@@ -411,6 +411,17 @@ export default function MostWantedTab() {
                     <span className="text-[11px] font-bold text-emerald-400 tabular-nums">
                       {linkedCases}
                     </span>
+                  </div>
+
+                  {/* ── Cross-Tab Actions ── */}
+                  <div className="flex items-center gap-2 pt-2 border-t border-white/[0.04]">
+                    <button
+                      onClick={(e) => { e.stopPropagation(); navigateToNetworkSearch(suspect.suspect_name) }}
+                      className="flex items-center gap-1 text-[9px] text-cyan-400/70 hover:text-cyan-400 transition-colors"
+                    >
+                      <GitBranch className="size-2.5" />
+                      Link Analysis
+                    </button>
                   </div>
                 </motion.div>
               )

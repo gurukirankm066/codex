@@ -20,6 +20,11 @@ interface CrimeSightState {
   setSelectedSuspect: (name: string | null) => void
   navigateToSuspect: (name: string) => void
 
+  // ── Network Search ──
+  networkSearchQuery: string
+  setNetworkSearchQuery: (q: string) => void
+  navigateToNetworkSearch: (q: string) => void
+
   // ── Ticker ──
   tickerItems: TickerItem[]
   setTickerItems: (items: TickerItem[]) => void
@@ -64,6 +69,11 @@ export const useCrimeSightStore = create<CrimeSightState>((set, get) => ({
   selectedSuspectName: null,
   setSelectedSuspect: (name) => set({ selectedSuspectName: name }),
   navigateToSuspect: (name) => set({ selectedSuspectName: name, activeTab: 'most-wanted' }),
+
+  // ── Network Search ──
+  networkSearchQuery: '',
+  setNetworkSearchQuery: (q) => set({ networkSearchQuery: q }),
+  navigateToNetworkSearch: (q) => set({ networkSearchQuery: q, activeTab: 'network' }),
 
   // ── Ticker ──
   tickerItems: [],

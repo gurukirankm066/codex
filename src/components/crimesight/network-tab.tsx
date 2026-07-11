@@ -8,7 +8,7 @@ import { useCrimeSightStore } from '@/lib/store'
 import {
   Search, Users, Link2, MapPin, AlertTriangle, Network,
   X, User, FileText, Shield, ChevronRight, Clock, Activity,
-  Eye, Zap
+  Eye, Zap, GitBranch
 } from 'lucide-react'
 import {
   forceSimulation,
@@ -163,11 +163,11 @@ const SEVERITY_COLORS: Record<string, string> = {
 }
 
 const SUBTABS: { key: SubTab; label: string; icon: typeof Users }[] = [
-  { key: 'graph', label: 'Suspect-Case Network Graph', icon: Network },
+  { key: 'graph', label: 'Accused-Case Association Graph', icon: Network },
   { key: 'networks', label: 'Crime Networks', icon: Users },
   { key: 'repeaters', label: 'Repeat Offenders', icon: AlertTriangle },
   { key: 'linked', label: 'Linked Cases', icon: Link2 },
-  { key: 'cross', label: 'Cross-District', icon: MapPin },
+  { key: 'cross', label: 'Inter-District', icon: MapPin },
 ]
 
 const FADE_UP = {
@@ -663,7 +663,7 @@ function EntityDetailPanel({ node, onClose }: { node: GraphNode; onClose: () => 
               </div>
             )}
 
-            {/* AI Summary */}
+            {/* SCRB Intelligence Note */}
             {node.aiSummary && (
               <div>
                 <span className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">SCRB Assessment</span>
@@ -818,6 +818,16 @@ function NetworkGraphPanel() {
   const [showSearchDropdown, setShowSearchDropdown] = useState(false)
   const [visibleTypes, setVisibleTypes] = useState<Set<NodeType>>(new Set(['suspect', 'case']))
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const { networkSearchQuery, setNetworkSearchQuery } = useCrimeSightStore()
+
+  // React to cross-tab navigation search
+  useEffect(() => {
+    if (networkSearchQuery) {
+      setSearchQuery(networkSearchQuery)
+      setNetworkSearchQuery('')
+      setTimeout(() => searchInputRef.current?.focus(), 300)
+    }
+  }, [networkSearchQuery, setNetworkSearchQuery])
 
   const dragRef = useRef<{ nodeId: string | null; startX: number; startY: number; moved: boolean }>({
     nodeId: null, startX: 0, startY: 0, moved: false,
@@ -1526,7 +1536,7 @@ function RepeatOffendersPanel({ offenders }: { offenders: RepeatOffenderRow[] })
             ))}
           </tbody>
         </table>
-        {filtered.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No matching records.</p>}
+        {filtered.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No records matching filter criteria.</p>}
       </div>
     </div>
   )
@@ -1631,13 +1641,27 @@ export default function NetworkTab() {
 
   return (
     <div className="space-y-4">
+      {/* ── Section Label ── */}
+      <div className="flex items-center gap-2.5">
+        <GitBranch className="size-4 text-emerald-400" />
+        <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">
+          Link Analysis — SCRB Association Mapping
+        </h2>
+        <Badge className="h-5 px-2 text-[9px] font-bold tracking-wider bg-emerald-500/15 text-emerald-400 border-emerald-500/30 flex items-center gap-1.5">
+          <span className="size-1.5 rounded-full bg-emerald-500" />
+          LIVE
+        </Badge>
+        <span className="text-[10px] text-slate-600 ml-auto tabular-nums">
+          {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+        </span>
+      </div>
       {/* Summary strip — hidden when graph is full height */}
       {activeTab !== 'graph' && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
-            { label: 'Crime Clusters', value: stats.totalClusters, color: 'text-emerald-400' },
+            { label: 'Identified Clusters', value: stats.totalClusters, color: 'text-emerald-400' },
             { label: 'Repeat Offenders', value: stats.repeatCount, color: 'text-amber-400' },
-            { label: 'Linked Accused', value: stats.linkedCount, color: 'text-cyan-400' },
+            { label: 'Co-Accused Pairs', value: stats.linkedCount, color: 'text-cyan-400' },
             { label: 'Cross-District', value: stats.crossDistrictCount, color: 'text-rose-400' },
           ].map(s => (
             <div key={s.label} className="glass-card p-3 text-center">
@@ -1674,6 +1698,14 @@ export default function NetworkTab() {
         {activeTab === 'linked' && <LinkedCasesPanel entries={linkedCases} />}
         {activeTab === 'cross' && <CrossDistrictPanel entries={crossDistrict} />}
       </motion.div>
+
+      {/* Data Source Footer */}
+      <div className="flex items-center justify-between pt-3 border-t border-white/[0.04]">
+        <span className="text-[9px] text-slate-600">Source: CCTNS + SCRB Crime Database, Bengaluru</span>
+        <span className="text-[9px] text-slate-600 tabular-nums">
+          Graph data: {new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })} hrs
+        </span>
+      </div>
     </div>
   )
 }
