@@ -579,7 +579,7 @@ export default function AIAnalysisTab() {
           </Badge>
         </div>
         <span className="text-[10px] text-slate-500 normal-case tracking-normal font-normal">
-          Data: {DEMO_CASES.length} cases analyzed
+          {DEMO_CASES.length} cases · AI-powered scan for statistical anomalies in crime patterns, timing &amp; spatial distribution
         </span>
       </div>
 

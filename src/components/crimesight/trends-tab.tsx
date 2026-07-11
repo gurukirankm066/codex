@@ -20,7 +20,7 @@ const CHART_COLORS = ['#10b981', '#22d3ee', '#f59e0b', '#ef4444', '#8b5cf6', '#e
 function CustomTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-[#0f172a] border border-white/10 rounded-lg px-3 py-2 text-xs">
+    <div className="bg-[#0f172a] border border-white/10 rounded-lg px-3 py-2 text-[12px]">
       <p className="text-slate-300 font-medium mb-1">{label}</p>
       {payload.map((p: any, i: number) => (
         <p key={i} className="text-slate-400">
@@ -184,8 +184,8 @@ export default function TrendsTab() {
             <ResponsiveContainer width="100%" height={400}>
               <BarChart data={crimeTypeData} layout="vertical" margin={{ left: 20, right: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                <XAxis type="number" tick={{ fill: '#64748b', fontSize: 11 }} />
-                <YAxis dataKey="name" type="category" width={120} tick={{ fill: '#94a3b8', fontSize: 11 }} />
+                <XAxis type="number" tick={{ fill: '#94a3b8', fontSize: 12 }} />
+                <YAxis dataKey="name" type="category" width={120} tick={{ fill: '#94a3b8', fontSize: 12 }} />
                 <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
                 <Bar dataKey="count" name="Cases" radius={[0, 4, 4, 0]} barSize={20}>
                   {crimeTypeData.map((_, index) => (
@@ -203,8 +203,8 @@ export default function TrendsTab() {
             <ResponsiveContainer width="100%" height={400}>
               <BarChart data={districtData} margin={{ left: 10, right: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                <XAxis dataKey="name" tick={{ fill: '#64748b', fontSize: 10 }} angle={-35} textAnchor="end" height={80} />
-                <YAxis tick={{ fill: '#64748b', fontSize: 11 }} />
+                <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 12 }} angle={-30} textAnchor="end" height={80} interval={0} />
+                <YAxis tick={{ fill: '#94a3b8', fontSize: 12 }} />
                 <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
                 <Bar dataKey="total" name="Total" fill="#10b981" radius={[4, 4, 0, 0]} barSize={16} />
                 <Bar dataKey="active" name="Active" fill="#f59e0b" radius={[4, 4, 0, 0]} barSize={16} />
@@ -227,8 +227,8 @@ export default function TrendsTab() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                <XAxis dataKey="hour" tick={{ fill: '#64748b', fontSize: 10 }} />
-                <YAxis tick={{ fill: '#64748b', fontSize: 11 }} />
+                <XAxis dataKey="hour" tick={{ fill: '#94a3b8', fontSize: 12 }} interval="preserveStartEnd" />
+                <YAxis tick={{ fill: '#94a3b8', fontSize: 12 }} />
                 <Tooltip content={<CustomTooltip />} />
                 <Area type="monotone" dataKey="count" name="Cases" stroke="#22d3ee" fill="url(#hourGrad)" strokeWidth={3} />
               </AreaChart>
@@ -242,8 +242,8 @@ export default function TrendsTab() {
             <ResponsiveContainer width="100%" height={350}>
               <LineChart data={monthlyData} margin={{ left: 10, right: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                <XAxis dataKey="month" tick={{ fill: '#64748b', fontSize: 11 }} />
-                <YAxis tick={{ fill: '#64748b', fontSize: 11 }} />
+                <XAxis dataKey="month" tick={{ fill: '#94a3b8', fontSize: 12 }} interval={0} />
+                <YAxis tick={{ fill: '#94a3b8', fontSize: 12 }} />
                 <Tooltip content={<CustomTooltip />} />
                 <Line type="monotone" dataKey="cases" name="Cases" stroke="#10b981" strokeWidth={2.5} dot={{ fill: '#10b981', r: 3.5, strokeWidth: 0 }} activeDot={{ r: 7, fill: '#34d399', stroke: '#10b981', strokeWidth: 2 }} />
               </LineChart>

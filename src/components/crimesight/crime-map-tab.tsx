@@ -246,9 +246,15 @@ export default function CrimeMapTab() {
       fetch('/api/map/stats').then(r => r.json()),
       fetch('/api/dashboard').then(r => r.json()),
     ]).then(([statsRes, dashRes]) => {
-      setMapStats(Array.isArray(statsRes) ? statsRes : [])
+      const stats = Array.isArray(statsRes) ? statsRes : []
+      setMapStats(stats)
       if (dashRes?.stats) setDashboardStats(dashRes.stats)
       if (dashRes?.alerts) setAlerts(dashRes.alerts)
+      // Pre-populate with highest-crime district
+      if (stats.length > 0 && !selectedDistrict) {
+        const top = [...stats].sort((a, b) => b.totalCases - a.totalCases)[0]
+        if (top) setSelectedDistrict(top)
+      }
     }).catch(() => {})
   }, [])
 

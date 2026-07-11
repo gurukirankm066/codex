@@ -285,9 +285,9 @@ export default function AIChatBar() {
         </div>
       )}
 
-      {/* ── Suggested Queries ── */}
-      {chatHistory.length === 0 && !isExpanded && (
-        <div className="flex items-center gap-2 px-3 pb-2 bg-[#080c16]">
+      {/* ── Suggested Queries (only when expanded) ── */}
+      {chatHistory.length === 0 && isExpanded && (
+        <div className="flex items-center gap-2 pb-1.5">
           {SUGGESTED_QUERIES.map(q => (
             <button
               key={q}
@@ -302,16 +302,17 @@ export default function AIChatBar() {
 
       {/* ── Input Bar ── */}
       <div
-        className="h-11 flex items-center gap-2 px-3 shrink-0 bg-[#080c16] border-t border-emerald-500/10"
+        className="h-8 flex items-center gap-2 shrink-0"
       >
+        <Sparkles className="size-3.5 text-emerald-500/70 shrink-0" />
         <input
           ref={inputRef}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Enter query — e.g. show active FIRs in Kalaburagi..."
+          placeholder="Ask AI — cross-reference suspects, analyze patterns, query any case..."
           disabled={sending}
-          className="flex-1 h-8 bg-[#111827] border border-white/[0.06] rounded-lg px-3 text-[13px] text-slate-200 placeholder:text-slate-600 outline-none focus:border-emerald-500/30 transition-all disabled:opacity-40"
+          className="flex-1 h-8 bg-[#111827] border border-white/[0.06] rounded-lg px-3 text-[13px] text-slate-200 placeholder:text-slate-500 outline-none focus:border-emerald-500/40 focus:shadow-[0_0_0_1px_rgba(16,185,129,0.15)] transition-all disabled:opacity-40"
         />
 
         <Button

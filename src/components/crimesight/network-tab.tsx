@@ -1524,8 +1524,8 @@ function NetworkGraphPanel() {
 
       {/* ── Legend ── */}
       <div className="graph-overlay absolute bottom-3 right-3 z-30 pointer-events-none">
-        <div className="bg-[#0a0f1a]/80 backdrop-blur-sm border border-white/[0.04] rounded-md p-2.5 text-[9px] space-y-1.5">
-          <div className="font-semibold text-slate-500 text-[10px] uppercase tracking-wider">Node Types</div>
+        <div className="bg-[#0a0f1a]/90 backdrop-blur-sm border border-white/[0.06] rounded-md p-2.5 text-[9px] space-y-1.5">
+          <div className="font-semibold text-slate-400 text-[10px] uppercase tracking-wider">Node Types</div>
           <div className="grid grid-cols-2 gap-x-3 gap-y-1">
             {[
               { shape: 'circle', color: '#f87171', label: 'Accused' },
@@ -1536,11 +1536,11 @@ function NetworkGraphPanel() {
             ].map(item => (
               <div key={item.label} className="flex items-center gap-1.5">
                 {item.shape === 'circle' && <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />}
-                {item.shape === 'rect' && <span className="w-3.5 h-2 rounded-sm" style={{ backgroundColor: item.color, opacity: 0.7 }} />}
-                {item.shape === 'diamond' && <span className="w-2.5 h-2.5 rotate-45 rounded-sm" style={{ backgroundColor: item.color, opacity: 0.7 }} />}
-                {item.shape === 'hexagon' && <span className="w-3 h-2.5 rounded-sm" style={{ backgroundColor: item.color, opacity: 0.7, clipPath: 'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)' }} />}
-                {item.shape === 'pill' && <span className="w-4 h-2 rounded-full" style={{ backgroundColor: item.color, opacity: 0.5 }} />}
-                <span className="text-slate-500">{item.label}</span>
+                {item.shape === 'rect' && <span className="w-3.5 h-2 rounded-sm" style={{ backgroundColor: item.color, opacity: 0.8 }} />}
+                {item.shape === 'diamond' && <span className="w-2.5 h-2.5 rotate-45 rounded-sm" style={{ backgroundColor: item.color, opacity: 0.8 }} />}
+                {item.shape === 'hexagon' && <span className="w-3 h-2.5 rounded-sm" style={{ backgroundColor: item.color, opacity: 0.8, clipPath: 'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)' }} />}
+                {item.shape === 'pill' && <span className="w-4 h-2 rounded-full" style={{ backgroundColor: item.color, opacity: 0.6 }} />}
+                <span className="text-slate-400">{item.label}</span>
               </div>
             ))}
           </div>
@@ -1562,7 +1562,7 @@ function NetworkGraphPanel() {
       </div>
 
       {/* ── SVG Graph ── */}
-      <div ref={containerRef} className="w-full h-full rounded-lg overflow-hidden border border-white/[0.04]" style={{ background: '#080c16' }}>
+      <div ref={containerRef} className="relative w-full h-full rounded-lg overflow-hidden border border-white/[0.04]" style={{ background: '#080c16' }}>
         <svg
           ref={svgRef}
           className="w-full h-full cursor-grab active:cursor-grabbing select-none"

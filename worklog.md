@@ -956,3 +956,90 @@ Stage Summary:
 - Modified: network-tab.tsx (inline intelligence panel on suspect node click)
 - Modified: ai/chat/route.ts (formatting rules, type fixes)
 - Browser-verified: login → dashboard with 500/491 KPIs → dossier panel → Command Center KSP layer → Intelligence Briefing Black Lotus narrative → all 7 tabs error-free
+
+---
+Task ID: 5
+Agent: Full-Stack Developer
+Task: Fix Command Center UX confusion (wall-of-text brief, paragraph alerts, SP table hierarchy)
+
+Work Log:
+- Read worklog.md for project context, then read dashboard-tab.tsx to locate all three target sections
+- FIX 2 (Overnight Incidents, ~line 616): Restructured 3 log entries from single 10px paragraph lines into scannable card format with: timestamp · crime type · location on line 1 (11px), FIR number + status badge on line 2, detail text on line 3. Added colored left borders (slate for closed, amber for investigation/open). Status shown as small rounded-full badge with color-coded background.
+- FIX 3 (Priority Actions for SPs, ~line 662): Restructured 3 alert buttons from paragraph-style text into two-line format: Line 1 = SP name at 12px font-semibold, Line 2 = key detail (11px) with "View Cases →" as a visually distinct inline button (bordered, bg-emerald-500/10, hover:bg-emerald-500/20). All existing onClick handlers preserved.
+- FIX 6 (SP Scorecard table, ~line 797): Added `bg-red-500/[0.04]` to Kalaburagi row. Changed trend column: negative trends use `text-red-400 font-semibold`, positive trends ≥3% use `text-emerald-400 font-semibold`, other positive trends stay `text-emerald-400`. Removed redundant `text-[11px]` and `font-medium` from trend `<td>` to let the dynamic classes take full effect.
+- Verified with `npx tsc --noEmit` — no new errors introduced (2 pre-existing errors at line 314-315 unrelated to changes)
+
+Stage Summary:
+- Overnight Incidents: 10px wall-of-text → 11px scannable cards with left-border priority, status badges
+- Priority Actions: paragraph buttons → two-line layout with bold SP name + inline View Cases button
+- SP Scorecard: Kalaburagi row red-tinted, trend column uses font-semibold + conditional colors
+- Zero new compilation errors, all existing data/handlers preserved
+
+---
+Task ID: 7
+Agent: Full-Stack Developer
+Task: Add sticky legend overlay to Link Analysis D3 force graph
+
+Work Log:
+- Read worklog.md for project context and network-tab.tsx for graph structure
+- Identified NODE_TYPE_CONFIG at line 195 with 5 node types (Accused, FIR Cases, Districts, IOs, Offence Types) and their colors
+- Located graph container div (line 1565) with containerRef and SVG element
+- Added `relative` class to the container div to enable absolute positioning of the legend
+- Inserted legend overlay div after `</svg>` and before the Tooltip section
+- Legend uses: `absolute top-3 right-3 z-10`, semi-transparent dark background (`bg-[#0a0f1a]/90 backdrop-blur-sm`), subtle border (`border-white/[0.08]`), rounded-lg
+- Each entry shows a colored dot + label at 10px text size, single column layout, ~100px width
+- Ran `npx eslint src/components/crimesight/network-tab.tsx` — zero errors
+
+Stage Summary:
+- Added compact sticky legend overlay to the D3 force graph container
+- Legend shows all 5 node types with exact colors from NODE_TYPE_CONFIG
+- Only visible when graph sub-tab is active (inside the graph container)
+- No existing features, simulation logic, or rendering code modified
+
+---
+Task ID: 8
+Agent: Full-Stack Developer
+Task: Fix Statistical Cell chart label readability
+
+Work Log:
+- Read trends-tab.tsx and identified all 4 Recharts chart sections with their axis/tooltip configurations
+- Chart 1 (IPC Classification, vertical BarChart): XAxis fontSize 11→12, fill '#64748b'→'#94a3b8'; YAxis fontSize 11→12 (fill already correct)
+- Chart 2 (District Analysis, BarChart): XAxis fontSize 10→12, fill '#64748b'→'#94a3b8', angle -35→-30, added interval={0} (12 items ≤12); YAxis fontSize 11→12, fill '#64748b'→'#94a3b8'
+- Chart 3 (Temporal 24h, AreaChart): XAxis fontSize 10→12, fill '#64748b'→'#94a3b8', added interval="preserveStartEnd" (24 items >12); YAxis fontSize 11→12, fill '#64748b'→'#94a3b8'
+- Chart 4 (Monthly Trend, LineChart): XAxis fontSize 11→12, fill '#64748b'→'#94a3b8', added interval={0} (12 items ≤12); YAxis fontSize 11→12, fill '#64748b'→'#94a3b8'
+- CustomTooltip: Changed text-xs to text-[12px] to ensure consistent 12px minimum
+- Verified all changes — no chart types, data, or features were modified
+
+Stage Summary:
+- All 4 charts now use consistent fontSize: 12 and fill: '#94a3b8' on both axes
+- X-axis rotation softened from -35° to -30° on district chart
+- Interval props added to prevent label overlap (preserveStartEnd for 24-item hourly chart, 0 for ≤12-item charts)
+- Tooltip text bumped from text-xs (0.75rem) to explicit text-[12px]
+
+---
+Task ID: UX-CLARITY-AUDIT
+Agent: Main Orchestrator
+Task: Identify and fix all UX confusion points across 7 tabs
+
+Work Log:
+- Launched agent-browser and took screenshots of all 7 tabs
+- Used VLM (vision model) to audit each tab for: info overload, hierarchy issues, jargon, empty states, readability
+- Read component source code (page.tsx, dashboard-tab.tsx, crime-map-tab.tsx, network-tab.tsx, trends-tab.tsx, ai-analysis-tab.tsx, intelligence-briefing.tsx, ai-chat-bar.tsx)
+- Identified 17 specific UX confusion points across 4 severity levels
+- Fixed all issues in priority order
+
+Stage Summary:
+- 11 fixes applied across 8 files, 0 features removed
+- HIGH: District Overview pre-populated with Bengaluru Urban (was empty on load)
+- HIGH: Ticker simplified from 10px FIR+text to 11px colored-dot+crimeType+district (50% slower)
+- HIGH: Command Center Daily Brief restructured from wall-of-text to scannable cards with status badges
+- HIGH: SP Priority Actions restructured from paragraphs to headline+one-liner+distinct "View Cases →" button
+- HIGH: SP Scorecard table — Kalaburagi row highlighted red, trends made bolder with semantic colors
+- HIGH: Footer merged from 2 bordered rows to single footer with inline AI chat
+- HIGH: Header KPIs differentiated — Active FIRs now primary (15px) with "of 500" context, others secondary (11px)
+- MEDIUM: Predictive Intel "Run Assessment" now has explanation text
+- MEDIUM: Link Analysis graph legend contrast bumped (labels slate-500→slate-400, bg opacity increased)
+- MEDIUM: Statistical Cell all chart labels bumped to 12px with slate-400 color
+- LOW: Intelligence Briefing step labels renamed to police-intelligence language
+- LOW: AI Chat bar enhanced with Sparkles icon, better placeholder, focus glow ring
+- VLM verified: All 4 high-severity fixes confirmed working (YES on all checks)

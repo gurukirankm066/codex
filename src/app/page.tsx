@@ -81,15 +81,15 @@ function LastSyncedIndicator() {
   }, [])
 
   const secondsAgo = Math.floor((Date.now() - lastSync) / 1000)
-  const display = secondsAgo < 5 ? 'Just now' : `${secondsAgo}s ago`
+  const display = secondsAgo < 5 ? 'Just now' : secondsAgo < 60 ? `${secondsAgo}s ago` : `${Math.floor(secondsAgo / 60)}m ago`
 
   return (
-    <span className="text-slate-700 hidden sm:inline flex items-center gap-1.5">
+    <span className="text-slate-500 hidden sm:inline flex items-center gap-1.5">
       <span className="relative flex size-1.5">
         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-50" />
         <span className="relative inline-flex rounded-full size-1.5 bg-emerald-500" />
       </span>
-      <span className="text-slate-500">Synced {display}</span>
+      <span className="text-slate-400 text-[10px]">Synced {display}</span>
     </span>
   )
 }
@@ -128,34 +128,34 @@ function TickerMarquee({ items }: { items: { id: string; fir: string; district: 
 
   const doubled = [...items, ...items]
 
+  const priorityDot: Record<string, string> = {
+    Critical: 'bg-red-500', High: 'bg-amber-500', Medium: 'bg-yellow-500', Low: 'bg-slate-500',
+  }
+
   return (
     <div className="relative overflow-hidden h-7 bg-[#060a12] border-t border-white/[0.05]">
-      <div className="absolute left-0 top-0 bottom-0 w-12 z-10 bg-gradient-to-r from-[#060a12] to-transparent pointer-events-none" />
-      <div className="absolute right-0 top-0 bottom-0 w-12 z-10 bg-gradient-to-l from-[#060a12] to-transparent pointer-events-none" />
+      <div className="absolute left-0 top-0 bottom-0 w-10 z-10 bg-gradient-to-r from-[#060a12] to-transparent pointer-events-none" />
+      <div className="absolute right-0 top-0 bottom-0 w-10 z-10 bg-gradient-to-l from-[#060a12] to-transparent pointer-events-none" />
 
       <div className="flex items-center h-full">
         <div className="flex items-center gap-1.5 px-3 shrink-0 border-r border-white/[0.06] h-full bg-white/[0.02]">
           <AlertTriangle className="size-3 text-red-400" />
-          <span className="text-[9px] font-bold text-red-400 uppercase tracking-wider">Live Feed</span>
+          <span className="text-[9px] font-bold text-red-400 uppercase tracking-wider">Live</span>
         </div>
 
         <div className="overflow-hidden flex-1">
           <motion.div
-            className="flex items-center gap-8 whitespace-nowrap"
+            className="flex items-center gap-6 whitespace-nowrap"
             animate={{ x: ['0%', '-50%'] }}
-            transition={{ duration: items.length * 4, ease: 'linear', repeat: Infinity, repeatType: 'loop' }}
+            transition={{ duration: items.length * 6, ease: 'linear', repeat: Infinity, repeatType: 'loop' }}
           >
             {doubled.map((item, i) => (
-              <span key={`${item.id}-${i}`} className="flex items-center gap-2 text-[10px]">
-                <span className="font-mono text-emerald-400/70">{item.fir}</span>
-                <span className="text-slate-600">·</span>
-                <span className="text-slate-300">{item.crimeType}</span>
-                <span className="text-slate-600">in</span>
+              <span key={`${item.id}-${i}`} className="flex items-center gap-1.5 text-[11px]">
+                <span className={`size-1.5 rounded-full shrink-0 ${priorityDot[item.priority] || 'bg-slate-500'}`} />
+                <span className="text-slate-200 font-medium">{item.crimeType}</span>
+                <span className="text-slate-600">—</span>
                 <span className="text-slate-400">{item.district}</span>
-                <span className={`text-[9px] font-semibold ${priorityColor[item.priority] || 'text-slate-400'}`}>
-                  [{item.priority}]
-                </span>
-                <span className="text-slate-700">—</span>
+                <span className="text-slate-700 mx-1">·</span>
               </span>
             ))}
           </motion.div>
@@ -325,22 +325,31 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Center: KPIs */}
-            <div className="hidden lg:flex items-center gap-5">
+            {/* Center: KPIs — Active FIRs is primary */}
+            <div className="hidden lg:flex items-center gap-4">
+              <button onClick={() => handleTabChange('dashboard')} className="flex items-center gap-2 hover:opacity-80 transition-opacity group">
+                <div className="text-right">
+                  <p className="text-[9px] text-slate-500 uppercase tracking-wider font-medium">Active FIRs</p>
+                  <div className="flex items-baseline gap-1">
+                    <p className="text-[15px] font-bold tabular-nums text-amber-400">{KSP_ACTIVE_FIRS.toLocaleString()}</p>
+                    <p className="text-[9px] text-slate-600">of {KSP_TOTAL_CASES.toLocaleString()}</p>
+                  </div>
+                </div>
+                <div className="size-2 rounded-full bg-amber-500" />
+              </button>
+              <div className="w-px h-5 bg-white/[0.06]" />
               {[
-                { label: 'Active FIRs', value: KSP_ACTIVE_FIRS.toLocaleString(), color: 'text-amber-400', dot: 'bg-amber-500', tab: 'dashboard' as const },
-                { label: 'Suspects', value: KSP_TOTAL_SUSPECTS.toLocaleString(), color: 'text-cyan-400', dot: 'bg-cyan-500', tab: 'network' as const },
-                { label: 'Repeat Offenders', value: KSP_REPEAT_OFFENDERS.length.toLocaleString(), color: 'text-rose-400', dot: 'bg-rose-500', tab: 'most-wanted' as const },
-                { label: 'Total FIRs', value: KSP_TOTAL_CASES.toLocaleString(), color: 'text-slate-300', dot: 'bg-slate-500', tab: 'cases' as const },
+                { label: 'Suspects', value: KSP_TOTAL_SUSPECTS.toLocaleString(), color: 'text-cyan-400/80', dot: 'bg-cyan-500', tab: 'network' as const },
+                { label: 'Repeat Off.', value: KSP_REPEAT_OFFENDERS.length.toLocaleString(), color: 'text-rose-400/80', dot: 'bg-rose-500', tab: 'most-wanted' as const },
               ].map(s => (
                 <button
                   key={s.label}
                   onClick={() => handleTabChange(s.tab)}
-                  className="flex items-center gap-2.5 hover:opacity-80 transition-opacity"
+                  className="flex items-center gap-1.5 hover:opacity-80 transition-opacity"
                 >
                   <div className="text-right">
-                    <p className="text-[9px] text-slate-600 uppercase tracking-wider font-medium">{s.label}</p>
-                    <p className={`text-[13px] font-bold tabular-nums ${s.color}`}>{s.value}</p>
+                    <p className="text-[8px] text-slate-600 uppercase tracking-wider font-medium">{s.label}</p>
+                    <p className={`text-[11px] font-semibold tabular-nums ${s.color}`}>{s.value}</p>
                   </div>
                   <div className={`size-1.5 rounded-full ${s.dot}`} />
                 </button>
@@ -540,25 +549,22 @@ export default function Home() {
           sourceCaseFir={dossierSourceFir}
         />
 
-        {/* Footer */}
-        <footer className="shrink-0 relative z-10">
-          <div className="flex items-center justify-between px-4 lg:px-6 h-5 bg-[#060a12]/95 backdrop-blur-sm border-t border-white/[0.06] text-[9px] text-slate-600 uppercase tracking-wider">
-            <div className="flex items-center gap-1">
+        {/* Footer — single row with AI chat */}
+        <footer className="shrink-0 relative z-10 border-t border-white/[0.06] bg-[#060a12]/95 backdrop-blur-sm">
+          <div className="flex items-center gap-3 px-4 lg:px-6 py-1.5">
+            <div className="flex items-center gap-1.5 shrink-0">
               <Radio className="size-2.5 text-emerald-500/60" />
-              <span className="text-emerald-500/60">SCRB Network &mdash; Online</span>
+              <span className="text-[9px] text-emerald-500/70 uppercase tracking-wider">SCRB Online</span>
             </div>
             <LastSyncedIndicator />
-            <div className="hidden sm:flex items-center gap-3">
-              <span className="text-emerald-600/70">CrimeSight v2.0.1</span>
-              <span className="text-slate-700">·</span>
-              <span className="text-cyan-600/60" title="Zoho Catalyst Cloud · 17 Data Models · PostgreSQL">☁ Catalyst</span>
-              <span className="text-slate-700">·</span>
-              <span>For Official Use Only</span>
+            <div className="hidden sm:flex items-center gap-2 shrink-0">
+              <span className="text-[9px] text-slate-600">·</span>
+              <span className="text-[9px] text-cyan-600/60">☁ Catalyst</span>
             </div>
-          </div>
-
-          <div className="border-t border-white/[0.04] bg-[#080c16]/95 backdrop-blur-sm shrink-0">
-            <AIChatBar />
+            <div className="w-px h-4 bg-white/[0.06] shrink-0" />
+            <div className="flex-1 min-w-0">
+              <AIChatBar />
+            </div>
           </div>
         </footer>
       </motion.div>

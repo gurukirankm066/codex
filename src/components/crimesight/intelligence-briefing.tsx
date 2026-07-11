@@ -16,11 +16,11 @@ import { useCrimeSightStore } from '@/lib/store'
 interface IntelligenceBriefingProps { open: boolean; onClose: () => void }
 const TOTAL_STEPS = 5
 const stepLabels = [
-  'Operation Overview',
-  'Entity Network',
-  'Intelligence Assessment',
-  'Recommended Actions',
-  'Export & Disseminate',
+  'Operation Brief',
+  'Suspect Network',
+  'Threat Assessment',
+  'Action Plan',
+  'Dispatch & Archive',
 ]
 
 const sevStyle: Record<string, string> = {

@@ -614,23 +614,44 @@ export default function DashboardTab() {
                 <span className="text-[10px] text-slate-400">7 incidents <span className="text-emerald-400">│ 0 critical</span></span>
               </div>
               <div className="space-y-1.5 pl-1">
-                <div>
-                  <p className="text-[10px] text-slate-300">
-                    <span className="text-slate-500">02:14 hrs</span> — Road Accident, NH-4, Tumakuru <span className="font-mono text-emerald-400">(FIR/2025/TKR/0231)</span>
-                  </p>
-                  <p className="text-[10px] text-slate-500 pl-3">Status: Closed. Drunk driver arrested by Highway Patrol.</p>
+                <div className="border-l-2 border-l-slate-500/40 pl-2.5 py-1 rounded-r">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[11px] font-medium text-slate-300 tabular-nums">02:14 hrs</span>
+                    <span className="text-[11px] font-semibold text-white">Road Accident</span>
+                    <span className="text-[11px] text-slate-500">·</span>
+                    <span className="text-[11px] text-slate-400">NH-4, Tumakuru</span>
+                  </div>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="font-mono text-[11px] text-emerald-400">FIR/2025/TKR/0231</span>
+                    <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">Closed</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">Drunk driver arrested by Highway Patrol.</p>
                 </div>
-                <div>
-                  <p className="text-[10px] text-slate-300">
-                    <span className="text-slate-500">03:47 hrs</span> — Burglary, 4th Cross, Jayanagar, Bengaluru Urban <span className="font-mono text-emerald-400">(FIR/2025/BLR/1874)</span>
-                  </p>
-                  <p className="text-[10px] text-slate-500 pl-3">Status: Under Investigation. CCTV footage under analysis.</p>
+                <div className="border-l-2 border-l-amber-500/50 pl-2.5 py-1 rounded-r">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[11px] font-medium text-slate-300 tabular-nums">03:47 hrs</span>
+                    <span className="text-[11px] font-semibold text-white">Burglary</span>
+                    <span className="text-[11px] text-slate-500">·</span>
+                    <span className="text-[11px] text-slate-400">4th Cross, Jayanagar, Bengaluru Urban</span>
+                  </div>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="font-mono text-[11px] text-emerald-400">FIR/2025/BLR/1874</span>
+                    <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/20">Investigation</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">CCTV footage under analysis.</p>
                 </div>
-                <div>
-                  <p className="text-[10px] text-slate-300">
-                    <span className="text-slate-500">05:20 hrs</span> — Theft, Bus Stand Area, Mysuru <span className="font-mono text-emerald-400">(FIR/2025/MYS/0912)</span>
-                  </p>
-                  <p className="text-[10px] text-slate-500 pl-3">Status: Open. Victim: tourist, passport and cash stolen.</p>
+                <div className="border-l-2 border-l-amber-500/50 pl-2.5 py-1 rounded-r">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[11px] font-medium text-slate-300 tabular-nums">05:20 hrs</span>
+                    <span className="text-[11px] font-semibold text-white">Theft</span>
+                    <span className="text-[11px] text-slate-500">·</span>
+                    <span className="text-[11px] text-slate-400">Bus Stand Area, Mysuru</span>
+                  </div>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="font-mono text-[11px] text-emerald-400">FIR/2025/MYS/0912</span>
+                    <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/20">Open</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">Victim: tourist, passport and cash stolen.</p>
                 </div>
               </div>
             </div>
@@ -638,27 +659,36 @@ export default function DashboardTab() {
             {/* Priority Actions */}
             <div>
               <span className="text-[11px] font-semibold text-slate-300">PRIORITY ACTIONS FOR SPs</span>
-              <div className="space-y-1.5 mt-1.5 pl-1">
-                <button onClick={() => navigateToArcCases('kalaburagi-murder-series')} className="flex gap-1.5 text-left w-full hover:bg-white/[0.02] -mx-1 px-1 py-0.5 rounded transition-colors">
-                  <span className="text-red-400 text-[10px] mt-px shrink-0">●</span>
-                  <p className="text-[10px] text-slate-300">
-                    <span className="font-semibold text-slate-200">SP Kalaburagi</span> — Third homicide in 47 days. Suspect Siddu M alias Siddheshwar still at large. AFIS match confirmed. Inter-state alert issued to Maharashtra and Telangana.
-                    <span className="text-emerald-400/70 ml-1">→ View Cases</span>
-                  </p>
+              <div className="space-y-2 mt-1.5 pl-1">
+                <button onClick={() => navigateToArcCases('kalaburagi-murder-series')} className="flex items-start gap-2 text-left w-full hover:bg-white/[0.02] -mx-1 px-2 py-1.5 rounded transition-colors">
+                  <span className="text-red-400 text-[10px] mt-1.5 shrink-0">●</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[12px] font-semibold text-slate-200">SP Kalaburagi</p>
+                    <div className="flex items-center justify-between gap-2 mt-0.5">
+                      <p className="text-[11px] text-slate-400">Third homicide in 47 days · AFIS match confirmed</p>
+                      <span className="shrink-0 text-[10px] font-medium text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 px-2 py-0.5 rounded transition-colors">View Cases →</span>
+                    </div>
+                  </div>
                 </button>
-                <button onClick={() => navigateToArcCases('operation-black-lotus')} className="flex gap-1.5 text-left w-full hover:bg-white/[0.02] -mx-1 px-1 py-0.5 rounded transition-colors">
-                  <span className="text-amber-400 text-[10px] mt-px shrink-0">●</span>
-                  <p className="text-[10px] text-slate-300">
-                    <span className="font-semibold text-slate-200">SP Dakshina Kannada</span> — Arms seizure linked to Operation Black Lotus. Suspect Farooq Patel fled towards Udupi. Coordinate with Udupi SP for apprehension.
-                    <span className="text-emerald-400/70 ml-1">→ View Cases</span>
-                  </p>
+                <button onClick={() => navigateToArcCases('operation-black-lotus')} className="flex items-start gap-2 text-left w-full hover:bg-white/[0.02] -mx-1 px-2 py-1.5 rounded transition-colors">
+                  <span className="text-amber-400 text-[10px] mt-1.5 shrink-0">●</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[12px] font-semibold text-slate-200">SP Dakshina Kannada</p>
+                    <div className="flex items-center justify-between gap-2 mt-0.5">
+                      <p className="text-[11px] text-slate-400">Arms seizure linked to Operation Black Lotus · Suspect fled towards Udupi</p>
+                      <span className="shrink-0 text-[10px] font-medium text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 px-2 py-0.5 rounded transition-colors">View Cases →</span>
+                    </div>
+                  </div>
                 </button>
-                <button onClick={() => navigateToArcCases('majestic-pickpocket-ring')} className="flex gap-1.5 text-left w-full hover:bg-white/[0.02] -mx-1 px-1 py-0.5 rounded transition-colors">
-                  <span className="text-amber-400 text-[10px] mt-px shrink-0">●</span>
-                  <p className="text-[10px] text-slate-300">
-                    <span className="font-semibold text-slate-200">SP Bengaluru</span> — Majestic chain-snatching ring. Mohd. Irfan absconding. Vehicle KA-01-EJ-4521 last seen near KR Market. Deploy plainclothes team during 10:00–14:00 window.
-                    <span className="text-emerald-400/70 ml-1">→ View Cases</span>
-                  </p>
+                <button onClick={() => navigateToArcCases('majestic-pickpocket-ring')} className="flex items-start gap-2 text-left w-full hover:bg-white/[0.02] -mx-1 px-2 py-1.5 rounded transition-colors">
+                  <span className="text-amber-400 text-[10px] mt-1.5 shrink-0">●</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[12px] font-semibold text-slate-200">SP Bengaluru</p>
+                    <div className="flex items-center justify-between gap-2 mt-0.5">
+                      <p className="text-[11px] text-slate-400">Majestic chain-snatching ring · Vehicle KA-01-EJ-4521 last seen near KR Market</p>
+                      <span className="shrink-0 text-[10px] font-medium text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 px-2 py-0.5 rounded transition-colors">View Cases →</span>
+                    </div>
+                  </div>
                 </button>
               </div>
             </div>
@@ -767,12 +797,18 @@ export default function DashboardTab() {
                 {SP_SCORECARD.map((row) => {
                   const closureColor = row.closure > 65 ? 'text-emerald-400' : row.closure >= 55 ? 'text-amber-400' : 'text-red-400'
                   const trendPositive = row.trend.startsWith('+')
-                  const trendColor = trendPositive ? 'text-emerald-400' : 'text-red-400'
+                  const trendValue = parseFloat(row.trend)
+                  const trendColor = !trendPositive
+                    ? 'text-red-400 font-semibold'
+                    : trendValue >= 3
+                      ? 'text-emerald-400 font-semibold'
+                      : 'text-emerald-400'
                   const trendArrow = trendPositive ? '↑' : '↓'
                   const openHigh = row.open > 200
+                  const isKalaburagi = row.district === 'Kalaburagi'
 
                   return (
-                    <tr key={row.district} className="hover:bg-white/[0.02] transition-colors">
+                    <tr key={row.district} className={`hover:bg-white/[0.02] transition-colors ${isKalaburagi ? 'bg-red-500/[0.04]' : ''}`}>
                       <td className="py-2 pr-4">
                         <button
                           onClick={() => navigateToDistrict(row.district)}
@@ -786,7 +822,7 @@ export default function DashboardTab() {
                       <td className={`py-2 px-2 text-[11px] text-right tabular-nums ${openHigh ? 'text-amber-400 font-medium' : 'text-slate-300'}`}>{row.open.toLocaleString('en-IN')}</td>
                       <td className="py-2 px-2 text-[11px] text-slate-300 text-right tabular-nums hidden md:table-cell">{row.disposed.toLocaleString('en-IN')}</td>
                       <td className={`py-2 px-2 text-[11px] text-right tabular-nums font-medium ${closureColor}`}>{row.closure}%</td>
-                      <td className={`py-2 pl-2 text-[11px] text-right tabular-nums font-medium ${trendColor}`}>
+                      <td className={`py-2 pl-2 text-right tabular-nums ${trendColor}`}>
                         {trendArrow} {row.trend}
                       </td>
                     </tr>
