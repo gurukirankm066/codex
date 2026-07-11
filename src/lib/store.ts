@@ -20,6 +20,18 @@ interface CrimeSightState {
   setSelectedSuspect: (name: string | null) => void
   navigateToSuspect: (name: string) => void
 
+  // ── Narrative Arc Navigation ──
+  activeNarrativeArc: string | null  // arc id (e.g. 'operation-black-lotus')
+  setActiveNarrativeArc: (id: string | null) => void
+  /** Navigate to Network tab and highlight this arc's cluster */
+  navigateToArcNetwork: (arcId: string) => void
+  /** Navigate to Cases tab and filter to this arc's FIRs */
+  navigateToArcCases: (arcId: string) => void
+  /** Navigate to Cases tab and auto-expand a specific FIR within an arc */
+  navigateToArcFir: (arcId: string, firId: string) => void
+  /** Clear all arc-related selections */
+  clearArcSelection: () => void
+
   // ── Network Search ──
   networkSearchQuery: string
   setNetworkSearchQuery: (q: string) => void
@@ -68,7 +80,15 @@ export const useCrimeSightStore = create<CrimeSightState>((set, get) => ({
   // ── Suspect Selection ──
   selectedSuspectName: null,
   setSelectedSuspect: (name) => set({ selectedSuspectName: name }),
-  navigateToSuspect: (name) => set({ selectedSuspectName: name, activeTab: 'most-wanted' }),
+  navigateToSuspect: (name) => set({ selectedSuspectName: name, activeTab: 'network' }),
+
+  // ── Narrative Arc Navigation ──
+  activeNarrativeArc: null,
+  setActiveNarrativeArc: (id) => set({ activeNarrativeArc: id }),
+  navigateToArcNetwork: (arcId) => set({ activeNarrativeArc: arcId, activeTab: 'network' }),
+  navigateToArcCases: (arcId) => set({ activeNarrativeArc: arcId, selectedFirId: null, activeTab: 'cases' }),
+  navigateToArcFir: (arcId, firId) => set({ activeNarrativeArc: arcId, selectedFirId: firId, activeTab: 'cases' }),
+  clearArcSelection: () => set({ activeNarrativeArc: null }),
 
   // ── Network Search ──
   networkSearchQuery: '',

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -8,11 +8,12 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
   Search, Filter, ChevronDown, ChevronUp, FileText, MapPin,
-  ChevronLeft, ChevronRight, Check, Shield
+  ChevronLeft, ChevronRight, Check, Shield, Network, X, Users
 } from 'lucide-react'
 import {
   DEMO_CASES, DEMO_DISTRICTS, DEMO_CRIME_TYPES,
-  getDemoDistrictName, getDemoCrimeTypeName
+  getDemoDistrictName, getDemoCrimeTypeName,
+  DEMO_NARRATIVE_ARCS, getCaseNarrativeArc, getArcCases, getCaseSuspects
 } from '@/lib/demo-data'
 import { useCrimeSightStore } from '@/lib/store'
 
@@ -37,6 +38,18 @@ const RISK_COLORS: Record<string, string> = {
   high: '#ef4444', medium: '#f59e0b', low: '#10b981',
 }
 
+const ARC_BADGE_STYLES: Record<string, string> = {
+  'operation-black-lotus': 'bg-violet-500/10 text-violet-400 border-violet-500/20',
+  'majestic-pickpocket-ring': 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+  'kalaburagi-murder-series': 'bg-red-500/10 text-red-400 border-red-500/20',
+}
+
+const ARREST_STYLES: Record<string, string> = {
+  'Arrested': 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+  'Absconding': 'text-red-400 bg-red-500/10 border-red-500/20',
+  'Released on Bail': 'text-amber-400 bg-amber-500/10 border-amber-500/20',
+}
+
 function getRiskColor(score: number) {
   if (score >= 70) return 'high'
   if (score >= 40) return 'medium'
@@ -50,13 +63,24 @@ export default function CasesTab() {
   const [priorityFilter, setPriorityFilter] = useState('all')
   const [page, setPage] = useState(1)
   const [expandedRow, setExpandedRow] = useState<string | null>(null)
-  const { selectedFirId, navigateToDistrict } = useCrimeSightStore()
+  const {
+    selectedFirId, navigateToDistrict,
+    activeNarrativeArc, setActiveNarrativeArc, clearArcSelection,
+    navigateToArcNetwork, navigateToSuspect,
+  } = useCrimeSightStore()
 
   // When navigated from another tab, selectedFirId takes precedence for expansion
   const effectiveExpandedRow = selectedFirId || expandedRow
 
+  // Reset page when arc filter changes (store-driven, not user-initiated)
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setPage(1) }, [activeNarrativeArc])
+
+  const activeArc = activeNarrativeArc ? DEMO_NARRATIVE_ARCS.find(a => a.id === activeNarrativeArc) ?? null : null
+
   const filtered = useMemo(() => {
-    let data = [...DEMO_CASES]
+    // Start with arc-filtered set if an arc is active
+    let data = activeNarrativeArc ? getArcCases(activeNarrativeArc) : [...DEMO_CASES]
     if (search) {
       const q = search.toLowerCase()
       data = data.filter(c =>
@@ -69,7 +93,7 @@ export default function CasesTab() {
     if (statusFilter !== 'all') data = data.filter(c => c.case_status === statusFilter)
     if (priorityFilter !== 'all') data = data.filter(c => c.case_priority === priorityFilter)
     return data
-  }, [search, districtFilter, statusFilter, priorityFilter])
+  }, [search, districtFilter, statusFilter, priorityFilter, activeNarrativeArc])
 
   const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE)
   const paged = filtered.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE)
@@ -79,6 +103,7 @@ export default function CasesTab() {
   [])
   const uniqueStatuses = ['Open', 'Under Investigation', 'Closed', 'Charge Sheet Filed', 'Transfer Pending']
   const uniquePriorities = ['Critical', 'High', 'Medium', 'Low']
+  const showArcColumn = paged.some(c => getCaseNarrativeArc(c.ROWID) !== null)
 
   return (
     <div>
@@ -192,8 +217,60 @@ export default function CasesTab() {
               </div>
             </PopoverContent>
           </Popover>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="h-8 text-xs bg-white/5 border-white/10 hover:bg-white/8 hover:border-white/15 text-slate-300 justify-between min-w-[170px] font-normal">
+                <span className="truncate">{activeArc ? activeArc.name : 'All Operations'}</span>
+                <ChevronDown className="size-3 text-slate-500 ml-1.5 shrink-0" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[240px] p-1 bg-[#111827] border-white/10" align="start">
+              <div className="max-h-60 overflow-y-auto custom-scrollbar">
+                <button
+                  onClick={() => { clearArcSelection(); setPage(1) }}
+                  className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${!activeNarrativeArc ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
+                >
+                  All Operations
+                  {!activeNarrativeArc && <Check className="size-3" />}
+                </button>
+                {DEMO_NARRATIVE_ARCS.map(arc => (
+                  <button
+                    key={arc.id}
+                    onClick={() => { setActiveNarrativeArc(arc.id); setPage(1) }}
+                    className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md flex items-center justify-between ${activeNarrativeArc === arc.id ? 'bg-emerald-500/10 text-emerald-400' : 'text-slate-300 hover:bg-white/5'}`}
+                  >
+                    <span className="truncate">{arc.name}</span>
+                    {activeNarrativeArc === arc.id && <Check className="size-3 shrink-0" />}
+                  </button>
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
       </div>
+
+      {activeArc && (
+        <div className={`flex items-center justify-between gap-3 px-3.5 py-2 mb-3 rounded-lg border ${
+          activeArc.status === 'CRITICAL — Active Manhunt'
+            ? 'bg-red-500/5 border-red-500/20'
+            : 'bg-amber-500/5 border-amber-500/20'
+        }`}>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className={`w-2 h-2 rounded-full shrink-0 ${
+              activeArc.status === 'CRITICAL — Active Manhunt' ? 'bg-red-500' : 'bg-amber-500'
+            }`} />
+            <span className="text-[11px] text-slate-300 truncate">
+              {activeArc.name} — {activeArc.caseIds.length} linked FIR{activeArc.caseIds.length !== 1 ? 's' : ''}
+            </span>
+          </div>
+          <button
+            onClick={clearArcSelection}
+            className="shrink-0 flex items-center gap-1 text-[10px] text-slate-500 hover:text-slate-300 transition-colors"
+          >
+            Clear Filter <X className="size-3" />
+          </button>
+        </div>
+      )}
 
       <div className="glass-card overflow-hidden border-t border-emerald-500/10">
         <div className="overflow-x-auto custom-scrollbar">
@@ -206,6 +283,7 @@ export default function CasesTab() {
                 <th className="hidden md:table-cell">District</th>
                 <th>Status</th>
                 <th>Priority</th>
+                {showArcColumn && <th>Operation</th>}
                 <th className="hidden lg:table-cell">Date</th>
                 <th className="hidden lg:table-cell w-28">Priority Index</th>
               </tr>
@@ -258,6 +336,19 @@ export default function CasesTab() {
                           {c.case_priority}
                         </Badge>
                       </td>
+                      {showArcColumn && (
+                        <td>
+                          {(() => {
+                            const arc = getCaseNarrativeArc(c.ROWID)
+                            if (!arc) return <span className="text-[10px] text-slate-600">—</span>
+                            return (
+                              <Badge variant="outline" className={`text-[9px] px-1.5 whitespace-nowrap ${ARC_BADGE_STYLES[arc.id] || 'bg-slate-500/10 text-slate-400 border-slate-500/20'}`}>
+                                {arc.name}
+                              </Badge>
+                            )
+                          })()}
+                        </td>
+                      )}
                       <td className="hidden lg:table-cell">
                         <span className="text-xs text-slate-500">
                           {c.complaint_datetime?.split(' ')[0] || '—'}
@@ -329,6 +420,57 @@ export default function CasesTab() {
                   <p className="text-xs text-slate-300 leading-relaxed">{c.ai_summary}</p>
                 </div>
               )}
+              {(() => {
+                const caseSuspects = getCaseSuspects(c.ROWID)
+                if (caseSuspects.length === 0) return null
+                return (
+                  <div className="mt-3 p-3.5 rounded-lg bg-white/[0.02] border border-white/[0.06]">
+                    <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                      <Users className="size-3" />
+                      Linked Suspects
+                    </p>
+                    <div className="space-y-2">
+                      {caseSuspects.map(s => (
+                        <div key={s.ROWID} className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <button
+                              onClick={() => navigateToSuspect(s.suspect_name)}
+                              className="text-xs text-emerald-400 hover:text-emerald-300 transition-colors truncate"
+                            >
+                              {s.suspect_name}
+                            </button>
+                            {s.is_repeat_offender && (
+                              <Badge variant="outline" className="text-[8px] px-1 py-0 bg-amber-500/10 text-amber-400 border-amber-500/20 whitespace-nowrap">
+                                Repeat Offender
+                              </Badge>
+                            )}
+                          </div>
+                          <Badge variant="outline" className={`text-[9px] px-1.5 shrink-0 ${ARREST_STYLES[s.arrest_status] || 'text-slate-400 bg-slate-500/10 border-slate-500/20'}`}>
+                            {s.arrest_status}
+                          </Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })()}
+              {(() => {
+                const arc = getCaseNarrativeArc(c.ROWID)
+                if (!arc) return null
+                return (
+                  <div className="mt-3 flex justify-end">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigateToArcNetwork(arc.id)}
+                      className="h-7 px-3 text-[10px] border-white/10 hover:bg-emerald-500/10 hover:border-emerald-500/30 text-slate-300 hover:text-emerald-300"
+                    >
+                      <Network className="size-3 mr-1.5" />
+                      View in Network
+                    </Button>
+                  </div>
+                )
+              })()}
             </motion.div>
           )
         })()}

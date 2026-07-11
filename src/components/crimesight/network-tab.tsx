@@ -23,8 +23,11 @@ import {
   DEMO_CASES,
   DEMO_ARRESTS,
   DEMO_OFFICERS,
+  DEMO_NARRATIVE_ARCS,
   getDemoDistrictName,
   getDemoCrimeTypeName,
+  getCaseNarrativeArc,
+  getSuspectArcs,
 } from '@/lib/demo-data'
 import type { DemoSuspect, DemoCase, DemoOfficer } from '@/lib/demo-data'
 
@@ -160,6 +163,12 @@ const SEVERITY_COLORS: Record<string, string> = {
   'Cheating': '#a78bfa', 'Theft': '#eab308', 'Burglary': '#ca8a04',
   'Vehicle Theft': '#eab308', 'Chain Snatching': '#f59e0b',
   'Excise': '#78716c', 'Road Accident': '#6b7280', 'Others': '#9ca3af',
+}
+
+const ARC_COLORS: Record<string, { accent: string; bg: string; border: string }> = {
+  'operation-black-lotus': { accent: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.15)', border: 'rgba(139, 92, 246, 0.3)' },
+  'majestic-pickpocket-ring': { accent: '#f59e0b', bg: 'rgba(245, 158, 11, 0.15)', border: 'rgba(245, 158, 11, 0.3)' },
+  'kalaburagi-murder-series': { accent: '#ef4444', bg: 'rgba(239, 68, 68, 0.15)', border: 'rgba(239, 68, 68, 0.3)' },
 }
 
 const SUBTABS: { key: SubTab; label: string; icon: typeof Users }[] = [
@@ -477,7 +486,7 @@ function computeGraphData(): { nodes: GraphNode[]; links: GraphLink[] } {
    ═══════════════════════════════════════════════════════════════ */
 
 function EntityDetailPanel({ node, onClose }: { node: GraphNode; onClose: () => void }) {
-  const { navigateToFir, navigateToDistrict, navigateToSuspect } = useCrimeSightStore()
+  const { navigateToFir, navigateToDistrict, navigateToSuspect, navigateToArcCases } = useCrimeSightStore()
 
   const priorityBadge: Record<string, string> = {
     'Critical': 'bg-red-500/15 text-red-400 border-red-500/30',
@@ -616,6 +625,40 @@ function EntityDetailPanel({ node, onClose }: { node: GraphNode; onClose: () => 
                 </div>
               </div>
             )}
+
+            {/* Narrative Arc Affiliation */}
+            {(() => {
+              const arcs = getSuspectArcs(node.label)
+              if (arcs.length === 0) return null
+              return (
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-slate-600 font-semibold">Operation Linkage</span>
+                  <div className="mt-1.5 space-y-1.5">
+                    {arcs.map(arc => {
+                      const colors = ARC_COLORS[arc.id]
+                      if (!colors) return null
+                      return (
+                        <div key={arc.id} className="px-2.5 py-2 rounded border" style={{ backgroundColor: colors.bg, borderColor: colors.border }}>
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-medium" style={{ color: colors.accent }}>{arc.name}</span>
+                            <Badge variant="outline" className="text-[9px]" style={{ backgroundColor: colors.bg, borderColor: colors.border, color: colors.accent }}>{arc.status.split('—')[0].trim()}</Badge>
+                          </div>
+                          <p className="text-[10px] text-slate-500 mt-1">{arc.caseIds.length} FIRs · {arc.districts.length} districts</p>
+                          <button
+                            onClick={() => navigateToArcCases(arc.id)}
+                            className="flex items-center gap-1.5 mt-1.5 text-[10px] font-medium transition-colors hover:opacity-80"
+                            style={{ color: colors.accent }}
+                          >
+                            <FileText className="w-3 h-3" />
+                            View FIR Registry →
+                          </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })()}
           </>
         )}
 
@@ -703,6 +746,30 @@ function EntityDetailPanel({ node, onClose }: { node: GraphNode; onClose: () => 
                 </div>
               </div>
             )}
+
+            {/* Narrative Arc Badge + Cross-Tab Navigation */}
+            <div className="space-y-2">
+              {(() => {
+                const arc = getCaseNarrativeArc(node.id.replace(/^case-/, ''))
+                if (!arc) return null
+                const colors = ARC_COLORS[arc.id]
+                if (!colors) return null
+                return (
+                  <div className="px-2.5 py-1.5 rounded border flex items-center gap-2" style={{ backgroundColor: colors.bg, borderColor: colors.border }}>
+                    <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: colors.accent }} />
+                    <span className="text-[10px] font-medium" style={{ color: colors.accent }}>{arc.name}</span>
+                  </div>
+                )
+              })()}
+              <button
+                onClick={() => navigateToFir(node.id.replace(/^case-/, ''))}
+                className="flex items-center gap-2 w-full text-left px-3 py-2 rounded bg-blue-500/8 border border-blue-500/15 hover:bg-blue-500/12 transition-colors group"
+              >
+                <FileText className="w-3.5 h-3.5 text-blue-400" />
+                <span className="text-[11px] text-blue-400 font-medium">View in FIR Registry</span>
+                <ChevronRight className="w-3 h-3 text-blue-500 ml-auto opacity-0 group-hover:opacity-100 transition-opacity" />
+              </button>
+            </div>
           </>
         )}
 
@@ -818,7 +885,7 @@ function NetworkGraphPanel() {
   const [showSearchDropdown, setShowSearchDropdown] = useState(false)
   const [visibleTypes, setVisibleTypes] = useState<Set<NodeType>>(new Set(['suspect', 'case']))
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const { networkSearchQuery, setNetworkSearchQuery } = useCrimeSightStore()
+  const { networkSearchQuery, setNetworkSearchQuery, activeNarrativeArc, clearArcSelection } = useCrimeSightStore()
 
   // React to cross-tab navigation search
   useEffect(() => {
@@ -828,6 +895,15 @@ function NetworkGraphPanel() {
       setTimeout(() => searchInputRef.current?.focus(), 300)
     }
   }, [networkSearchQuery, setNetworkSearchQuery])
+
+  const [activeArcFilter, setActiveArcFilter] = useState<string | null>(null)
+
+  // Sync store narrative arc to local filter
+  useEffect(() => {
+    if (activeNarrativeArc) {
+      setActiveArcFilter(activeNarrativeArc)
+    }
+  }, [activeNarrativeArc])
 
   const dragRef = useRef<{ nodeId: string | null; startX: number; startY: number; moved: boolean }>({
     nodeId: null, startX: 0, startY: 0, moved: false,
@@ -851,6 +927,20 @@ function NetworkGraphPanel() {
       return vIds.has(sId) && vIds.has(tId)
     })
   }, [links, visibleNodes])
+
+  // Arc node IDs for graph filtering
+  const arcNodeIds = useMemo(() => {
+    if (!activeArcFilter) return null
+    const arc = DEMO_NARRATIVE_ARCS.find(a => a.id === activeArcFilter)
+    if (!arc) return null
+    const ids = new Set<string>()
+    for (const name of arc.suspectNames) ids.add(`s-${name}`)
+    for (const caseId of arc.caseIds) ids.add(`case-${caseId}`)
+    for (const dist of arc.districts) ids.add(`dist-${dist}`)
+    const arcCases = arc.caseIds.map(id => DEMO_CASES.find(c => c.ROWID === id)).filter((c): c is DemoCase => !!c)
+    for (const c of arcCases) ids.add(`ct-${getDemoCrimeTypeName(c.crime_type_rowid)}`)
+    return ids
+  }, [activeArcFilter])
 
   useEffect(() => {
     nodesRef.current = nodes
@@ -1080,6 +1170,64 @@ function NetworkGraphPanel() {
         )}
       </div>
 
+      {/* ── Arc Filter Buttons ── */}
+      <div className="graph-overlay absolute top-[52px] left-3 z-30">
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => { setActiveArcFilter(null); clearArcSelection() }}
+            className={`px-3 py-1 text-[10px] rounded-full border transition-colors ${
+              !activeArcFilter
+                ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                : 'bg-white/[0.03] text-slate-400 border-white/[0.08] hover:bg-white/[0.06]'
+            }`}
+          >
+            All Networks
+          </button>
+          {DEMO_NARRATIVE_ARCS.map(arc => {
+            const colors = ARC_COLORS[arc.id]
+            if (!colors) return null
+            const isActive = activeArcFilter === arc.id
+            return (
+              <button
+                key={arc.id}
+                onClick={() => setActiveArcFilter(isActive ? null : arc.id)}
+                className={`px-3 py-1 text-[10px] rounded-full border transition-colors ${
+                  isActive
+                    ? ''
+                    : 'bg-white/[0.03] text-slate-400 border-white/[0.08] hover:bg-white/[0.06]'
+                }`}
+                style={isActive ? { backgroundColor: colors.bg, color: colors.accent, borderColor: colors.border } : undefined}
+              >
+                {arc.name}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* ── Arc Info Banner ── */}
+      {activeArcFilter && (() => {
+        const arc = DEMO_NARRATIVE_ARCS.find(a => a.id === activeArcFilter)
+        if (!arc) return null
+        const colors = ARC_COLORS[activeArcFilter]
+        if (!colors) return null
+        return (
+          <div className="graph-overlay absolute top-[80px] left-3 z-30">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-md border text-[10px]" style={{ backgroundColor: colors.bg, borderColor: colors.border }}>
+              <span className="font-medium" style={{ color: colors.accent }}>{arc.name}</span>
+              <span className="text-slate-500">—</span>
+              <span className="text-slate-400">{arc.caseIds.length} FIRs, {arc.suspectNames.length} accused, {arc.districts.length} districts</span>
+              <button
+                onClick={() => { setActiveArcFilter(null); clearArcSelection() }}
+                className="ml-1 text-slate-500 hover:text-slate-300 transition-colors"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+        )
+      })()}
+
       {/* ── Filter Pills ── */}
       <div className="graph-overlay absolute top-3 right-3 z-30">
         <div className="flex items-center gap-1 bg-[#0a0f1a]/90 backdrop-blur-sm border border-white/[0.06] rounded-md p-1">
@@ -1206,6 +1354,7 @@ function NetworkGraphPanel() {
               let strokeWidth = 0.5
               let strokeDasharray = ''
               let opacity = isDimmed ? 0.02 : 1
+              if (arcNodeIds && (!arcNodeIds.has(sId) || !arcNodeIds.has(tId))) opacity *= 0.05
               const linkFade = Math.min(1, Math.max(0, (tick - 30) / 60))
               opacity = opacity * linkFade
 
@@ -1251,11 +1400,13 @@ function NetworkGraphPanel() {
               const isRelated = highlightedIds?.has(node.id)
               const isDimmed = dimmed && !isRelated
               const nodeFade = Math.min(1, tick / 80)
-              const opacity = isDimmed ? 0.08 * nodeFade : nodeFade
+              let opacity = isDimmed ? 0.08 * nodeFade : nodeFade
+              if (arcNodeIds && !arcNodeIds.has(node.id)) opacity *= 0.1
               const glow = isSelected || isHovered
               const nx = node.x ?? 0
               const ny = node.y ?? 0
               const fs = Math.max(7, 10 / transform.k)
+              const arcColor = arcNodeIds?.has(node.id) && activeArcFilter ? ARC_COLORS[activeArcFilter]?.accent ?? null : null
 
               // ── Suspect Node (circle) ──
               if (node.type === 'suspect') {

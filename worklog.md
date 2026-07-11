@@ -377,3 +377,31 @@ Stage Summary:
 - Most Wanted: 1 new import (GitBranch), 1 new cross-tab action button per card
 - Network Tab: 1 new useEffect to consume store search query
 - Cross-tab navigation: Priority Targets → Link Analysis (with pre-filled search) now works
+
+---
+Task ID: 4
+Agent: Cases Tab Cross-Tab Navigation Agent
+Task: Add cross-tab narrative arc navigation features to cases-tab.tsx
+
+Work Log:
+- Added imports: `useEffect` from React, `Network`, `X`, `Users` from lucide-react, `DEMO_NARRATIVE_ARCS`, `getCaseNarrativeArc`, `getArcCases`, `getCaseSuspects` from demo-data
+- Added `ARC_BADGE_STYLES` constant with per-arc color mappings (violet for Black Lotus, amber for Majestic Ring, red for Kalaburagi Series)
+- Added `ARREST_STYLES` constant for suspect arrest status badges (green=Arrested, red=Absconding, amber=Released on Bail)
+- Expanded store selectors: `activeNarrativeArc`, `setActiveNarrativeArc`, `clearArcSelection`, `navigateToArcNetwork`, `navigateToSuspect`
+- Added `useEffect` to reset pagination when arc filter changes (with eslint-disable for store-driven state sync)
+- Added `activeArc` derived state from `activeNarrativeArc`
+- Modified `filtered` useMemo to use `getArcCases(activeNarrativeArc)` as base dataset when arc is active, with existing filters applied on top
+- Added `showArcColumn` computed flag — hides Operation column when no arc cases are visible on current page
+- Added "All Operations" dropdown (Popover) to filter bar with 4 options: All, Operation Black Lotus, The Majestic Pickpocket Ring, Kalaburagi Murder Series
+- Added dismissible arc filter banner between filter bar and table: status-colored dot (red for CRITICAL, amber for Active), arc name + FIR count, "Clear Filter ×" button
+- Added "Operation" column to table header (conditionally shown via `showArcColumn`)
+- Added arc badge cell to table body rows: colored Badge with arc name, or "—" for non-arc cases
+- Enhanced expanded row with "Linked Suspects" section: shows suspect names (clickable → navigateToSuspect), arrest status badges, "Repeat Offender" badge
+- Enhanced expanded row with "View in Network" button for arc cases: outline Button with Network icon, calls `navigateToArcNetwork(arc.id)`
+
+Stage Summary:
+- 5 new features added to cases-tab.tsx: arc filter banner, arc auto-filter, Operation dropdown, arc badge column, enhanced expanded row
+- All existing functionality preserved — zero regressions
+- Cross-tab navigation: Dashboard → FIR Registry (arc filter) now works; FIR Registry → Link Analysis (suspect/arc) now works
+- ESLint: zero new errors (pre-existing network-tab and prisma errors unchanged)
+- File grew from 356 to ~497 lines

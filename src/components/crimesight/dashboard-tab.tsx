@@ -12,6 +12,8 @@ import {
   Brain,
   Sun,
   Crosshair,
+  Network,
+  FileText,
 } from 'lucide-react'
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts'
 import { Badge } from '@/components/ui/badge'
@@ -272,7 +274,7 @@ function LoadingSkeleton() {
 export default function DashboardTab() {
   const [data, setData] = useState<DashboardResponse | null>(null)
   const [loading, setLoading] = useState(true)
-  const { navigateToFir: storeNavFir, navigateToDistrict: storeNavDistrict } = useCrimeSightStore()
+  const { navigateToFir: storeNavFir, navigateToDistrict: storeNavDistrict, navigateToArcNetwork, navigateToArcCases, navigateToArcFir } = useCrimeSightStore()
 
   const navigateToFir = (id: string) => storeNavFir(id)
   const navigateToDistrict = (districtName: string) => {
@@ -625,36 +627,40 @@ export default function DashboardTab() {
             <div>
               <span className="text-[11px] font-semibold text-slate-300">PRIORITY ACTIONS FOR SPs</span>
               <div className="space-y-1.5 mt-1.5 pl-1">
-                <div className="flex gap-1.5">
+                <button onClick={() => navigateToArcCases('kalaburagi-murder-series')} className="flex gap-1.5 text-left w-full hover:bg-white/[0.02] -mx-1 px-1 py-0.5 rounded transition-colors">
                   <span className="text-red-400 text-[10px] mt-px shrink-0">●</span>
                   <p className="text-[10px] text-slate-300">
                     <span className="font-semibold text-slate-200">SP Kalaburagi</span> — Third homicide in 47 days. Suspect Siddu M alias Siddheshwar still at large. AFIS match confirmed. Inter-state alert issued to Maharashtra and Telangana.
+                    <span className="text-emerald-400/70 ml-1">→ View Cases</span>
                   </p>
-                </div>
-                <div className="flex gap-1.5">
+                </button>
+                <button onClick={() => navigateToArcCases('operation-black-lotus')} className="flex gap-1.5 text-left w-full hover:bg-white/[0.02] -mx-1 px-1 py-0.5 rounded transition-colors">
                   <span className="text-amber-400 text-[10px] mt-px shrink-0">●</span>
                   <p className="text-[10px] text-slate-300">
                     <span className="font-semibold text-slate-200">SP Dakshina Kannada</span> — Arms seizure linked to Operation Black Lotus. Suspect Farooq Patel fled towards Udupi. Coordinate with Udupi SP for apprehension.
+                    <span className="text-emerald-400/70 ml-1">→ View Cases</span>
                   </p>
-                </div>
-                <div className="flex gap-1.5">
+                </button>
+                <button onClick={() => navigateToArcCases('majestic-pickpocket-ring')} className="flex gap-1.5 text-left w-full hover:bg-white/[0.02] -mx-1 px-1 py-0.5 rounded transition-colors">
                   <span className="text-amber-400 text-[10px] mt-px shrink-0">●</span>
                   <p className="text-[10px] text-slate-300">
                     <span className="font-semibold text-slate-200">SP Bengaluru</span> — Majestic chain-snatching ring. Mohd. Irfan absconding. Vehicle KA-01-EJ-4521 last seen near KR Market. Deploy plainclothes team during 10:00–14:00 window.
+                    <span className="text-emerald-400/70 ml-1">→ View Cases</span>
                   </p>
-                </div>
+                </button>
               </div>
             </div>
 
             {/* Cross-District Alert */}
-            <div className="border border-red-500/20 rounded px-3 py-2 bg-red-500/5">
+            <button onClick={() => navigateToArcFir('operation-black-lotus', 'case-0001')} className="border border-red-500/20 rounded px-3 py-2 bg-red-500/5 text-left w-full hover:bg-red-500/10 transition-colors">
               <div className="flex gap-1.5">
                 <span className="text-red-400 text-[10px] mt-px shrink-0">⚠</span>
                 <p className="text-[10px] text-slate-300">
                   <span className="font-semibold text-red-400">Operation Black Lotus:</span> Ravi Shetty (kingpin) still absconding. Financial trail under ED investigation. <span className="text-red-300">₹3.8Cr traced.</span>
+                  <span className="text-red-400/70 ml-1">→ View Case</span>
                 </p>
               </div>
-            </div>
+            </button>
           </div>
         </div>
       </motion.div>
@@ -683,10 +689,9 @@ export default function DashboardTab() {
             const statusLabel = isCritical ? 'CRITICAL' : isClosed ? 'Closed' : 'Active'
 
             return (
-              <button
+              <div
                 key={arc.id}
-                onClick={() => navigateToFir(arc.caseIds[0])}
-                className={`glass-card p-3 text-left border-t-2 ${borderColor} ${isCritical ? 'animate-pulse' : ''} hover:bg-white/[0.03] transition-colors cursor-pointer`}
+                className={`glass-card p-3 text-left border-t-2 ${borderColor} ${isCritical ? 'animate-pulse' : ''}`}
               >
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <span className="text-[11px] font-semibold text-slate-200 truncate">{arc.name}</span>
@@ -696,10 +701,27 @@ export default function DashboardTab() {
                 </div>
                 <div className="space-y-1">
                   <p className="text-[10px] text-slate-400">IO: <span className="text-slate-300">{arc.leadOfficer}</span></p>
-                  <p className="text-[10px] text-slate-400">{arc.districts.length} {arc.districts.length === 1 ? 'district' : 'districts'}</p>
+                  <p className="text-[10px] text-slate-400">{arc.caseIds.length} FIRs · {arc.suspectNames.length} suspects · {arc.districts.length} {arc.districts.length === 1 ? 'district' : 'districts'}</p>
                   <p className="text-[10px] text-slate-500 line-clamp-2 mt-1.5 leading-relaxed">{arc.description}</p>
                 </div>
-              </button>
+                {/* Dual navigation buttons */}
+                <div className="flex items-center gap-2 mt-3 pt-2 border-t border-white/[0.06]">
+                  <button
+                    onClick={(e) => { e.stopPropagation(); navigateToArcCases(arc.id) }}
+                    className="flex-1 flex items-center justify-center gap-1.5 text-[10px] text-slate-300 hover:text-emerald-400 bg-white/[0.04] hover:bg-emerald-500/10 border border-white/[0.08] hover:border-emerald-500/20 rounded py-1.5 transition-colors"
+                  >
+                    <FileText className="size-3" />
+                    View FIRs
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); navigateToArcNetwork(arc.id) }}
+                    className="flex-1 flex items-center justify-center gap-1.5 text-[10px] text-slate-300 hover:text-cyan-400 bg-white/[0.04] hover:bg-cyan-500/10 border border-white/[0.08] hover:border-cyan-500/20 rounded py-1.5 transition-colors"
+                  >
+                    <Network className="size-3" />
+                    Network Map
+                  </button>
+                </div>
+              </div>
             )
           })}
         </div>

@@ -1081,3 +1081,68 @@ export const DEMO_NARRATIVE_ARCS = [
     description: 'Three violent attacks (2 murders, 1 attempted murder) in 47 days across Kalaburagi and Vijayapura. Identical MO: blunt weapon, right-handed attacker, late-night (22:00-01:00), poorly lit areas. AFIS match confirms single suspect. Inter-state alert issued.',
   },
 ] as const
+
+// ═══════════════════════════════════════════════════════════════════════
+// 9. NARRATIVE ARC HELPER FUNCTIONS — Cross-tab navigation support
+// ═══════════════════════════════════════════════════════════════════════
+
+// Lazy-built case→arc index
+let _caseArcMap: Map<string, typeof DEMO_NARRATIVE_ARCS[number]> | null = null
+
+function getCaseArcMap(): Map<string, typeof DEMO_NARRATIVE_ARCS[number]> {
+  if (_caseArcMap) return _caseArcMap
+  _caseArcMap = new Map()
+  for (const arc of DEMO_NARRATIVE_ARCS) {
+    for (const caseId of arc.caseIds) {
+      _caseArcMap.set(caseId, arc)
+    }
+  }
+  return _caseArcMap
+}
+
+/** Returns the narrative arc a case belongs to, or null */
+export function getCaseNarrativeArc(caseRowid: string): typeof DEMO_NARRATIVE_ARCS[number] | null {
+  return getCaseArcMap().get(caseRowid) ?? null
+}
+
+/** Returns all cases belonging to a given narrative arc */
+export function getArcCases(arcId: string): DemoCase[] {
+  const arc = DEMO_NARRATIVE_ARCS.find(a => a.id === arcId)
+  if (!arc) return []
+  return arc.caseIds
+    .map(id => DEMO_CASES.find(c => c.ROWID === id))
+    .filter((c): c is DemoCase => c !== undefined)
+}
+
+/** Returns all suspects linked to a narrative arc (by their case associations) */
+export function getArcSuspects(arcId: string): DemoSuspect[] {
+  const arc = DEMO_NARRATIVE_ARCS.find(a => a.id === arcId)
+  if (!arc) return []
+  const caseIds = new Set(arc.caseIds)
+  return DEMO_SUSPECTS.filter(s => caseIds.has(s.case_rowid))
+}
+
+/** Returns all suspects linked to a specific case */
+export function getCaseSuspects(caseRowid: string): DemoSuspect[] {
+  return DEMO_SUSPECTS.filter(s => s.case_rowid === caseRowid)
+}
+
+/** Returns arcs that involve a specific suspect (by name substring match) */
+export function getSuspectArcs(suspectName: string): typeof DEMO_NARRATIVE_ARCS[number][] {
+  return DEMO_NARRATIVE_ARCS.filter(arc =>
+    arc.suspectNames.some(name =>
+      name.toLowerCase().includes(suspectName.toLowerCase()) ||
+      suspectName.toLowerCase().includes(name.toLowerCase())
+    )
+  )
+}
+
+/** Returns arcs that involve a specific district */
+export function getDistrictArcs(districtName: string): typeof DEMO_NARRATIVE_ARCS[number][] {
+  return DEMO_NARRATIVE_ARCS.filter(arc =>
+    arc.districts.some(d =>
+      d.toLowerCase().includes(districtName.toLowerCase()) ||
+      districtName.toLowerCase().includes(d.toLowerCase())
+    )
+  )
+}
