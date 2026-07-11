@@ -542,3 +542,60 @@ Stage Summary:
 - ai-report-modal.tsx: +getDemoReport() demo fallback (triggers on API failure)
 - db.ts: +serialize() export function
 - Zero source-file lint errors
+
+---
+Task ID: 3
+Agent: Full-Stack Developer (Network Tab Enhancement)
+Task: Enhance Network Tab with real KSP cross-reference intelligence data
+
+Work Log:
+- Read and analyzed full network-tab.tsx (1877 lines, 5 sub-tabs, D3 force graph)
+- Read ksp-data.ts exports: KSP_CASES (500), KSP_REPEAT_OFFENDERS (230), KSP_SPATIAL_CLUSTERS (16), KSP_DISTRICT_STATS, KSP_CRIME_TYPE_STATS, getLinkedCases(), getRepeatOffendersForCase()
+- Added imports: Brain, Radio icons from lucide-react; KSP_REPEAT_OFFENDERS, KSP_SPATIAL_CLUSTERS, KSP_CASES from @/lib/ksp-data; KSPRepeatOffender, KSPSpatialCluster types
+- Extended SubTab union type with 'ksp'
+- Added 'KSP Intelligence' tab to SUBTABS array with Brain icon
+- Created KSPIntelligencePanel component (~190 lines) with:
+  - Top 40 repeat offenders from KSP_REPEAT_OFFENDERS as clickable cards (name, phone, case count, red badge for >2 cases)
+  - Search/filter by name or phone number
+  - Spatial crime clusters from KSP_SPATIAL_CLUSTERS (district, crime type, FIR list, priority badges)
+  - Filter clusters by district or crime type
+- Updated RepeatOffendersPanel: added KSP SCRB badge "230 identified from 500 SCRB records" with Radio icon
+- Added Intelligence Score indicator to NetworkTab header: "230 Repeat Offenders | 16 Spatial Clusters | {N} Forensic Cases" with emerald accent and Brain icon
+- Implemented cross-tab navigation: clicking KSP repeat offender card → setNetworkSearchQuery(name) + setActiveTab('graph') to fly to suspect in D3 graph
+- Computed forensic case count from KSP_CASES.filter(c => c.forensicMatches.length > 0)
+
+Stage Summary:
+- network-tab.tsx: +~230 lines (new KSPIntelligencePanel component + Intelligence Score indicator + cross-tab wiring)
+- Zero new lint errors — all warnings are pre-existing (no-require-imports in prisma/wasm.js, no-unused-expressions)
+- Existing 5 sub-tabs fully preserved; KSP Intelligence added as 6th sub-tab
+- Dark theme, emerald accent, monospace fonts, section-header class maintained
+- KSP Intelligence badge visible on Repeat Offenders panel + header Intelligence Score always visible on lg+ screens
+
+---
+Task ID: 5
+Agent: Full-Stack Developer (UI)
+Task: Build Intelligence Briefing Mode component
+
+Work Log:
+- Read worklog.md, prototype-deck.tsx (style reference), ksp-data.ts (data exports)
+- Identified all required exports: KSP_CASES, KSP_REPEAT_OFFENDERS, KSP_SPATIAL_CLUSTERS, KSP_HOURLY_CRIME, KSP_HOURLY_BY_TYPE, KSP_PEAK_HOURS, KSP_INTELLIGENCE_INSIGHTS, KSP_TOTAL_CASES, KSP_TOTAL_SUSPECTS, getCaseIntelligenceBrief
+- Built 7-slide full-screen intelligence briefing with AnimatePresence transitions
+- Slide 1 (Title): KSP CrimeSight Intelligence Briefing with live date/time clock, 4 key stats
+- Slide 2 (Repeat Offenders): Top 8 offenders in red/amber styled table with narrative text
+- Slide 3 (Spatial Clusters): Top 5 clusters with animated heat-map gradient bars, FIR case details
+- Slide 4 (Temporal Patterns): 24-hour bar chart with peak hour highlighting, crime type breakdown
+- Slide 5 (Case Intelligence): Live getCaseIntelligenceBrief() output for FIR-2026-00001 (repeat offender case), dual-panel layout
+- Slide 6 (Intelligence Insights): All KSP_INTELLIGENCE_INSIGHTS as cards with severity badges
+- Slide 7 (Closing): Summary stats, CTA
+- Navigation: prev/next buttons, keyboard arrows, dot indicators, progress bar, ESC to close
+- Fixed lint errors: refactored reset logic to avoid setState-in-effect and ref-during-render violations
+- Zero lint errors on intelligence-briefing.tsx
+
+Stage Summary:
+- src/components/crimesight/intelligence-briefing.tsx: ~1060 lines (new file)
+- Props: { open: boolean; onClose: () => void }
+- Default export: IntelligenceBriefing
+- All data sourced from @/lib/ksp-data (real KSP data)
+- Dark theme (#030712), emerald accent (#10b981), monospace fonts for data, no indigo/blue
+- framer-motion AnimatePresence for slide transitions
+- Accessible: aria-labels on all buttons, keyboard navigation

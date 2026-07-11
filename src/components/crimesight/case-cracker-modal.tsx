@@ -1,10 +1,15 @@
 'use client'
 
-import { useState } from 'react'
-import { X, Search, Shield, Car, MapPin, Clock, Package, Users, AlertTriangle, ChevronRight, Loader2, FileText } from 'lucide-react'
+import { useState, useMemo } from 'react'
+import { X, Search, Shield, Car, MapPin, Clock, Package, Users, AlertTriangle, ChevronRight, Loader2, FileText, Brain, Fingerprint, AlertOctagon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { motion, AnimatePresence } from 'framer-motion'
+import {
+  KSP_CASES, KSP_TOTAL_CASES, KSP_TOTAL_SUSPECTS, KSP_TOTAL_VEHICLES,
+  getLinkedCases, getRepeatOffendersForCase, getCaseIntelligenceBrief,
+  type KSPCase,
+} from '@/lib/ksp-data'
 
 interface Lead {
   type: string
@@ -34,6 +39,8 @@ const leadIcons: Record<string, any> = {
   vehicle_link: Car,
   property_match: Package,
   time_pattern: Clock,
+  forensic_match: Fingerprint,
+  spatial_risk: AlertOctagon,
 }
 
 const leadColors: Record<string, string> = {
@@ -42,11 +49,88 @@ const leadColors: Record<string, string> = {
   vehicle_link: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30',
   property_match: 'text-purple-400 bg-purple-500/10 border-purple-500/30',
   time_pattern: 'text-blue-400 bg-blue-500/10 border-blue-500/30',
+  forensic_match: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+  spatial_risk: 'text-orange-400 bg-orange-500/10 border-orange-500/30',
 }
 
 const confidenceColor = (c: number) => c >= 80 ? 'text-red-400' : c >= 60 ? 'text-amber-400' : 'text-emerald-400'
 const confidenceBg = (c: number) => c >= 80 ? 'bg-red-500/10 border-red-500/20' : c >= 60 ? 'bg-amber-500/10 border-amber-500/20' : 'bg-emerald-500/10 border-emerald-500/20'
 
+function buildKSPCrackResult(caseRowid: string, fir: string, crimeType: string, district: string): CrackResult {
+  const kspCase = KSP_CASES.find(c => c.rowid === caseRowid)
+  const linked = getLinkedCases(caseRowid, 8)
+  const repeatOffs = getRepeatOffendersForCase(caseRowid)
+  const brief = getCaseIntelligenceBrief(caseRowid)
+  const leads: Lead[] = []
+
+  if (repeatOffs.length > 0) {
+    const ro = repeatOffs[0]
+    const sus = kspCase?.suspects?.find(s => s.name === ro.name)
+    leads.push({
+      type: 'repeat_suspect', confidence: Math.min(78 + ro.totalCases * 3, 98),
+      title: 'Repeat offender \u201c' + ro.name + '\u201d linked to ' + ro.totalCases + ' FIRs',
+      description: 'CCTNS cross-reference identifies ' + ro.name + ' (Ph: ' + ro.phone + ') as a repeat offender across ' + ro.totalCases + ' separate FIRs in the SCRB database.',
+      suspect: sus ? { name: sus.name, gender: sus.gender, age: sus.age, phone: sus.phone, address: sus.address, occupation: sus.occupation, isRepeatOffender: true } : { name: ro.name, isRepeatOffender: true },
+      linkedCases: linked.filter(l => l.matchReason.includes('Shared suspect')).slice(0, 5).map(l => ({ fir: l.fir, crimeType: l.crimeType, district: l.district, status: l.status })),
+      action: 'IO ' + district + ' to obtain complete prior arrest history from CCTNS. Coordinate with district SP for inter-station intelligence sharing.',
+    })
+  }
+
+  const areaLeads = linked.filter(l => l.matchReason.includes('Same'))
+  if (areaLeads.length >= 2) {
+    leads.push({
+      type: 'area_pattern', confidence: Math.min(55 + linked.length * 5, 85),
+      title: linked.length + ' cases with matching ' + crimeType + ' pattern in ' + district,
+      description: 'SCRB geospatial analysis identifies ' + linked.length + ' cases with similar pattern within ' + district + ' district.' + (brief.spatialClusterRisk !== 'low' ? ' Spatial risk: ' + brief.spatialClusterRisk.toUpperCase() + '.' : ''),
+      linkedCases: areaLeads.slice(0, 5).map(l => ({ fir: l.fir, crimeType: l.crimeType, district: l.district, status: l.status })),
+      action: 'Deploy enhanced surveillance in ' + district + '. Issue area-specific alert to all beat constables.',
+    })
+  }
+
+  if (kspCase && kspCase.forensicMatches.length > 0) {
+    const fnames = [...new Set(kspCase.forensicMatches.map(e => e.name))]
+    leads.push({
+      type: 'forensic_match', confidence: 85,
+      title: kspCase.forensicMatches.length + ' forensic evidence item(s) flagged',
+      description: 'FSL has flagged ' + kspCase.forensicMatches.length + ' evidence item(s): ' + fnames.join(', ') + '. IO to coordinate with FSL for detailed report.',
+      linkedCases: [],
+      action: 'IO to follow up with FSL for detailed forensic analysis. Cross-reference with pending cases in ' + district + '.',
+    })
+  }
+
+  if (brief.spatialClusterRisk !== 'low') {
+    leads.push({
+      type: 'spatial_risk', confidence: brief.spatialClusterRisk === 'high' ? 75 : 55,
+      title: 'Spatial cluster risk: ' + brief.spatialClusterRisk.toUpperCase() + ' \u2014 ' + district,
+      description: 'This case falls within an identified spatial crime cluster in ' + district + '. ' + (brief.spatialClusterRisk === 'high' ? 'Cluster shows 5+ active cases. Escalate immediately.' : 'Moderate clustering detected.'),
+      linkedCases: linked.slice(0, 3).map(l => ({ fir: l.fir, crimeType: l.crimeType, district: l.district, status: l.status })),
+      action: brief.spatialClusterRisk === 'high' ? 'Escalate to ' + district + ' SP. Request additional beat constables.' : 'Issue internal alert to ' + district + ' district police.',
+    })
+  }
+
+  if (leads.length === 0) {
+    leads.push({
+      type: 'time_pattern', confidence: 30,
+      title: 'Isolated incident \u2014 no cross-references detected',
+      description: 'Cross-referencing ' + fir + ' against ' + KSP_TOTAL_CASES + ' SCRB records. No repeat offender links, spatial clusters, or forensic matches detected.',
+      linkedCases: [],
+      action: 'Continue standard investigation. Monitor for similar incidents in ' + district + ' over the next 30 days.',
+    })
+  }
+
+  return {
+    summary: {
+      totalCasesAnalyzed: KSP_TOTAL_CASES,
+      targetCase: { fir, crimeType, district, status: kspCase?.status || 'Under Investigation', date: kspCase?.occurrenceDate?.split(' ')[0] || '2025-06-14' },
+      leadsCount: leads.length,
+      highConfidenceLeads: leads.filter(l => l.confidence >= 70).length,
+      topInsight: brief.topInsight,
+    },
+    leads,
+  }
+}
+
+// Fallback for cases not in KSP database
 function getDemoCrackResult(fir: string, crimeType: string, district: string): CrackResult {
   return {
     summary: {
@@ -134,14 +218,14 @@ export default function CaseCrackerModal({ caseId, fir, crimeType, district, onC
         setLoading(false)
       }, 500)
     } catch (err: any) {
-      // Demo fallback: simulate processing delay then show demo results
+      // Use KSP intelligence engine (primary)
       clearInterval(iv)
       setProgress(92)
-      await new Promise(r => setTimeout(r, 1500))
+      await new Promise(r => setTimeout(r, 800))
       setProgress(100)
-      const demoResult = getDemoCrackResult(fir, crimeType, district)
+      const kspResult = buildKSPCrackResult(caseId, fir, crimeType, district)
       setTimeout(() => {
-        setResult(demoResult)
+        setResult(kspResult)
         setLoading(false)
       }, 500)
     }
@@ -183,7 +267,7 @@ export default function CaseCrackerModal({ caseId, fir, crimeType, district, onC
               <div className="text-center">
                 <p className="text-sm text-slate-400 font-medium">AI Investigation Engine</p>
                 <p className="text-xs text-slate-600 mt-1 max-w-sm">
-                  Analyzes all 8,353 cases to find hidden connections, repeat suspects, vehicle links, and area patterns
+                  Cross-references {KSP_TOTAL_CASES} SCRB cases, {KSP_TOTAL_SUSPECTS} suspects, and {KSP_TOTAL_VEHICLES} vehicle records to find hidden connections, repeat offenders, and spatial patterns
                 </p>
               </div>
               <Button onClick={crack} className="mt-2 bg-red-600 hover:bg-red-700 text-white font-semibold tracking-wider text-xs px-6 py-2.5">

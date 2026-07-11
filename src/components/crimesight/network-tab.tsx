@@ -8,7 +8,7 @@ import { useCrimeSightStore } from '@/lib/store'
 import {
   Search, Users, Link2, MapPin, AlertTriangle, Network,
   X, User, FileText, Shield, ChevronRight, Clock, Activity,
-  Eye, Zap, GitBranch
+  Eye, Zap, GitBranch, Brain, Radio
 } from 'lucide-react'
 import {
   forceSimulation,
@@ -30,12 +30,18 @@ import {
   getSuspectArcs,
 } from '@/lib/demo-data'
 import type { DemoSuspect, DemoCase, DemoOfficer } from '@/lib/demo-data'
+import {
+  KSP_REPEAT_OFFENDERS,
+  KSP_SPATIAL_CLUSTERS,
+  KSP_CASES,
+} from '@/lib/ksp-data'
+import type { RepeatOffender as KSPRepeatOffender, SpatialCluster as KSPSpatialCluster } from '@/lib/ksp-data'
 
 /* ═══════════════════════════════════════════════════════════════
    TYPES
    ═══════════════════════════════════════════════════════════════ */
 
-type SubTab = 'graph' | 'networks' | 'repeaters' | 'linked' | 'cross'
+type SubTab = 'graph' | 'networks' | 'repeaters' | 'linked' | 'cross' | 'ksp'
 type NodeType = 'suspect' | 'case' | 'crimeType' | 'district' | 'officer'
 type LinkType = 'suspect-case' | 'case-district' | 'case-crime' | 'officer-case' | 'shared-case'
 
@@ -177,6 +183,7 @@ const SUBTABS: { key: SubTab; label: string; icon: typeof Users }[] = [
   { key: 'repeaters', label: 'Repeat Offenders', icon: AlertTriangle },
   { key: 'linked', label: 'Linked Cases', icon: Link2 },
   { key: 'cross', label: 'Inter-District', icon: MapPin },
+  { key: 'ksp', label: 'KSP Intelligence', icon: Brain },
 ]
 
 const FADE_UP = {
@@ -1657,7 +1664,16 @@ function RepeatOffendersPanel({ offenders }: { offenders: RepeatOffenderRow[] })
   }, [offenders, search])
   return (
     <div>
-      <div className="section-header flex items-center gap-2"><AlertTriangle className="w-3.5 h-3.5 text-amber-500" />Flagged Repeat Offenders</div>
+      <div className="section-header flex items-center gap-2">
+        <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+        <span>Flagged Repeat Offenders</span>
+        {KSP_REPEAT_OFFENDERS.length > 0 && (
+          <Badge variant="outline" className="text-[9px] bg-emerald-500/10 text-emerald-400 border-emerald-500/20 ml-auto">
+            <Radio className="w-2.5 h-2.5 mr-1" />
+            {KSP_REPEAT_OFFENDERS.length} identified from {KSP_CASES.length} SCRB records
+          </Badge>
+        )}
+      </div>
       <div className="relative mb-4 max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name, crime type, or district..."
@@ -1791,6 +1807,202 @@ function CrossDistrictPanel({ entries }: { entries: CrossDistrictEntry[] }) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
+   KSP INTELLIGENCE PANEL — Real KSP Cross-Reference Data
+   ═══════════════════════════════════════════════════════════════ */
+
+function KSPIntelligencePanel({
+  offenders,
+  clusters,
+  onOffenderClick,
+}: {
+  offenders: KSPRepeatOffender[]
+  clusters: KSPSpatialCluster[]
+  onOffenderClick: (name: string) => void
+}) {
+  const [offenderSearch, setOffenderSearch] = useState('')
+  const [clusterFilter, setClusterFilter] = useState('')
+
+  const topOffenders = useMemo(() => {
+    const q = offenderSearch.toLowerCase().trim()
+    const base = q
+      ? offenders.filter(o => o.name.toLowerCase().includes(q) || o.phone.includes(q))
+      : offenders
+    return base.sort((a, b) => b.totalCases - a.totalCases).slice(0, 40)
+  }, [offenders, offenderSearch])
+
+  const filteredClusters = useMemo(() => {
+    if (!clusterFilter) return clusters
+    const q = clusterFilter.toLowerCase().trim()
+    return clusters.filter(c => c.district.toLowerCase().includes(q) || c.crimeType.toLowerCase().includes(q))
+  }, [clusters, clusterFilter])
+
+  return (
+    <div className="space-y-6">
+      {/* ── Repeat Offenders Section ── */}
+      <div>
+        <div className="section-header flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
+            <span>SCRB-Cross-Referenced Repeat Offenders</span>
+          </div>
+          <Badge variant="outline" className="text-[10px] bg-red-500/10 text-red-400 border-red-500/20">
+            {offenders.length} identified from {KSP_CASES.length} SCRB records
+          </Badge>
+        </div>
+        <p className="text-[11px] text-slate-500 mb-3">
+          Cross-referenced via CCTNS fingerprint &amp; phone-number matching across all Karnataka districts. Click any card to locate linked cases on the graph.
+        </p>
+        <div className="relative mb-4 max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            value={offenderSearch}
+            onChange={e => setOffenderSearch(e.target.value)}
+            placeholder="Search by name or phone…"
+            className="pl-9 h-8 text-[12px] bg-white/[0.03] border-white/[0.06] placeholder:text-muted-foreground/60"
+          />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 max-h-[420px] overflow-y-auto custom-scrollbar pr-1">
+          {topOffenders.map((offender, i) => {
+            const isHighRisk = offender.totalCases > 2
+            return (
+              <motion.button
+                key={offender.name + offender.phone}
+                {...FADE_UP}
+                transition={{ duration: 0.2, delay: Math.min(i * 0.02, 0.6) }}
+                onClick={() => onOffenderClick(offender.name)}
+                className="text-left glass-card p-3.5 hover:bg-white/[0.04] transition-all duration-200 group border border-white/[0.06] hover:border-emerald-500/20"
+              >
+                <div className="flex items-start justify-between mb-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-red-500/12 flex items-center justify-center shrink-0 border border-red-500/15">
+                      <User className="w-3.5 h-3.5 text-red-400" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-semibold text-slate-200 truncate group-hover:text-white transition-colors">
+                        {offender.name}
+                      </p>
+                      <p className="text-[10px] text-slate-500 font-mono">{offender.phone}</p>
+                    </div>
+                  </div>
+                  <span className={`shrink-0 ml-2 inline-flex items-center justify-center min-w-[26px] h-6 rounded-full text-[11px] font-bold tabular-nums px-1.5 ${
+                    isHighRisk
+                      ? 'bg-red-500/20 text-red-400 border border-red-500/30'
+                      : 'bg-amber-500/15 text-amber-400 border border-amber-500/20'
+                  }`}>
+                    {offender.totalCases}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Badge variant="outline" className="text-[9px] px-1.5 py-0 bg-white/[0.03] border-white/[0.06] text-slate-500">
+                    {offender.cases.length} linked FIR{offender.cases.length !== 1 ? 's' : ''}
+                  </Badge>
+                  {isHighRisk && (
+                    <Badge variant="outline" className="text-[9px] px-1.5 py-0 bg-red-500/8 border-red-500/15 text-red-400">
+                      HIGH RISK
+                    </Badge>
+                  )}
+                </div>
+              </motion.button>
+            )
+          })}
+        </div>
+        {topOffenders.length === 0 && (
+          <p className="text-sm text-muted-foreground text-center py-8">No matching SCRB records.</p>
+        )}
+      </div>
+
+      {/* ── Spatial Clusters Section ── */}
+      <div>
+        <div className="section-header flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Radio className="w-3.5 h-3.5 text-cyan-400" />
+            <span>Spatial Crime Clusters</span>
+          </div>
+          <Badge variant="outline" className="text-[10px] bg-cyan-500/10 text-cyan-400 border-cyan-500/20">
+            {clusters.length} clusters
+          </Badge>
+        </div>
+        <p className="text-[11px] text-slate-500 mb-3">
+          Geospatial concentration analysis — same district + offence type with 3+ FIRs indicates organised or recurring activity.
+        </p>
+        <div className="relative mb-4 max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            value={clusterFilter}
+            onChange={e => setClusterFilter(e.target.value)}
+            placeholder="Filter by district or offence type…"
+            className="pl-9 h-8 text-[12px] bg-white/[0.03] border-white/[0.06] placeholder:text-muted-foreground/60"
+          />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[360px] overflow-y-auto custom-scrollbar pr-1">
+          {filteredClusters.map((cluster, i) => {
+            const hasCritical = cluster.cases.some(c => c.priority === 'Critical')
+            const openCount = cluster.cases.filter(c => c.status === 'Open' || c.status === 'Under Investigation').length
+            const clusterColor = hasCritical ? 'text-red-400' : 'text-cyan-400'
+            const clusterBorder = hasCritical ? 'border-red-500/15' : 'border-cyan-500/15'
+            return (
+              <motion.div
+                key={`${cluster.district}-${cluster.crimeType}`}
+                {...FADE_UP}
+                transition={{ duration: 0.2, delay: Math.min(i * 0.03, 0.5) }}
+                className={`glass-card p-4 border ${clusterBorder}`}
+              >
+                <div className="flex items-center justify-between mb-2.5">
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${hasCritical ? 'bg-red-500' : 'bg-cyan-500'}`} />
+                    <span className="text-[13px] font-semibold text-slate-200">{cluster.district}</span>
+                  </div>
+                  <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${
+                    CRIME_CLUSTER_COLORS[cluster.crimeType] ?? 'bg-slate-500/20 text-slate-400'
+                  }`}>
+                    {cluster.crimeType}
+                  </Badge>
+                </div>
+                <div className="grid grid-cols-3 gap-2 mb-3">
+                  <div className="text-center px-2 py-1.5 rounded bg-white/[0.02]">
+                    <p className={`text-lg font-bold tabular-nums ${clusterColor}`}>{cluster.cases.length}</p>
+                    <p className="text-[9px] text-slate-600 uppercase tracking-wider">FIRs</p>
+                  </div>
+                  <div className="text-center px-2 py-1.5 rounded bg-white/[0.02]">
+                    <p className="text-lg font-bold tabular-nums text-amber-400">{openCount}</p>
+                    <p className="text-[9px] text-slate-600 uppercase tracking-wider">Active</p>
+                  </div>
+                  <div className="text-center px-2 py-1.5 rounded bg-white/[0.02]">
+                    <p className="text-lg font-bold tabular-nums text-slate-300">{cluster.cases.filter(c => c.priority === 'Critical').length}</p>
+                    <p className="text-[9px] text-slate-600 uppercase tracking-wider">Critical</p>
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  {cluster.cases.slice(0, 3).map(c => (
+                    <div key={c.rowid} className="flex items-center gap-2 text-[11px]">
+                      <FileText className="w-3 h-3 text-slate-600 shrink-0" />
+                      <span className="font-mono text-slate-400 flex-1 truncate">{c.fir}</span>
+                      <Badge variant="outline" className={`text-[9px] px-1 py-0 shrink-0 ${
+                        c.priority === 'Critical' ? 'bg-red-500/10 text-red-400 border-red-500/20'
+                        : c.status === 'Open' ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                        : 'bg-slate-500/10 text-slate-500 border-slate-500/20'
+                      }`}>
+                        {c.status === 'Open' ? 'Open' : c.priority}
+                      </Badge>
+                    </div>
+                  ))}
+                  {cluster.cases.length > 3 && (
+                    <p className="text-[10px] text-slate-600 pl-5">+{cluster.cases.length - 3} more FIRs in cluster</p>
+                  )}
+                </div>
+              </motion.div>
+            )
+          })}
+        </div>
+        {filteredClusters.length === 0 && (
+          <p className="text-sm text-muted-foreground text-center py-8">No matching spatial clusters.</p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/* ═══════════════════════════════════════════════════════════════
    MAIN COMPONENT
    ═══════════════════════════════════════════════════════════════ */
 
@@ -1800,15 +2012,31 @@ export default function NetworkTab() {
   const repeatOffenders = useMemo(() => computeRepeatOffenders(), [])
   const linkedCases = useMemo(() => computeLinkedCases(), [])
   const crossDistrict = useMemo(() => computeCrossDistrict(), [])
+  const { setNetworkSearchQuery } = useCrimeSightStore()
+
+  // KSP intelligence data
+  const kspForensicCount = useMemo(() => KSP_CASES.filter(c => c.forensicMatches.length > 0).length, [])
+  const kspIntelligence = useMemo(() => ({
+    repeatOffenders: KSP_REPEAT_OFFENDERS.length,
+    spatialClusters: KSP_SPATIAL_CLUSTERS.length,
+    forensicCases: kspForensicCount,
+  }), [kspForensicCount])
+
   const stats = useMemo(() => ({
     totalClusters: clusters.length, repeatCount: repeatOffenders.length,
     linkedCount: linkedCases.length, crossDistrictCount: crossDistrict.length,
   }), [clusters, repeatOffenders, linkedCases, crossDistrict])
 
+  // Cross-tab: click KSP offender → switch to graph and search
+  const handleKSPOffenderClick = useCallback((name: string) => {
+    setNetworkSearchQuery(name)
+    setActiveTab('graph')
+  }, [setNetworkSearchQuery])
+
   return (
     <div className="space-y-4">
       {/* ── Section Label ── */}
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2.5 flex-wrap">
         <GitBranch className="size-4 text-emerald-400" />
         <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">
           Link Analysis — SCRB Association Mapping
@@ -1817,6 +2045,19 @@ export default function NetworkTab() {
           <span className="size-1.5 rounded-full bg-emerald-500" />
           LIVE
         </Badge>
+        {/* Intelligence Score Indicator */}
+        <div className="hidden lg:flex items-center gap-1.5 ml-2 px-3 py-1 rounded-md bg-emerald-500/8 border border-emerald-500/15">
+          <Brain className="w-3 h-3 text-emerald-400" />
+          <span className="text-[10px] font-semibold text-emerald-400 tracking-wide">INTELLIGENCE SCORE</span>
+          <span className="text-slate-600 mx-0.5">—</span>
+          <span className="text-[10px] text-slate-300 tabular-nums">
+            <span className="text-red-400 font-bold">{kspIntelligence.repeatOffenders}</span> Repeat Offenders
+            <span className="text-slate-600 mx-1">|</span>
+            <span className="text-cyan-400 font-bold">{kspIntelligence.spatialClusters}</span> Spatial Clusters
+            <span className="text-slate-600 mx-1">|</span>
+            <span className="text-amber-400 font-bold">{kspIntelligence.forensicCases}</span> Forensic Cases
+          </span>
+        </div>
         <span className="text-[10px] text-slate-600 ml-auto tabular-nums">
           {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
         </span>
@@ -1863,6 +2104,13 @@ export default function NetworkTab() {
         {activeTab === 'repeaters' && <RepeatOffendersPanel offenders={repeatOffenders} />}
         {activeTab === 'linked' && <LinkedCasesPanel entries={linkedCases} />}
         {activeTab === 'cross' && <CrossDistrictPanel entries={crossDistrict} />}
+        {activeTab === 'ksp' && (
+          <KSPIntelligencePanel
+            offenders={KSP_REPEAT_OFFENDERS}
+            clusters={KSP_SPATIAL_CLUSTERS}
+            onOffenderClick={handleKSPOffenderClick}
+          />
+        )}
       </motion.div>
 
       {/* Data Source Footer */}

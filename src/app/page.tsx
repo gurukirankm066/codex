@@ -18,6 +18,9 @@ import AIChatBar from '@/components/crimesight/ai-chat-bar'
 import AlertsPanel from '@/components/crimesight/alerts-panel'
 import CommandPalette from '@/components/crimesight/command-palette'
 import VoiceFirModal from '@/components/crimesight/voice-fir-modal'
+import IntelligenceBriefing from '@/components/crimesight/intelligence-briefing'
+import AiReportModal from '@/components/crimesight/ai-report-modal'
+import InvestigationTimeline from '@/components/crimesight/investigation-timeline'
 import HelpWidget from '@/components/crimesight/help-widget'
 import { useCrimeSightStore } from '@/lib/store'
 
@@ -140,6 +143,9 @@ export default function Home() {
   const [showAlerts, setShowAlerts] = useState(false)
   const [showCommandPalette, setShowCommandPalette] = useState(false)
   const [showVoiceFir, setShowVoiceFir] = useState(false)
+  const [showBriefing, setShowBriefing] = useState(false)
+  const [showAiReport, setShowAiReport] = useState(false)
+  const [showTimeline, setShowTimeline] = useState(false)
   const prevTabRef = useRef(activeTab)
 
   // ⌘K / Ctrl+K shortcut for command palette
@@ -278,6 +284,17 @@ export default function Home() {
                 <span className="hidden sm:inline">Voice FIR</span>
               </button>
 
+              {/* Intelligence Briefing */}
+              <button
+                onClick={() => setShowBriefing(true)}
+                className="flex items-center gap-1.5 h-7 px-2 rounded-md text-[10px] text-amber-400 hover:text-amber-300 hover:bg-amber-500/5 transition-colors"
+                aria-label="Open Intelligence Briefing"
+              >
+                <Brain className="size-3.5 text-amber-400" />
+                <span className="hidden sm:inline">Briefing</span>
+              </button>
+
+              {/* Search / Command Palette */}
               {/* Search / Command Palette */}
               <button
                 onClick={() => { setShowCommandPalette(prev => !prev) }}
@@ -384,6 +401,24 @@ export default function Home() {
         <VoiceFirModal
           open={showVoiceFir}
           onClose={() => setShowVoiceFir(false)}
+        />
+
+        {/* Intelligence Briefing */}
+        <IntelligenceBriefing
+          open={showBriefing}
+          onClose={() => setShowBriefing(false)}
+        />
+
+        {/* AI Report Modal */}
+        <AiReportModal
+          open={showAiReport}
+          onClose={() => setShowAiReport(false)}
+        />
+
+        {/* Investigation Timeline */}
+        <InvestigationTimeline
+          open={showTimeline}
+          onClose={() => setShowTimeline(false)}
         />
 
         {/* Help Widget */}

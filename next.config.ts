@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  serverExternalPackages: [],
+  transpilePackages: ['@/lib/ksp-data'],
   reactStrictMode: false,
   devIndicators: false,
 };
