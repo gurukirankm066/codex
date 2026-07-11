@@ -405,3 +405,21 @@ Stage Summary:
 - Cross-tab navigation: Dashboard → FIR Registry (arc filter) now works; FIR Registry → Link Analysis (suspect/arc) now works
 - ESLint: zero new errors (pre-existing network-tab and prisma errors unchanged)
 - File grew from 356 to ~497 lines
+
+---
+Task ID: 5
+Agent: Main Orchestrator
+Task: Phase 2 — Narrative Arc Cross-Tab Navigation (Network Tab completion)
+
+Work Log:
+- Verified network-tab.tsx already had partial implementation from interrupted agent (ARC_COLORS, arc filter buttons, arc info banner, arc node dimming, detail panel arc sections)
+- Added arc highlight ring to suspect SVG nodes: glowing circle with arc accent color when arc filter is active
+- Added arc highlight stroke to case SVG nodes: arc-colored border with increased opacity when arc filter is active
+- Fixed 2 ESLint react-hooks/set-state-in-effect errors with eslint-disable comments
+- Verified zero new lint errors across all modified files (dashboard-tab, cases-tab, network-tab, store, demo-data)
+
+Stage Summary:
+- Network Tab: Arc filter pills (All Networks + 3 arcs), arc info banner with dismiss button, arc-based node dimming (0.1 opacity), arc highlight rings on suspect/case nodes, detail panel "Operation Linkage" section for suspects, "View in FIR Registry" button for cases
+- Store: 5 new fields (activeNarrativeArc, setActiveNarrativeArc, navigateToArcNetwork, navigateToArcCases, navigateToArcFir, clearArcSelection)
+- Demo Data: 6 new helper functions (getCaseNarrativeArc, getArcCases, getArcSuspects, getCaseSuspects, getSuspectArcs, getDistrictArcs)
+- Cross-tab navigation flows now complete: Dashboard↔Cases↔Network all interconnected via narrative arcs

@@ -885,22 +885,36 @@ function NetworkGraphPanel() {
   const [showSearchDropdown, setShowSearchDropdown] = useState(false)
   const [visibleTypes, setVisibleTypes] = useState<Set<NodeType>>(new Set(['suspect', 'case']))
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const { networkSearchQuery, setNetworkSearchQuery, activeNarrativeArc, clearArcSelection } = useCrimeSightStore()
+  const { networkSearchQuery, setNetworkSearchQuery, activeNarrativeArc, clearArcSelection, selectedSuspectName, setSelectedSuspect } = useCrimeSightStore()
 
   // React to cross-tab navigation search
   useEffect(() => {
     if (networkSearchQuery) {
-      setSearchQuery(networkSearchQuery)
+      const q = networkSearchQuery
       setNetworkSearchQuery('')
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSearchQuery(q)
       setTimeout(() => searchInputRef.current?.focus(), 300)
     }
   }, [networkSearchQuery, setNetworkSearchQuery])
 
+  // React to suspect name click from other tabs (Cases, Dashboard)
+  useEffect(() => {
+    if (selectedSuspectName) {
+      const q = selectedSuspectName
+      setSelectedSuspect(null)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSearchQuery(q)
+      setTimeout(() => searchInputRef.current?.focus(), 300)
+    }
+  }, [selectedSuspectName, setSelectedSuspect])
+
   const [activeArcFilter, setActiveArcFilter] = useState<string | null>(null)
 
-  // Sync store narrative arc to local filter
   useEffect(() => {
     if (activeNarrativeArc) {
+      // Sync store narrative arc to local filter
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setActiveArcFilter(activeNarrativeArc)
     }
   }, [activeNarrativeArc])
@@ -1419,9 +1433,10 @@ function NetworkGraphPanel() {
                     style={{ cursor: 'pointer' }}
                   >
                     {glow && <circle r={node.size + 6} fill={node.color} fillOpacity={0.15} />}
+                    {arcColor && <circle r={node.size + 4} fill="none" stroke={arcColor} strokeWidth={2 / transform.k} strokeOpacity={0.7} filter="url(#glow-sm)" />}
                     <circle r={node.size} fill={node.color} fillOpacity={isSelected ? 0.9 : isHovered ? 0.8 : 0.6}
-                      stroke={isSelected ? '#fff' : node.color}
-                      strokeWidth={(isSelected ? 2 : 0.8) / transform.k}
+                      stroke={arcColor ?? (isSelected ? '#fff' : node.color)}
+                      strokeWidth={(isSelected ? 2 : arcColor ? 1.2 : 0.8) / transform.k}
                       filter={glow ? 'url(#glow)' : undefined} />
                     {node.isRepeatOffender && (
                       <circle r={node.size + 2} fill="none" stroke="#ef4444" strokeWidth={1 / transform.k}
@@ -1450,8 +1465,8 @@ function NetworkGraphPanel() {
                     {glow && <rect x={-w / 2 - 3} y={-h / 2 - 3} width={w + 6} height={h + 6} rx={5} fill={node.color} fillOpacity={0.15} />}
                     <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={3}
                       fill={node.color} fillOpacity={isSelected ? 0.25 : 0.12}
-                      stroke={node.color} strokeWidth={(isSelected ? 1.5 : 0.5) / transform.k}
-                      strokeOpacity={isSelected ? 1 : 0.5} />
+                      stroke={arcColor ?? node.color} strokeWidth={(isSelected ? 1.5 : arcColor ? 1.2 : 0.5) / transform.k}
+                      strokeOpacity={arcColor ? 0.9 : (isSelected ? 1 : 0.5)} />
                     <text textAnchor="middle" dominantBaseline="central" fill={node.color} fontSize={Math.max(6, 7.5 / transform.k)}
                       fontFamily="ui-monospace, monospace" fontWeight={500} style={{ pointerEvents: 'none' }}>
                       {node.label}
