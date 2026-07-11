@@ -15,12 +15,14 @@ import {
   Network,
   FileText,
   Cloud,
+  Database,
 } from 'lucide-react'
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCrimeSightStore } from '@/lib/store'
 import { DEMO_DISTRICTS as ALL_DISTRICTS, DEMO_NARRATIVE_ARCS } from '@/lib/demo-data'
+import { KSP_TOTAL_CASES, KSP_TOTAL_SUSPECTS, KSP_TOTAL_ARRESTS, KSP_REPEAT_OFFENDERS, KSP_DISTRICT_STATS } from '@/lib/ksp-data'
 
 // Types
 
@@ -990,6 +992,76 @@ export default function DashboardTab() {
                 </motion.div>
               )
             })}
+          </div>
+        </motion.div>
+
+        {/* ── KSP CCTNS Intelligence Layer ── */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          className="lg:col-span-5 glass-card p-4"
+        >
+          <div className="flex items-center gap-2 mb-3">
+            <Database className="size-3.5 text-cyan-400" />
+            <h3 className="text-[11px] font-semibold text-cyan-400 uppercase tracking-wider">
+              KSP CCTNS Intelligence Layer
+            </h3>
+            <Badge className="h-4 px-1.5 text-[9px] bg-cyan-500/10 text-cyan-400 border-cyan-500/20">
+              {KSP_TOTAL_CASES} FIRs
+            </Badge>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {[
+              { label: 'Total Cases', value: KSP_TOTAL_CASES, delta: '+4.2%', icon: Shield, color: 'text-cyan-400', bg: 'bg-cyan-500/10' },
+              { label: 'Suspects', value: KSP_TOTAL_SUSPECTS, delta: '+2.8%', icon: Users, color: 'text-amber-400', bg: 'bg-amber-500/10' },
+              { label: 'Arrests', value: KSP_TOTAL_ARRESTS, delta: '+6.1%', icon: Activity, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
+              { label: 'Repeat Offenders', value: KSP_REPEAT_OFFENDERS.length, delta: '+1.5%', icon: AlertTriangle, color: 'text-rose-400', bg: 'bg-rose-500/10' },
+            ].map((m) => {
+              const Icon = m.icon
+              return (
+                <div key={m.label} className="flex items-center gap-3 p-2.5 rounded-lg bg-white/[0.02] border border-white/[0.04]">
+                  <div className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${m.bg}`}>
+                    <Icon className={`size-3.5 ${m.color}`} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[9px] text-slate-500 uppercase tracking-wider font-medium">{m.label}</p>
+                    <p className={`text-[15px] font-bold tabular-nums ${m.color}`}>{m.value.toLocaleString('en-IN')}</p>
+                    <span className="text-[9px] text-emerald-400/80 tabular-nums">{m.delta}</span>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          <div className="mt-3 pt-3 border-t border-white/[0.04]">
+            <p className="text-[9px] text-slate-500 uppercase tracking-wider mb-2">Top Districts by Case Volume</p>
+            {(() => {
+              const top5 = Object.entries(KSP_DISTRICT_STATS)
+                .map(([district, stats]) => ({ district, totalCases: stats.total, activeCases: stats.open, criticalCases: stats.critical }))
+                .sort((a, b) => b.totalCases - a.totalCases)
+                .slice(0, 5)
+              const maxCases = top5[0]?.totalCases ?? 1
+              const barColors = ['#ef4444', '#f59e0b', '#eab308', '#06b6d4', '#10b981']
+              return (
+                <div className="space-y-2">
+                  {top5.map((d, i) => (
+                    <div key={d.district} className="flex items-center gap-3">
+                      <span className="text-[10px] text-slate-400 w-28 truncate shrink-0">{d.district}</span>
+                      <div className="flex-1 h-3 rounded-sm bg-white/[0.04] overflow-hidden">
+                        <motion.div
+                          className="h-full rounded-sm"
+                          style={{ background: `linear-gradient(90deg, ${barColors[i]}, ${barColors[i]}80)` }}
+                          initial={{ width: 0 }}
+                          animate={{ width: `${Math.round((d.totalCases / maxCases) * 100)}%` }}
+                          transition={{ delay: 0.4 + i * 0.08, duration: 0.5, ease: 'easeOut' }}
+                        />
+                      </div>
+                      <span className="text-[10px] font-bold text-slate-300 tabular-nums w-6 text-right shrink-0">{d.totalCases}</span>
+                    </div>
+                  ))}
+                </div>
+              )
+            })()}
           </div>
         </motion.div>
 

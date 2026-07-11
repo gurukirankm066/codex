@@ -9,8 +9,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import {
   Search, Filter, ChevronDown, ChevronUp, FileText, MapPin,
   ChevronLeft, ChevronRight, Check, Shield, Network, X, Users, Search as SearchIcon,
-  Car, Fingerprint, AlertTriangle
+  Car, Fingerprint, AlertTriangle, RotateCcw
 } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   KSP_CASES, KSP_DISTRICT_STATS,
   getRepeatOffendersForCase, getLinkedCases, getCaseIntelligenceBrief,
@@ -69,7 +70,7 @@ export default function CasesTab() {
   const [reportCaseRowid, setReportCaseRowid] = useState<string | null>(null)
   const {
     selectedFirId, navigateToDistrict,
-    navigateToSuspect, setActiveTab,
+    openDossier, setActiveTab,
   } = useCrimeSightStore()
 
   // When navigated from another tab, selectedFirId takes precedence for expansion
@@ -130,6 +131,11 @@ export default function CasesTab() {
             placeholder="Search FIR, crime type, place…"
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1) }}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && search.trim()) {
+                toast(`Searching: "${search.trim()}"`, { duration: 2000 })
+              }
+            }}
             className="h-8 text-xs bg-white/5 border-white/10 pl-8 placeholder:text-slate-600"
           />
         </div>
@@ -231,6 +237,22 @@ export default function CasesTab() {
             ))}
           </PopoverContent>
         </Popover>
+
+        {/* Clear filters */}
+        {(search || districtFilter !== 'all' || statusFilter !== 'all' || priorityFilter !== 'all') && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 text-xs text-slate-400 hover:text-white hover:bg-white/5"
+            onClick={() => {
+              setSearch(''); setDistrictFilter('all'); setStatusFilter('all'); setPriorityFilter('all'); setPage(1)
+              toast('Filters cleared', { duration: 1500 })
+            }}
+          >
+            <RotateCcw className="size-3 mr-1.5" />
+            Clear
+          </Button>
+        )}
       </div>
 
       {/* Table */}
@@ -438,7 +460,7 @@ export default function CasesTab() {
                       <div key={s.rowid} className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2 min-w-0">
                           <button
-                            onClick={() => navigateToSuspect(s.name)}
+                            onClick={() => openDossier(s.name, kase.fir)}
                             className="text-xs text-emerald-400 hover:text-emerald-300 transition-colors truncate"
                           >
                             {s.name}
@@ -560,7 +582,7 @@ export default function CasesTab() {
                       <div key={ro.phone} className="flex items-center justify-between gap-3 text-xs">
                         <div className="flex items-center gap-2 min-w-0">
                           <button
-                            onClick={() => navigateToSuspect(ro.name)}
+                            onClick={() => openDossier(ro.name, kase.fir)}
                             className="text-xs text-amber-300 hover:text-amber-200 transition-colors truncate"
                           >
                             {ro.name}
@@ -606,7 +628,7 @@ export default function CasesTab() {
                   size="sm"
                   onClick={() => {
                     if (kase.suspects.length > 0) {
-                      navigateToSuspect(kase.suspects[0].name)
+                      openDossier(kase.suspects[0].name, kase.fir)
                     } else {
                       setActiveTab('network')
                     }

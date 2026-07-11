@@ -1,8 +1,79 @@
 'use client'
 
+import React from 'react'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { Send, ChevronUp, ChevronDown, Sparkles } from 'lucide-react'
+
+/* ═══════════════════════════════════════════════════════════════
+   MARKDOWN RENDERING
+   ═══════════════════════════════════════════════════════════════ */
+
+function renderInline(text: string): React.ReactNode[] {
+  const parts: React.ReactNode[] = []
+  const regex = /\*\*(.+?)\*\*|`([^`]+)`|([^*`]+)/g
+  let match
+  let key = 0
+
+  while ((match = regex.exec(text)) !== null) {
+    if (match[1]) {
+      parts.push(<strong key={key++} className="text-white font-semibold">{match[1]}</strong>)
+    } else if (match[2]) {
+      parts.push(
+        <code key={key++} className="px-1.5 py-0.5 rounded bg-white/[0.06] text-emerald-400 text-[12px] font-mono">
+          {match[2]}
+        </code>
+      )
+    } else if (match[3]) {
+      parts.push(<span key={key++}>{match[3]}</span>)
+    }
+  }
+
+  return parts.length > 0 ? parts : [text]
+}
+
+function renderMarkdown(text: string): React.ReactNode[] {
+  const lines = text.split('\n')
+  const elements: React.ReactNode[] = []
+  let key = 0
+
+  for (const line of lines) {
+    if (!line.trim()) {
+      elements.push(<br key={key++} />)
+      continue
+    }
+
+    // Bullet point
+    if (line.trim().startsWith('- ')) {
+      const content = line.trim().slice(2)
+      elements.push(
+        <li key={key++} className="ml-4 list-disc text-slate-300">
+          {renderInline(content)}
+        </li>
+      )
+      continue
+    }
+
+    // Regular line with inline formatting
+    elements.push(
+      <span key={key++} className="text-slate-300">
+        {renderInline(line)}
+      </span>
+    )
+  }
+
+  return elements
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SUGGESTED QUERIES
+   ═══════════════════════════════════════════════════════════════ */
+
+const SUGGESTED_QUERIES = [
+  'Show repeat offenders in Bengaluru',
+  'Analyze crime spike in Kalaburagi',
+  'Operation Black Lotus status',
+]
 
 interface ChatMessage {
   id: string
@@ -170,9 +241,9 @@ export default function AIChatBar() {
                               : 'chat-msg-ai px-3 py-2'
                           }
                         >
-                          <p className="text-[13px] leading-relaxed">
-                            {msg.content}
-                          </p>
+                          <div className="text-[13px] leading-relaxed space-y-0.5">
+                            {msg.role === 'ai' ? renderMarkdown(msg.content) : msg.content}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -211,6 +282,21 @@ export default function AIChatBar() {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* ── Suggested Queries ── */}
+      {chatHistory.length === 0 && !isExpanded && (
+        <div className="flex items-center gap-2 px-3 pb-2 bg-[#080c16]">
+          {SUGGESTED_QUERIES.map(q => (
+            <button
+              key={q}
+              onClick={() => sendMessage(q)}
+              className="text-[10px] text-slate-500 hover:text-emerald-400 bg-white/[0.03] border border-white/[0.06] rounded-full px-2.5 py-1 transition-colors whitespace-nowrap"
+            >
+              {q}
+            </button>
+          ))}
         </div>
       )}
 

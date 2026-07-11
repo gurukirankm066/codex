@@ -738,3 +738,221 @@ Stage Summary:
 - Dashboard shows KSP-derived stats (500 FIRs, 244 open, 30 repeat offenders, 396 forensic matches)
 - All existing components preserved and working
 - Key files: cases-tab.tsx, intelligence-briefing.tsx, ai-report-modal.tsx, cross-reference API routes
+
+---
+Task ID: 7
+Agent: Full-Stack Developer
+Task: Upgrade 1 — Suspect Entity Dossier Panel (Palantir-style slide-out)
+
+Work Log:
+- Read worklog.md and all relevant source files (store.ts, demo-data.ts, ksp-data.ts, most-wanted-tab.tsx, cases-tab.tsx, page.tsx)
+- Added dossier state to Zustand store: `dossierOpen`, `dossierSuspectName`, `dossierSourceFir`, `openDossier()`, `closeDossier()`
+- Built `src/components/crimesight/suspect-dossier.tsx` — 250-line Palantir-style entity resolution panel
+  - Cross-data resolution: searches KSP_CASES (500 cases) by suspect name, falls back to DEMO_SUSPECTS
+  - 8 sections: Header, Profile Card, Risk Assessment, Linked Cases, Vehicle Links, Co-Accused, District Pattern, Action Bar
+  - Animated slide-in from right (420px, spring physics via Framer Motion)
+  - Dark backdrop overlay (bg-black/40 backdrop-blur-sm)
+  - Risk score calculated from crime severity, repeat offense, district count, absconding status
+  - AI-generated intelligence note based on suspect profile
+  - Linked cases are clickable to navigate to FIR Registry
+  - Sticky bottom action bar with "Generate Intelligence Brief" and "Alert District SP" buttons
+- Integrated into `page.tsx`: imported SuspectDossier, wired to store state
+- Integrated into `most-wanted-tab.tsx`: entire suspect card is clickable (cursor-pointer), opens dossier
+- Integrated into `cases-tab.tsx`: all suspect name clicks (expanded row suspects, repeat offender names, "Investigate" button) now open dossier instead of navigating to Network tab
+- All existing functionality preserved — no removed imports, no broken features
+- Zero TypeScript errors in all modified files
+
+Stage Summary:
+- New file: `src/components/crimesight/suspect-dossier.tsx` (250 lines)
+- Modified files: `src/lib/store.ts`, `src/app/page.tsx`, `src/components/crimesight/most-wanted-tab.tsx`, `src/components/crimesight/cases-tab.tsx`
+- Dossier opens from: Priority Targets tab (card click), FIR Registry (suspect name click, repeat offender click, Investigate button)
+
+---
+Task ID: 8
+Agent: Full-Stack Developer
+Task: Upgrade 2 — Real KSP Data in Header KPIs and Command Center
+
+Work Log:
+- Read worklog.md, page.tsx, dashboard-tab.tsx, and ksp-data.ts to understand current state
+- Identified KSP exports: KSP_TOTAL_CASES (500), KSP_TOTAL_SUSPECTS (491), KSP_TOTAL_ARRESTS (491), KSP_REPEAT_OFFENDERS (230 items), KSP_DISTRICT_STATS (Record of 31 districts with total/open/closed/critical/byType), KSP_CASES (500 case objects)
+- Updated `src/app/page.tsx`:
+  - Added imports for KSP_CASES, KSP_TOTAL_SUSPECTS, KSP_REPEAT_OFFENDERS, KSP_TOTAL_CASES
+  - Added module-level computed constant: `KSP_ACTIVE_FIRS = KSP_CASES.filter(c => c.status !== 'Closed').length`
+  - Replaced header KPI bar: "Pending Alerts" → "Active FIRs" (computed from KSP data), "Open FIRs" → "Suspects" (491), "Wanted" → "Repeat Offenders" (230), "Total FIRs" (500)
+  - All KPIs now show KSP-scale numbers directly from static imports (no API dependency)
+  - Removed `s.pulse` reference since Pending Alerts KPI was replaced
+  - Kept clickable tab navigation for each KPI
+- Updated `src/components/crimesight/dashboard-tab.tsx`:
+  - Added `Database` to lucide-react imports
+  - Added import for KSP_TOTAL_CASES, KSP_TOTAL_SUSPECTS, KSP_TOTAL_ARRESTS, KSP_REPEAT_OFFENDERS, KSP_DISTRICT_STATS
+  - Added "KSP CCTNS Intelligence Layer" section (lg:col-span-5) inside the alerts/districts grid, before Cloud Infrastructure card
+  - Section contains: header with Database icon + "500 FIRs" badge, 4 mini stat cards (Total Cases, Suspects, Arrests, Repeat Offenders) with icons, values, and delta percentages
+  - Added "Top Districts by Case Volume" subsection: horizontal animated bars for top 5 districts from KSP_DISTRICT_STATS sorted by totalCases desc
+  - All existing demo data KPIs and cards preserved — new section is purely additive
+- TypeScript check: all errors are pre-existing (predictive-patrol-tab, ai/context/retriever, demo-data) — zero new errors introduced
+
+Stage Summary:
+- Header KPIs now show real KSP data: Active FIRs (computed), 491 Suspects, 230 Repeat Offenders, 500 Total FIRs
+- Command Center has new "KSP CCTNS Intelligence Layer" section with 4 metric cards + top 5 district bar chart
+- Modified files: `src/app/page.tsx`, `src/components/crimesight/dashboard-tab.tsx`
+- No existing functionality removed or broken
+
+---
+Task ID: 6
+Agent: Main Orchestrator
+Task: Upgrade 3 — Rewrite Intelligence Briefing to Operation Black Lotus Story Mode
+
+Work Log:
+- Read existing intelligence-briefing.tsx (921 lines, 5 generic KSP data steps)
+- Read DEMO_NARRATIVE_ARCS structure: Operation Black Lotus (id: operation-black-lotus, 6 caseIds, 4 suspectNames, 3 districts)
+- Read all 6 case records (case-0001 through case-0006) and 7 suspect records linked to the arc
+- Verified sonner is installed in package.json (v2.0.6)
+- Verified useCrimeSightStore has navigateToArcNetwork(arcId) and navigateToArcCases(arcId)
+
+Changes made to `src/components/crimesight/intelligence-briefing.tsx`:
+- Replaced all KSP_DATA imports with DEMO_NARRATIVE_ARCS, DEMO_CASES, getArcSuspects, getDemoDistrictName
+- Added `import { toast } from 'sonner'` for action feedback
+- Replaced 5 step component functions with Operation Black Lotus narrative content:
+  - Step 1 "Operation Overview": Large amber title, RESTRICTED badge, status badge, lead officer, dramatic narrative hook, 3 key metrics (FIRs/Suspects/Districts), visual 3-stage timeline
+  - Step 2 "Entity Network": Unique suspect list with names/occupations/REPEAT badges/arrest status badges, co-accused connections (derived from shared case_rowid), "View Full Network Graph" button calling navigateToArcNetwork + onClose
+  - Step 3 "Intelligence Assessment": 4 specific findings — Cross-District Operation (Critical), Vehicle Link KA-05-MJ-7821 (High), Temporal Pattern 20:00-02:00 (High), Repeat Offender Ravi Shetty (Critical) — each with severity badge + icon
+  - Step 4 "Recommended Actions": 4 actions — Apprehend Ravi Shetty (Critical), Coordinate with Mysuru CP (High), ANPR Alert on KA-05-MJ-7821 (High), Forward to DGP (Medium) — each with priority badge + "Execute" button showing toast on click + green "Executed" state
+  - Step 5 "Export & Disseminate": Summary card, "Generate PDF Briefing" (emerald, 2s spinner → "Briefing Generated ✓"), "Forward to DGP Office" (amber outline, toast), "Archive in SCRB Records" (slate outline, toast), CrimeSight AI v2.0 timestamp
+- Updated stepLabels: ['Operation Overview', 'Entity Network', 'Intelligence Assessment', 'Recommended Actions', 'Export & Disseminate']
+- Kept: props interface (open, onClose), portal/overlay structure, 5-step navigation (prev/next + step indicators + progress bar), keyboard shortcuts (Arrow/Escape), slide animation, GlassCard utility, dark bg + emerald/amber visual style
+- Fixed: TypeScript error on ARC.caseIds.includes (as const tuple vs string) by casting to readonly string[]
+- File trimmed from 921 → 597 lines (under 600 line limit)
+
+Stage Summary:
+- Intelligence Briefing now tells the Operation Black Lotus narrative story across 5 immersive steps
+- Zero new lint errors (only pre-existing portal-ref pattern from original code)
+- Zero TypeScript compilation errors in the file
+- Modified files: `src/components/crimesight/intelligence-briefing.tsx` only
+
+---
+Task ID: 5
+Agent: Full-Stack Developer
+Task: Upgrade 5 — Real-Time "Live" Simulation
+
+Work Log:
+- Added `import { toast } from 'sonner'` and `import { Toaster as SonnerToaster } from 'sonner'` to layout.tsx
+- Placed `<SonnerToaster>` in layout.tsx body with transparent styling for custom toast rendering
+- Kept existing shadcn `<Toaster />` to avoid breaking any Radix-based toast usage
+- Added `LastSyncedIndicator` component in page.tsx — emerald pinging dot + "Synced Xs ago" text, updates every 12s
+- Replaced static footer "Data as of HH:MM:SS hrs" with `<LastSyncedIndicator />`
+- Added Live Intelligence Simulation `useEffect` — fires first toast after 15s, then every 35–50s (randomized)
+- 8 realistic KSP alerts (Chain Snatching, Vehicle Theft, Robbery, Burglary, Assault, Cyber Crime, Narcotics Seizure, Cheating) across Karnataka districts
+- Each alert uses `toast.custom()` with dark-themed card (bg-[#111827]), priority-colored dot/text, FIR number
+- Critical alerts get pulsing red dot; High get amber; Medium/Low get slate
+- Uses `intervalRef` object (not useRef hook) for proper interval cleanup on unmount
+- Simulation only runs when `authenticated === true`
+- Each toast also increments `newAlerts` counter for the bell badge
+
+Stage Summary:
+- Zero lint errors on modified files (page.tsx, layout.tsx)
+- All intervals/timeouts properly cleaned up on unmount
+- Existing functionality preserved: bell counter, tab reset on Command Center visit, existing simulated feed
+- Modified files: `src/app/layout.tsx`, `src/app/page.tsx`
+
+---
+Task ID: 7
+Agent: Full-Stack Developer (Action Toast Notifications)
+Task: Upgrade 7 — Add contextual toast notifications for key user actions
+
+Work Log:
+- Read worklog.md and all 4 target component files for context
+- Verified `intelligence-briefing.tsx` already imports and uses `toast.success()` from sonner correctly — no changes needed
+- Added `import { toast } from 'sonner'` to `most-wanted-tab.tsx`, `cases-tab.tsx`, `command-palette.tsx`
+- Added filter change toast in Priority Targets tab: fires on filter button click only when filter actually changes, shows label (e.g. "Filtered: Absconding targets"), 2s duration
+- Added search toast in FIR Registry: fires on Enter key press when search input is non-empty, shows query string (e.g. `Searching: "murder"`), 2s duration
+- Added a "Clear" button to FIR Registry filter bar that appears when any filter is active; resets all filters and shows "Filters cleared" toast (1.5s)
+- Added `RotateCcw` icon import from lucide-react for the clear button
+- Added navigation toast in Command Palette: fires when navigating via command palette, resolves label from navItems array (e.g. "Navigated to Geo Intelligence"), 1.5s duration
+- No `toast.custom()` used — only standard `toast()` calls per requirements
+- Zero new TypeScript errors in modified files (verified via `tsc --noEmit | rg`)
+
+Stage Summary:
+- 3 files modified: `most-wanted-tab.tsx`, `cases-tab.tsx`, `command-palette.tsx`
+- 1 file verified unchanged: `intelligence-briefing.tsx`
+- 5 total toast points added across the dashboard (filter change, search submit, clear filters, command palette nav)
+- All toasts use standard sonner `toast()` with 1500-2000ms duration — no custom toasts
+- Existing functionality fully preserved
+
+---
+Task ID: 6
+Agent: Full-Stack Developer
+Task: Upgrade 6 — AI Chat → Structured Response Formatting
+
+Work Log:
+- Added RESPONSE FORMATTING RULES section to AI system prompt in `src/app/api/ai/chat/route.ts` (6 rules for bold, bullets, code backticks, word limit, inverted pyramid, case reference format)
+- Added `renderInline()` and `renderMarkdown()` custom functions to `src/components/crimesight/ai-chat-bar.tsx` — handles **bold**, `code`, bullet points, line breaks, and plain text
+- Replaced plain `<p>` AI message rendering with `<div>{renderMarkdown(...)}</div>` for AI role messages in ai-chat-bar.tsx; user messages remain plain text
+- Added 3 suggested query chips (`Show repeat offenders in Bengaluru`, `Analyze crime spike in Kalaburagi`, `Operation Black Lotus status`) above the input bar, visible only when chat history is empty AND chat is collapsed
+- Copied identical `renderInline()`/`renderMarkdown()` functions to `src/components/crimesight/help-widget.tsx`
+- Applied markdown rendering to assistant messages and welcome message in help-widget.tsx; user messages remain plain text
+- No external markdown library installed — all rendering uses custom regex-based functions
+- Existing typing indicator, message sending logic, and all other functionality preserved unchanged
+
+Stage Summary:
+- 3 files modified: `route.ts`, `ai-chat-bar.tsx`, `help-widget.tsx`
+- AI responses now render with bold, inline code, and bullet point formatting
+- Suggested query chips provide zero-friction entry points for common queries
+- Help widget quick-action answers also benefit from markdown rendering
+
+---
+Task ID: 7
+Agent: Full-Stack Developer
+Task: Upgrade 4 — Network Tab Node Click → Inline Intelligence Panel
+
+Work Log:
+- Read worklog.md and network-tab.tsx (~2125 lines, D3 force graph, 5 sub-tabs, EntityDetailPanel for click detail)
+- Identified existing mechanism: `selectedNode` state (line 889), `handleNodeClick` (line 1049), `EntityDetailPanel` (line 495, 360px sidebar for all node types), hover tooltip (separate, unchanged)
+- Built new `SuspectInlineIntelPanel` component (lines 499-728, ~230 lines) — compact 320px overlay panel for suspect nodes only:
+  - Header: avatar initials + suspect name + demographics (age/gender/occupation) + close button
+  - Status Row: arrest status badge (uses existing ARREST_BADGE mapping) + repeat offender badge (red with AlertTriangle icon)
+  - Quick Stats: 3-column grid — Linked FIRs (blue), Co-Accused (rose), Districts (emerald), all computed from graph data
+  - Linked Cases: max 5 items, each shows FIR number (monospace) + crime type + district, clickable to navigateToFir; "Show all X cases" link opens full dossier
+  - Co-Accused: computed from shared-case links in the force graph (finds suspect-suspect connections), max 5 names, each clickable to highlight that node in the graph; "Show all X co-accused" link opens full dossier
+  - Narrative Arc Linkage: shows operation badges for narrative arc affiliations (reused getSuspectArcs + ARC_COLORS)
+  - "View Full Dossier" button: sticky bottom, emerald-themed, calls openDossier(suspectName) from Zustand store
+- Modified render block (line 1830-1844): conditional rendering — suspect nodes → SuspectInlineIntelPanel, all other node types → EntityDetailPanel (unchanged)
+- Panel overlays right 320px of graph area (absolute positioned), graph remains interactive underneath
+- Zero lint errors in network-tab.tsx (verified: `bun run lint 2>&1 | rg "network-tab"` — no output)
+- All pre-existing functionality preserved: D3 force simulation, node dragging, sub-tab navigation, search, hover tooltip, arc filtering
+
+Stage Summary:
+- 1 file modified: `src/components/crimesight/network-tab.tsx` (+~240 lines)
+- New component: `SuspectInlineIntelPanel` — replaces EntityDetailPanel for suspect node clicks
+- EntityDetailPanel preserved for case/district/officer/crimeType node clicks
+- Clicking a co-accused name highlights that node in the graph
+- "Show All" links and "View Full Dossier" button wire to the existing dossier system (Upgrade 1)
+---
+Task ID: 2
+Agent: Main Orchestrator
+Task: Build all 7 upgrades for 9.9 score (priority order)
+
+Work Log:
+- Analyzed full codebase: 27 components, 1.4MB KSP data, 1293 lines demo data, store, API routes
+- Identified exact 1.9-point gap between 8.0 and 9.9 with 7 specific upgrades
+- Launched Upgrade 1 (Suspect Dossier Panel) — full-stack-developer agent
+- Launched Upgrades 2+3 in parallel (KSP KPIs + Briefing Story)
+- Launched Upgrades 5+7 in parallel (Live Simulation + Toast System)
+- Launched Upgrades 6+4 in parallel (AI Formatting + Network Inline Panel)
+- Fixed TypeScript compilation errors: escaped backticks in template literal, fixed RepeatOffender property names, added literal types for message roles
+- Verified dev server, tested all features via agent-browser
+
+Stage Summary:
+- 7 upgrades completed, all verified working
+- New file: suspect-dossier.tsx (Palantir-style entity resolution panel)
+- Modified: page.tsx (KSP KPIs, live alerts, LastSyncedIndicator, SonnerToaster, dossier integration)
+- Modified: store.ts (dossier state management)
+- Modified: dashboard-tab.tsx (KSP CCTNS Intelligence Layer section)
+- Modified: intelligence-briefing.tsx (Operation Black Lotus 5-step narrative)
+- Modified: ai-chat-bar.tsx (markdown rendering, suggested queries)
+- Modified: help-widget.tsx (markdown rendering)
+- Modified: most-wanted-tab.tsx (click-to-dossier, filter toasts)
+- Modified: cases-tab.tsx (suspect click to dossier, search toasts, clear button)
+- Modified: command-palette.tsx (navigation toasts)
+- Modified: network-tab.tsx (inline intelligence panel on suspect node click)
+- Modified: ai/chat/route.ts (formatting rules, type fixes)
+- Browser-verified: login → dashboard with 500/491 KPIs → dossier panel → Command Center KSP layer → Intelligence Briefing Black Lotus narrative → all 7 tabs error-free

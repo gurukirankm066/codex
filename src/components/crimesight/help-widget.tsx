@@ -1,9 +1,70 @@
 'use client'
 
+import React from 'react'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { HelpCircle, X, Send, Sparkles, RotateCcw, MessageCircle } from 'lucide-react'
 import { useCrimeSightStore } from '@/lib/store'
+
+/* ═══════════════════════════════════════════════════════════════
+   MARKDOWN RENDERING
+   ═══════════════════════════════════════════════════════════════ */
+
+function renderInline(text: string): React.ReactNode[] {
+  const parts: React.ReactNode[] = []
+  const regex = /\*\*(.+?)\*\*|`([^`]+)`|([^*`]+)/g
+  let match
+  let key = 0
+
+  while ((match = regex.exec(text)) !== null) {
+    if (match[1]) {
+      parts.push(<strong key={key++} className="text-white font-semibold">{match[1]}</strong>)
+    } else if (match[2]) {
+      parts.push(
+        <code key={key++} className="px-1.5 py-0.5 rounded bg-white/[0.06] text-emerald-400 text-[12px] font-mono">
+          {match[2]}
+        </code>
+      )
+    } else if (match[3]) {
+      parts.push(<span key={key++}>{match[3]}</span>)
+    }
+  }
+
+  return parts.length > 0 ? parts : [text]
+}
+
+function renderMarkdown(text: string): React.ReactNode[] {
+  const lines = text.split('\n')
+  const elements: React.ReactNode[] = []
+  let key = 0
+
+  for (const line of lines) {
+    if (!line.trim()) {
+      elements.push(<br key={key++} />)
+      continue
+    }
+
+    // Bullet point
+    if (line.trim().startsWith('- ')) {
+      const content = line.trim().slice(2)
+      elements.push(
+        <li key={key++} className="ml-4 list-disc text-slate-300">
+          {renderInline(content)}
+        </li>
+      )
+      continue
+    }
+
+    // Regular line with inline formatting
+    elements.push(
+      <span key={key++} className="text-slate-300">
+        {renderInline(line)}
+      </span>
+    )
+  }
+
+  return elements
+}
 
 /* ═══════════════════════════════════════════════════════════════
    TYPES
@@ -286,9 +347,9 @@ export default function HelpWidget() {
                   <div className="flex justify-start">
                     <div className="max-w-[90%]">
                       <div className="chat-msg-ai px-3 py-2.5">
-                        <p className="text-[12px] leading-relaxed whitespace-pre-line">
-                          {welcomeMessage}
-                        </p>
+                        <div className="text-[12px] leading-relaxed space-y-0.5">
+                          {renderMarkdown(welcomeMessage)}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -337,9 +398,9 @@ export default function HelpWidget() {
                             : 'chat-msg-ai px-3 py-2.5'
                         }
                       >
-                        <p className="text-[12px] leading-relaxed whitespace-pre-line">
-                          {msg.content}
-                        </p>
+                        <div className="text-[12px] leading-relaxed space-y-0.5">
+                          {msg.role === 'assistant' ? renderMarkdown(msg.content) : msg.content}
+                        </div>
                       </div>
                     </div>
                   </motion.div>

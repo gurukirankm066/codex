@@ -50,6 +50,13 @@ interface CrimeSightState {
   dateTo: string    // ISO date string or '' for no filter
   setDateRange: (from: string, to: string) => void
   clearDateRange: () => void
+
+  // ── Suspect Dossier ──
+  dossierOpen: boolean
+  dossierSuspectName: string
+  dossierSourceFir: string
+  openDossier: (name: string, sourceFir?: string) => void
+  closeDossier: () => void
 }
 
 export interface TickerItem {
@@ -108,4 +115,11 @@ export const useCrimeSightStore = create<CrimeSightState>((set, get) => ({
   dateTo: '',
   setDateRange: (from, to) => set({ dateFrom: from, dateTo: to }),
   clearDateRange: () => set({ dateFrom: '', dateTo: '' }),
+
+  // ── Suspect Dossier ──
+  dossierOpen: false,
+  dossierSuspectName: '',
+  dossierSourceFir: '',
+  openDossier: (name, sourceFir) => set({ dossierOpen: true, dossierSuspectName: name, dossierSourceFir: sourceFir ?? '' }),
+  closeDossier: () => set({ dossierOpen: false, dossierSuspectName: '', dossierSourceFir: '' }),
 }))

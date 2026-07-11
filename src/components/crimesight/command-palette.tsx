@@ -15,6 +15,7 @@ import {
   Target, FileText, Brain, MessageSquare, X
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { toast } from 'sonner'
 
 interface CommandPaletteProps {
   open: boolean
@@ -51,7 +52,11 @@ export default function CommandPalette({
   // The CommandInput resets when the dialog opens via its internal logic
 
   const handleSelect = (action: string, value?: string) => {
-    if (action === 'nav' && value) onNavigate(value)
+    if (action === 'nav' && value) {
+      const label = navItems.find(n => n.value === value)?.label ?? value
+      toast(`Navigated to ${label}`, { duration: 1500 })
+      onNavigate(value)
+    }
     else if (action === 'chat') onOpenChat()
     else if (action === 'clearFilter') onClearFilter()
     onClose()

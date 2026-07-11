@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { User, MapPin, AlertTriangle, Shield, Crosshair, GitBranch } from 'lucide-react'
+import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import {
   DEMO_SUSPECTS,
@@ -128,7 +129,7 @@ const cardItem: Record<string, any> = {
 
 export default function MostWantedTab() {
   const [filter, setFilter] = useState<FilterKey>('all')
-  const { navigateToDistrict, navigateToNetworkSearch } = useCrimeSightStore()
+  const { navigateToDistrict, navigateToNetworkSearch, openDossier } = useCrimeSightStore()
 
   /* ── Process & sort suspects client-side ── */
   const { targets, filterCounts } = useMemo(() => {
@@ -276,7 +277,12 @@ export default function MostWantedTab() {
         {filters.map((f) => (
           <button
             key={f.key}
-            onClick={() => setFilter(f.key)}
+            onClick={() => {
+              if (f.key !== filter) {
+                toast(`Filtered: ${f.label} targets`, { duration: 2000 })
+              }
+              setFilter(f.key)
+            }}
             className={`
               inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[10px] font-semibold
               uppercase tracking-wider border transition-all duration-200 cursor-pointer
@@ -319,7 +325,8 @@ export default function MostWantedTab() {
                 <motion.div
                   key={`${suspect.ROWID}-${idx}`}
                   variants={cardItem}
-                  className={`glass-card relative p-4 flex flex-col gap-3 group hover:-translate-y-1 transition-all duration-300`}
+                  className={`glass-card relative p-4 flex flex-col gap-3 group hover:-translate-y-1 transition-all duration-300 cursor-pointer`}
+                  onClick={() => openDossier(suspect.suspect_name, target.caseData.fir_number)}
                 >
                   {/* Threat level accent line */}
                   <div className={`absolute top-0 left-3 right-3 h-px ${

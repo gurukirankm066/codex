@@ -23,7 +23,13 @@ import IntelligenceBriefing from '@/components/crimesight/intelligence-briefing'
 import AiReportModal from '@/components/crimesight/ai-report-modal'
 import InvestigationTimeline from '@/components/crimesight/investigation-timeline'
 import HelpWidget from '@/components/crimesight/help-widget'
+import SuspectDossier from '@/components/crimesight/suspect-dossier'
+import { toast } from 'sonner'
 import { useCrimeSightStore } from '@/lib/store'
+import { KSP_CASES, KSP_TOTAL_SUSPECTS, KSP_REPEAT_OFFENDERS, KSP_TOTAL_CASES } from '@/lib/ksp-data'
+
+// KSP-Scale Intelligence Metrics
+const KSP_ACTIVE_FIRS = KSP_CASES.filter(c => c.status !== 'Closed').length
 
 const GEOJSON_TO_DB: Record<string, string> = {
   'Bagalkot': 'Bagalkote',
@@ -64,6 +70,28 @@ const tabComponents: Record<string, React.FC> = {
   'most-wanted': MostWantedTab,
   cases: CasesTab,
   ai: AIAnalysisTab,
+}
+
+function LastSyncedIndicator() {
+  const [lastSync, setLastSync] = useState(Date.now())
+
+  useEffect(() => {
+    const id = setInterval(() => setLastSync(Date.now()), 12000)
+    return () => clearInterval(id)
+  }, [])
+
+  const secondsAgo = Math.floor((Date.now() - lastSync) / 1000)
+  const display = secondsAgo < 5 ? 'Just now' : `${secondsAgo}s ago`
+
+  return (
+    <span className="text-slate-700 hidden sm:inline flex items-center gap-1.5">
+      <span className="relative flex size-1.5">
+        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-50" />
+        <span className="relative inline-flex rounded-full size-1.5 bg-emerald-500" />
+      </span>
+      <span className="text-slate-500">Synced {display}</span>
+    </span>
+  )
 }
 
 function LiveClock() {
@@ -138,7 +166,7 @@ function TickerMarquee({ items }: { items: { id: string; fir: string; district: 
 }
 
 export default function Home() {
-  const { activeTab, setActiveTab: storeSetActiveTab, setTickerItems, tickerItems, selectedFirId } = useCrimeSightStore()
+  const { activeTab, setActiveTab: storeSetActiveTab, setTickerItems, tickerItems, selectedFirId, dossierOpen, dossierSuspectName, dossierSourceFir, closeDossier } = useCrimeSightStore()
   const [authenticated, setAuthenticated] = useState(false)
   const [authUser, setAuthUser] = useState('')
   const [stats, setStats] = useState<Record<string, number>>({})
@@ -188,6 +216,57 @@ export default function Home() {
     }, 45000)
     return () => clearInterval(interval)
   }, [])
+
+  // Live Intelligence Simulation
+  useEffect(() => {
+    if (!authenticated) return
+
+    const LIVE_ALERTS = [
+      { title: 'Chain Snatching', district: 'Bengaluru Urban', fir: 'FIR-2026-00347', priority: 'High' },
+      { title: 'Vehicle Theft', district: 'Mysuru', fir: 'FIR-2026-00348', priority: 'Medium' },
+      { title: 'Robbery', district: 'Kalaburagi', fir: 'FIR-2026-00349', priority: 'Critical' },
+      { title: 'Burglary', district: 'Davanagere', fir: 'FIR-2026-00350', priority: 'High' },
+      { title: 'Assault', district: 'Belagavi', fir: 'FIR-2026-00351', priority: 'Medium' },
+      { title: 'Cyber Crime', district: 'Bengaluru Urban', fir: 'FIR-2026-00352', priority: 'High' },
+      { title: 'Narcotics Seizure', district: 'Dakshina Kannada', fir: 'FIR-2026-00353', priority: 'Critical' },
+      { title: 'Cheating', district: 'Shivamogga', fir: 'FIR-2026-00354', priority: 'Low' },
+    ]
+
+    let alertIndex = 0
+    const intervalRef: { current: ReturnType<typeof setInterval> | null } = { current: null }
+
+    const showNextAlert = () => {
+      const alert = LIVE_ALERTS[alertIndex % LIVE_ALERTS.length]
+      const priorityColor = alert.priority === 'Critical' ? 'text-red-400' : alert.priority === 'High' ? 'text-amber-400' : 'text-slate-300'
+
+      toast.custom(() => (
+        <div className="flex items-start gap-3 bg-[#111827] border border-white/[0.08] rounded-lg px-4 py-3 shadow-xl shadow-black/40 min-w-[320px]">
+          <div className={`size-2 rounded-full mt-1.5 shrink-0 ${alert.priority === 'Critical' ? 'bg-red-500 animate-pulse' : alert.priority === 'High' ? 'bg-amber-500' : 'bg-slate-500'}`} />
+          <div className="flex-1 min-w-0">
+            <p className="text-[10px] text-slate-500 uppercase tracking-wider font-medium">New Intelligence Alert</p>
+            <p className={`text-[13px] font-semibold ${priorityColor} mt-0.5`}>{alert.title} — {alert.district}</p>
+            <p className="text-[11px] text-slate-400 mt-0.5 font-mono">{alert.fir}</p>
+          </div>
+          <span className="text-[9px] text-slate-600 shrink-0">now</span>
+        </div>
+      ), { duration: 4000, position: 'top-right' })
+
+      alertIndex++
+      setNewAlerts(prev => prev + 1)
+    }
+
+    const initialTimeout = setTimeout(() => {
+      showNextAlert()
+      intervalRef.current = setInterval(() => {
+        showNextAlert()
+      }, 35000 + Math.random() * 15000)
+    }, 15000)
+
+    return () => {
+      clearTimeout(initialTimeout)
+      if (intervalRef.current) clearInterval(intervalRef.current)
+    }
+  }, [authenticated])
 
   // Reset new alert count when user views Command Center
   useEffect(() => {
@@ -249,10 +328,10 @@ export default function Home() {
             {/* Center: KPIs */}
             <div className="hidden lg:flex items-center gap-5">
               {[
-                { label: 'Pending Alerts', value: newAlerts > 0 ? `${3 + newAlerts} new` : '3 open', color: 'text-red-400', dot: 'bg-red-500', tab: 'dashboard' as const, pulse: true },
-                { label: 'Open FIRs', value: (stats.activeInvestigations ?? 0).toLocaleString(), color: 'text-amber-400', dot: 'bg-amber-500', tab: 'dashboard' as const },
-                { label: 'Wanted', value: '9', color: 'text-rose-400', dot: 'bg-rose-500', tab: 'most-wanted' as const },
-                { label: 'Total FIRs', value: (stats.totalCases ?? 0).toLocaleString(), color: 'text-slate-300', dot: 'bg-slate-500', tab: 'cases' as const },
+                { label: 'Active FIRs', value: KSP_ACTIVE_FIRS.toLocaleString(), color: 'text-amber-400', dot: 'bg-amber-500', tab: 'dashboard' as const },
+                { label: 'Suspects', value: KSP_TOTAL_SUSPECTS.toLocaleString(), color: 'text-cyan-400', dot: 'bg-cyan-500', tab: 'network' as const },
+                { label: 'Repeat Offenders', value: KSP_REPEAT_OFFENDERS.length.toLocaleString(), color: 'text-rose-400', dot: 'bg-rose-500', tab: 'most-wanted' as const },
+                { label: 'Total FIRs', value: KSP_TOTAL_CASES.toLocaleString(), color: 'text-slate-300', dot: 'bg-slate-500', tab: 'cases' as const },
               ].map(s => (
                 <button
                   key={s.label}
@@ -263,7 +342,7 @@ export default function Home() {
                     <p className="text-[9px] text-slate-600 uppercase tracking-wider font-medium">{s.label}</p>
                     <p className={`text-[13px] font-bold tabular-nums ${s.color}`}>{s.value}</p>
                   </div>
-                  <div className={`size-1.5 rounded-full ${s.dot} ${s.pulse && newAlerts > 0 ? 'animate-pulse' : ''}`} />
+                  <div className={`size-1.5 rounded-full ${s.dot}`} />
                 </button>
               ))}
             </div>
@@ -453,6 +532,14 @@ export default function Home() {
         {/* Help Widget */}
         <HelpWidget />
 
+        {/* Suspect Dossier Panel */}
+        <SuspectDossier
+          open={dossierOpen}
+          onClose={closeDossier}
+          suspectName={dossierSuspectName}
+          sourceCaseFir={dossierSourceFir}
+        />
+
         {/* Footer */}
         <footer className="shrink-0 relative z-10">
           <div className="flex items-center justify-between px-4 lg:px-6 h-5 bg-[#060a12]/95 backdrop-blur-sm border-t border-white/[0.06] text-[9px] text-slate-600 uppercase tracking-wider">
@@ -460,9 +547,7 @@ export default function Home() {
               <Radio className="size-2.5 text-emerald-500/60" />
               <span className="text-emerald-500/60">SCRB Network &mdash; Online</span>
             </div>
-            <span className="text-slate-700 hidden sm:inline">
-              Data as of <span className="text-slate-500"><LiveClock /></span> hrs
-            </span>
+            <LastSyncedIndicator />
             <div className="hidden sm:flex items-center gap-3">
               <span className="text-emerald-600/70">CrimeSight v2.0.1</span>
               <span className="text-slate-700">·</span>

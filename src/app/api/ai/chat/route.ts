@@ -197,12 +197,13 @@ export async function POST(request: Request) {
       kspIntel += `- ${KSP_REPEAT_OFFENDERS.length} repeat offenders detected via cross-case entity linking\n`
       kspIntel += `- ${KSP_SPATIAL_CLUSTERS.length} spatial crime clusters identified\n`
       if (KSP_REPEAT_OFFENDERS.length > 0) {
-        kspIntel += `- Top cross-linked suspects: ${KSP_REPEAT_OFFENDERS.slice(0, 8).map(r => `${r.name} (${r.caseCount} cases, ${r.districts.length} districts)`).join('; ')}\n`
+        kspIntel += `- Top cross-linked suspects: ${KSP_REPEAT_OFFENDERS.slice(0, 8).map(r => `${r.name} (${r.totalCases} cases)`).join('; ')}\n`
       }
     } catch { /* ksp-data unavailable */ }
 
     // Build message array with conversation history
-    const messages: { role: string; content: string }[] = [
+    type MsgRole = 'user' | 'assistant' | 'system'
+    const messages: { role: MsgRole; content: string }[] = [
       {
         role: 'assistant',
         content: `You are CrimeSight AI v2, an advanced crime analytics assistant built for Karnataka State Police (KSP) — State Crime Records Bureau (SCRB). You are part of a Palantir-grade intelligence platform.
@@ -217,6 +218,14 @@ RULES:
 - Be direct — no filler text, no "I'd be happy to help"
 - For sensitive topics (murder, kidnapping, trafficking), maintain professional clinical tone
 - Reference districts by their correct Karnataka names (e.g., "Bengaluru Urban" not "Bangalore Urban")
+
+RESPONSE FORMATTING RULES:
+- Use **bold** for key terms, FIR numbers, district names, and suspect names
+- Use bullet points (- ) for lists of items
+- Use backtick code formatting for FIR numbers, vehicle numbers, and stat values
+- Keep responses under 200 words unless specifically asked for detailed analysis
+- Start with the most important finding/answer, then provide supporting details
+- Use this format for case references: FIR/number — Crime Type — District — Status
 
 DATA CONTEXT:
 ${contextData}${kspIntel}`,
