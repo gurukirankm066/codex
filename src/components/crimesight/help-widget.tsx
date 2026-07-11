@@ -56,7 +56,7 @@ const QUICK_ACTIONS: QuickAction[] = [
   {
     label: 'Threat Score',
     color: '#f59e0b',
-    question: 'What does the AI Risk Score mean?',
+    question: 'What does the Case Priority Index mean?',
     answer: `The **Threat Assessment Score** (0-100) is assigned to every FIR based on crime severity, suspect profile (repeat/absconding), cross-district involvement, and investigation velocity.\n\n**70 and above** = High risk — immediate attention required\n**40-69** = Moderate — monitor progress\n**Below 40** = Standard — normal timeline\n\nVisible in FIR dossier and registry.`,
   },
   {
@@ -69,7 +69,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     label: 'FIR Registry',
     color: '#a78bfa',
     question: 'FIR database search',
-    answer: `The **FIR Registry** is your complete searchable case database.\n\n• **Search** by FIR number, suspect name, or location using the search bar\n• **Filter** by case status (Open, Under Investigation, Closed, Charge Sheet Filed), priority, crime type, or district\n• **Click** any FIR row to expand full case details: linked suspects, arrest records, investigating officer, and AI assessment\n• **Sort** any column by clicking the column header`,
+    answer: `The **FIR Registry** is your complete searchable case database.\n\n• **Search** by FIR number, suspect name, or location using the search bar\n• **Filter** by case status (Open, Under Investigation, Closed, Charge Sheet Filed), priority, crime type, or district\n• **Click** any FIR row to expand full case details: linked suspects, arrest records, investigating officer, and SCRB Intelligence Note\n• **Sort** any column by clicking the column header`,
   },
   {
     label: 'Repeat Offenders',

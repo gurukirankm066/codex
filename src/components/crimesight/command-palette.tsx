@@ -33,11 +33,11 @@ const navItems = [
   { value: 'network', label: 'Link Analysis', icon: GitBranch, shortcut: '5', desc: 'Suspect association mapping' },
   { value: 'most-wanted', label: 'Priority Targets', icon: Target, shortcut: '6', desc: 'Repeat offender threat ranking' },
   { value: 'cases', label: 'FIR Registry', icon: FileText, shortcut: '7', desc: 'Search and manage FIR records' },
-  { value: 'ai', label: 'Predictive Intel', icon: Brain, shortcut: '8', desc: 'AI risk scoring and anomalies' },
+  { value: 'ai', label: 'Predictive Intel', icon: Brain, shortcut: '8', desc: 'Predictive risk scoring and anomaly detection' },
 ]
 
 const quickActions = [
-  { label: 'Focus AI Chat', icon: MessageSquare, action: 'chat' as const },
+  { label: 'Focus Query Interface', icon: MessageSquare, action: 'chat' as const },
   { label: 'Clear District Filter', icon: X, action: 'clearFilter' as const },
   { label: 'View Morning Brief', icon: FileWarning, action: 'nav' as const, value: 'brief' },
 ]

@@ -13,7 +13,7 @@ import {
 } from '@/lib/demo-data'
 import { useCrimeSightStore } from '@/lib/store'
 
-const SUBTABS = ['Offence Type', 'District-wise', 'Hourly Pattern', 'Monthly Trend'] as const
+const SUBTABS = ['IPC Classification', 'District Analysis', 'Temporal Pattern (24h)', 'Monthly FIR Trend'] as const
 
 const CHART_COLORS = ['#10b981', '#22d3ee', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316']
 
@@ -32,9 +32,9 @@ function CustomTooltip({ active, payload, label }: any) {
   )
 }
 
-function StatCard({ icon: Icon, label, value, color }: { icon: any; label: string; value: string; color: string }) {
+function StatCard({ icon: Icon, label, value, color, className }: { icon: any; label: string; value: string; color: string; className?: string }) {
   return (
-    <div className="glass-card p-4 flex items-center gap-3">
+    <div className={`glass-card ${className || 'p-4'} flex items-center gap-3`}>
       <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${color}`}>
         <Icon className="size-4 text-white" />
       </div>
@@ -120,7 +120,7 @@ export default function TrendsTab() {
         <div className="flex items-center gap-2.5">
           <TrendingUp className="size-4 text-emerald-400" />
           <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">
-            Statistical Analysis — Crime Trend Report
+            SCRB Statistical Cell — Crime Trend Report, FY 2024-25
           </h2>
         </div>
         <div className="flex items-center gap-2">
@@ -157,10 +157,10 @@ export default function TrendsTab() {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-        <StatCard icon={Clock} label="Peak Offence Window" value={stats.peakHour} color="bg-red-500/20" />
-        <StatCard icon={ShieldAlert} label="Predominant Offence" value={stats.topType} color="bg-amber-500/20" />
-        <StatCard icon={MapPin} label="Highest Crime Volume" value={stats.topDistrict} color="bg-emerald-500/20" />
-        <StatCard icon={TrendingUp} label="Monthly Registration Rate" value={String(stats.avgMonthly)} color="bg-cyan-500/20" />
+        <StatCard icon={Clock} label="Peak Offence Hour (IST)" value={stats.peakHour} color="bg-red-500/20" />
+        <StatCard icon={ShieldAlert} label="Top IPC Offence" value={stats.topType} color="bg-amber-500/20" />
+        <StatCard icon={MapPin} label="Highest Volume District" value={stats.topDistrict} color="bg-emerald-500/20" className="p-3" />
+        <StatCard icon={TrendingUp} label="Avg Monthly Registration" value={String(stats.avgMonthly)} color="bg-cyan-500/20" className="p-4 lg:p-5" />
       </div>
 
       <div className="flex gap-1 mb-4">
@@ -180,7 +180,7 @@ export default function TrendsTab() {
       <motion.div key={activeSub} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
         {activeSub === 0 && (
           <div className="chart-container">
-            <h3 className="text-xs font-semibold text-emerald-400/90 mb-4">Offence Classification — All Districts</h3>
+            <h3 className="text-xs font-semibold text-emerald-400/90 mb-4">IPC Offence Classification — Karnataka (All Districts)</h3>
             <ResponsiveContainer width="100%" height={400}>
               <BarChart data={crimeTypeData} layout="vertical" margin={{ left: 20, right: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
@@ -199,7 +199,7 @@ export default function TrendsTab() {
 
         {activeSub === 1 && (
           <div className="chart-container">
-            <h3 className="text-xs font-semibold text-emerald-400/90 mb-4">District-wise Crime Volume — Top 12 Reporting Districts</h3>
+            <h3 className="text-xs font-semibold text-emerald-400/90 mb-4">Crime Volume by District — Top 12 (FY 2024-25)</h3>
             <ResponsiveContainer width="100%" height={400}>
               <BarChart data={districtData} margin={{ left: 10, right: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
@@ -208,7 +208,7 @@ export default function TrendsTab() {
                 <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
                 <Bar dataKey="total" name="Total" fill="#10b981" radius={[4, 4, 0, 0]} barSize={16} />
                 <Bar dataKey="active" name="Active" fill="#f59e0b" radius={[4, 4, 0, 0]} barSize={16} />
-                <Bar dataKey="critical" name="Critical" fill="#ef4444" radius={[4, 4, 0, 0]} barSize={16} />
+                <Bar dataKey="critical" name="Critical" fill="#ef4444" opacity={0.8} radius={[4, 4, 0, 0]} barSize={16} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -216,12 +216,12 @@ export default function TrendsTab() {
 
         {activeSub === 2 && (
           <div className="chart-container">
-            <h3 className="text-xs font-semibold text-emerald-400/90 mb-4">Offence Frequency by Hour of Day — All Districts</h3>
+            <h3 className="text-xs font-semibold text-emerald-400/90 mb-4">Offence Frequency by Hour of Day (IST) — Statewide</h3>
             <ResponsiveContainer width="100%" height={350}>
               <AreaChart data={hourlyData} margin={{ left: 10, right: 20 }}>
                 <defs>
                   <linearGradient id="hourGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#22d3ee" stopOpacity={0.35} />
+                    <stop offset="0%" stopColor="#10b981" stopOpacity={0.35} />
                     <stop offset="40%" stopColor="#10b981" stopOpacity={0.15} />
                     <stop offset="100%" stopColor="#10b981" stopOpacity={0.01} />
                   </linearGradient>
@@ -238,7 +238,7 @@ export default function TrendsTab() {
 
         {activeSub === 3 && (
           <div className="chart-container">
-            <h3 className="text-xs font-semibold text-emerald-400/90 mb-4">Monthly FIR Registration — Current Financial Year</h3>
+            <h3 className="text-xs font-semibold text-emerald-400/90 mb-4">Monthly FIR Registration — FY 2024-25 (Apr–Mar)</h3>
             <ResponsiveContainer width="100%" height={350}>
               <LineChart data={monthlyData} margin={{ left: 10, right: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
@@ -251,6 +251,12 @@ export default function TrendsTab() {
           </div>
         )}
       </motion.div>
+      <div className="flex items-center justify-between mt-4 pt-3 border-t border-white/[0.04]">
+        <span className="text-[9px] text-slate-600">Source: SCRB Crime Records Database, Bengaluru</span>
+        <span className="text-[9px] text-slate-600 tabular-nums">
+          Report generated: {new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })} hrs
+        </span>
+      </div>
     </div>
   )
 }

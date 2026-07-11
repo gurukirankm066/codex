@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
   Search, Filter, ChevronDown, ChevronUp, FileText, MapPin,
-  ChevronLeft, ChevronRight, Check, Brain
+  ChevronLeft, ChevronRight, Check, Shield
 } from 'lucide-react'
 import {
   DEMO_CASES, DEMO_DISTRICTS, DEMO_CRIME_TYPES,
@@ -98,7 +98,7 @@ export default function CasesTab() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-slate-500" />
           <Input
-            placeholder="Search by FIR number, offence type, or location..."
+            placeholder="Search FIR no., IPC section, or location…"
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1) }}
             className="pl-9 h-9 text-xs bg-white/[0.03] border-white/[0.08] focus:border-emerald-500/30 rounded-lg transition-all"
@@ -207,7 +207,7 @@ export default function CasesTab() {
                 <th>Status</th>
                 <th>Priority</th>
                 <th className="hidden lg:table-cell">Date</th>
-                <th className="hidden lg:table-cell w-28">Risk Score</th>
+                <th className="hidden lg:table-cell w-28">Priority Index</th>
               </tr>
             </thead>
             <tbody>
@@ -312,15 +312,19 @@ export default function CasesTab() {
                   <p className="text-slate-300">{c.complaint_datetime || '—'}</p>
                 </div>
                 <div>
-                  <p className="text-slate-500 mb-1">AI Risk Score</p>
+                  <p className="text-slate-500 mb-1">Case Priority Index (CPI)</p>
                   <p className="font-bold" style={{ color: RISK_COLORS[getRiskColor(c.ai_risk_score || 0)] }}>{c.ai_risk_score}/100</p>
+                </div>
+                <div className="hidden md:block">
+                  <p className="text-slate-500 mb-1">Investigation Status</p>
+                  <p className="text-slate-300">{c.case_status === 'Closed' ? 'Case disposed' : c.case_status === 'Under Investigation' ? 'IO assigned, investigation in progress' : c.case_status === 'Charge Sheet Filed' ? 'Chargesheet filed before Hon\'ble Court' : c.case_status}</p>
                 </div>
               </div>
               {c.ai_summary && (
                 <div className="mt-3 p-3.5 rounded-lg bg-emerald-500/5 border border-emerald-500/15">
                   <p className="text-[10px] text-emerald-400 font-semibold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                    <Brain className="size-3" />
-                    AI Assessment
+                    <Shield className="size-3" />
+                    SCRB Intelligence Note
                   </p>
                   <p className="text-xs text-slate-300 leading-relaxed">{c.ai_summary}</p>
                 </div>
@@ -332,7 +336,7 @@ export default function CasesTab() {
 
       <div className="flex items-center justify-between mt-4 text-xs">
         <span className="text-slate-400 tabular-nums">
-          Showing {(page - 1) * ITEMS_PER_PAGE + 1}–{Math.min(page * ITEMS_PER_PAGE, filtered.length)} of {filtered.length} registered cases
+          Showing {(page - 1) * ITEMS_PER_PAGE + 1}–{Math.min(page * ITEMS_PER_PAGE, filtered.length)} of {filtered.length} FIRs (CCTNS)
         </span>
         <div className="flex gap-1.5">
           <Button variant="outline" size="sm" className="h-7 px-3 text-[10px] border-white/10 hover:bg-emerald-500/10 hover:border-emerald-500/30" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
@@ -342,6 +346,10 @@ export default function CasesTab() {
             Next <ChevronRight className="size-3 ml-1" />
           </Button>
         </div>
+      </div>
+      <div className="flex items-center justify-between mt-3 pt-2 border-t border-white/[0.04]">
+        <span className="text-[9px] text-slate-600">Data sourced from CCTNS / SCRB Crime Database</span>
+        <span className="text-[9px] text-slate-600 tabular-nums">Last sync: {new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })} hrs</span>
       </div>
     </div>
   )

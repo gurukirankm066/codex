@@ -178,6 +178,7 @@ export default function Home() {
 
   return (
     <div className="h-screen flex flex-col bg-[#0a0f1a] relative" suppressHydrationWarning>
+      <div className="ambient-glow" />
       <motion.div
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}

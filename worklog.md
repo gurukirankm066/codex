@@ -181,3 +181,113 @@ Stage Summary:
 - VLM-verified: Pattern Alert shows serial homicide details, Siddu M alias Siddheshwar, action items
 - VLM-verified: FIR/2025/KSP/0153, 0154, 0155 references confirmed
 - Zero runtime errors
+
+---
+Task ID: 2-b (revisit)
+Agent: Trends Tab Polish Agent
+Task: Remove AI-generated feel from trends-tab, add KSP/SCRB terminology, break visual symmetry
+
+Work Log:
+- Changed section header: "Statistical Analysis — Crime Trend Report" → "SCRB Statistical Cell — Crime Trend Report, FY 2024-25"
+- Changed stat card labels: Peak Offence Hour (IST), Top IPC Offence, Highest Volume District, Avg Monthly Registration
+- Added optional `className` prop to StatCard component for asymmetric padding (card 3 gets p-3, card 4 gets p-4 lg:p-5)
+- Changed sub-tabs: IPC Classification, District Analysis, Temporal Pattern (24h), Monthly FIR Trend
+- Changed all 4 chart titles to include KSP terminology (Karnataka, FY 2024-25, IST, Statewide, Apr–Mar)
+- Added data source footer with "Source: SCRB Crime Records Database, Bengaluru" and dynamic en-IN timestamp
+- Added opacity={0.8} to Critical bar in district chart (breaks visual symmetry)
+- Changed hourly gradient stopColor from #22d3ee to #10b981 (emerald, matching theme)
+- Zero TypeScript errors in file
+
+Stage Summary:
+- 12 text changes across trends-tab.tsx
+- Asymmetric padding breaks template symmetry on stat cards
+- SCRB/KSP/IPC/FIR terminology throughout — no generic "Statistical Analysis" or "Offence Type" labels
+- Footer with live timestamp adds authenticity
+- Zero TypeScript errors
+
+---
+Task ID: 2-a
+Agent: CSS Polish Agent
+Task: Re-enable subtle cyberpunk CSS effects in globals.css
+
+Work Log:
+- Replaced `.glitch-text::before/::after` from `display: none` to hover-only subtle effect with `glitch-subtle-1` and `glitch-subtle-2` keyframes (0.3s, 1px translateX, 0.5 opacity peak)
+- Replaced `.cyber-breathe-red/amber/emerald` keyframes from `box-shadow: none` to subtle 0.08-0.15 opacity box-shadow pulse on 3s infinite loop
+- Replaced `.cyber-pulse-*` classes from `animation: none` to individual `animation: cyber-breathe-* 3s ease-in-out infinite`
+- Replaced `.ops-atmosphere::before/::after` from `display: none` to subtle top gradient (0.02 opacity emerald) and bottom 1px accent line (0.1 opacity emerald)
+- Replaced `.ambient-glow` from `display: none` to fixed full-screen radial gradient (0.02-0.03 opacity emerald/cyan)
+- Replaced `.neon-button::after` from `display: none` to hover-activated 45° shimmer sweep (0.05 opacity emerald, 0.6s transition)
+- Added 2 new keyframes: `glitch-subtle-1` and `glitch-subtle-2`
+
+Stage Summary:
+- 5 CSS effects re-enabled with professional, command-center-appropriate subtlety
+- All effects use very low opacity values (0.02-0.15) and minimal transforms (1px)
+- Glitch effect only triggers on hover, never automatically
+- No other CSS rules modified
+
+---
+Task ID: 2-d
+Agent: AI Analysis Tab Polish Agent
+Task: Remove AI-generated feel from Predictive Intel tab
+
+Work Log:
+- Read full ai-analysis-tab.tsx (902 lines) and scanned for all AI-tell patterns
+- Found 2 AI-tell instances in visible text:
+  - Line 723: "AI Risk Assessment — SCRB Intelligence Wing" → "Predictive Risk Assessment — SCRB Intelligence Wing"
+  - Line 786: "AI-identified cases with new investigative leads" → "System-identified cases with new investigative leads"
+- Verified zero occurrences of: "Machine Learning", "Neural Network", "Training Data", "Model Accuracy", "AI Insights", "AI Recommendations", "AI Confidence", "AI Analysis", "AI-Driven", "AI Model", "AI Generated", "AI-powered"
+- Checked prediction detail text for overly certain language — all predictions already use appropriately hedged language ("detected", "recommended", "monitor closely") — no changes needed
+- Added ORACLE disclaimer footer (lines 901-905) before closing </div>
+- Confirmed `ai_risk_score` data field references (lines 332, 341, 708-713) are code-only, not visible text — left untouched
+- ESLint: zero errors
+
+Stage Summary:
+- 2 text replacements in visible labels
+- 1 new disclaimer footer element added
+- No data structures or API calls changed
+- Zero lint errors
+
+---
+Task ID: 2-c (polish)
+Agent: Cases Tab Polish Agent
+Task: Remove AI-generated feel from cases-tab.tsx — rename labels, swap icon, add footer
+
+Work Log:
+- Renamed table header "Risk Score" → "Priority Index" (line 210)
+- Renamed expanded row label "AI Risk Score" → "Case Priority Index (CPI)" (line 315)
+- Renamed "AI Assessment" → "SCRB Intelligence Note" (line 327)
+- Swapped `<Brain>` icon → `<Shield>` and updated lucide-react import (line 11, 326)
+- Added 7th grid item "Investigation Status" to expanded row with status-specific KSP language (lines 318–321)
+- Added system timestamp footer after pagination: CCTNS/SCRB data source + live "Last sync" timestamp in en-IN format (lines 350–353)
+- Changed pagination text "registered cases" → "FIRs (CCTNS)" (line 339)
+- Changed search placeholder to "Search FIR no., IPC section, or location…" (line 101)
+
+Stage Summary:
+- 7 targeted edits across cases-tab.tsx — all AI terminology removed
+- Zero AI-tell labels remain ("AI Risk Score", "AI Assessment" fully eliminated)
+- KSP/SCRB operational terminology throughout
+- Zero TypeScript errors introduced
+---
+Task ID: 1
+Agent: Main Orchestrator
+Task: Phase 1 — Fix runtime error + Anti-AI-look polish pass
+
+Work Log:
+- Verified dev server running on port 3000 (had to kill zombie processes)
+- Opened all 7 tabs with Agent Browser — zero JS errors on any tab
+- Confirmed previous "error" issue is resolved
+- Dispatched 4 parallel sub-agents for anti-AI polish
+- Fixed remaining "AI" labels in help-widget.tsx and command-palette.tsx
+- Added ambient-glow div to page.tsx, ops-atmosphere to dashboard-tab.tsx
+- Browser-verified all text changes are visible
+
+Stage Summary:
+- All 7 tabs render without errors
+- CSS: Re-enabled subtle glitch, cyber-pulse, ops-atmosphere, ambient-glow, neon-button effects
+- Trends tab: "SCRB Statistical Cell", "IPC Classification", "Temporal Pattern (24h)", "Monthly FIR Trend", SCRB data source footer
+- Cases tab: "Priority Index" (was "Risk Score"), "Case Priority Index (CPI)", "SCRB Intelligence Note", "Investigation Status", CCTNS footer
+- AI Analysis tab: "Predictive Risk Assessment" (was "AI Risk Assessment"), "System-identified" (was "AI-identified"), ORACLE disclaimer
+- Help widget: "Case Priority Index" (was "AI Risk Score"), "SCRB Intelligence Note" (was "AI assessment")
+- Command palette: "Predictive risk scoring" (was "AI risk scoring"), "Focus Query Interface" (was "Focus AI Chat")
+- Zero new lint errors in edited files
+- Phase 1 complete

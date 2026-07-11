@@ -451,7 +451,7 @@ export default function DashboardTab() {
 
   // Render
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 ops-atmosphere">
       {/* ── Section Label ── */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}

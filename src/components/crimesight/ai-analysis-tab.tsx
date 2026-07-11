@@ -720,7 +720,7 @@ export default function AIAnalysisTab() {
       <div className="flex items-center justify-between mb-5 mt-8">
         <div className="flex items-center gap-2.5">
           <Zap className="size-4 text-violet-400" />
-          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">AI Risk Assessment — SCRB Intelligence Wing</h2>
+          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Predictive Risk Assessment — SCRB Intelligence Wing</h2>
           <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">
             Statistical Computing
           </Badge>
@@ -783,7 +783,7 @@ export default function AIAnalysisTab() {
           </Badge>
         </div>
         <span className="text-[10px] text-slate-500 normal-case tracking-normal font-normal">
-          AI-identified cases with new investigative leads
+          System-identified cases with new investigative leads
         </span>
       </div>
 
@@ -897,6 +897,12 @@ export default function AIAnalysisTab() {
           <span className="font-mono">FIR/2025/KSP/0153, FIR/2025/KSP/0154, FIR/2025/KSP/0155</span>
         </div>
       </motion.div>
+
+      {/* ORACLE Disclaimer Footer */}
+      <div className="flex items-center gap-2 mt-4 pt-3 border-t border-white/[0.04] text-[9px] text-slate-600">
+        <span>⚠</span>
+        <span>ORACLE Predictive Module v2.0 — Output is advisory in nature. Field verification required before operational deployment. Not admissible as evidence.</span>
+      </div>
     </div>
   )
 }
