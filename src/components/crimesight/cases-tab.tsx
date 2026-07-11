@@ -8,13 +8,17 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
   Search, Filter, ChevronDown, ChevronUp, FileText, MapPin,
-  ChevronLeft, ChevronRight, Check, Shield, Network, X, Users
+  ChevronLeft, ChevronRight, Check, Shield, Network, X, Users, Search as SearchIcon
 } from 'lucide-react'
 import {
   DEMO_CASES, DEMO_DISTRICTS, DEMO_CRIME_TYPES,
   getDemoDistrictName, getDemoCrimeTypeName,
-  DEMO_NARRATIVE_ARCS, getCaseNarrativeArc, getArcCases, getCaseSuspects
+  DEMO_NARRATIVE_ARCS, getCaseNarrativeArc, getArcCases, getCaseSuspects,
+  getCaseTimeline,
 } from '@/lib/demo-data'
+import InvestigationTimeline from '@/components/crimesight/investigation-timeline'
+import CaseCrackerModal from '@/components/crimesight/case-cracker-modal'
+import AiReportModal from '@/components/crimesight/ai-report-modal'
 import { useCrimeSightStore } from '@/lib/store'
 
 const ITEMS_PER_PAGE = 15
@@ -63,6 +67,8 @@ export default function CasesTab() {
   const [priorityFilter, setPriorityFilter] = useState('all')
   const [page, setPage] = useState(1)
   const [expandedRow, setExpandedRow] = useState<string | null>(null)
+  const [crackCase, setCrackCase] = useState<{ caseId: string; fir: string; crimeType: string; district: string } | null>(null)
+  const [reportCase, setReportCase] = useState<number | null>(null)
   const {
     selectedFirId, navigateToDistrict,
     activeNarrativeArc, setActiveNarrativeArc, clearArcSelection,
@@ -455,22 +461,57 @@ export default function CasesTab() {
                 )
               })()}
               {(() => {
-                const arc = getCaseNarrativeArc(c.ROWID)
-                if (!arc) return null
+                const timelineEvents = getCaseTimeline(c.ROWID)
+                if (timelineEvents.length === 0) return null
                 return (
-                  <div className="mt-3 flex justify-end">
+                  <div className="mt-3 p-3.5 rounded-lg bg-white/[0.02] border border-white/[0.06]">
+                    <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-2.5">
+                      Investigation Timeline
+                    </p>
+                    <InvestigationTimeline events={timelineEvents} />
+                  </div>
+                )
+              })()}
+              <div className="flex items-center gap-2 pt-2 mt-3 border-t border-white/[0.04]">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCrackCase({
+                    caseId: c.ROWID,
+                    fir: c.fir_number,
+                    crimeType: getDemoCrimeTypeName(c.crime_type_rowid),
+                    district: getDemoDistrictName(c.district_rowid),
+                  })}
+                  className="h-7 px-3 text-[10px] border-red-500/20 text-red-400 hover:bg-red-500/10 hover:text-red-300 hover:border-red-500/30"
+                >
+                  <SearchIcon className="size-3 mr-1.5" />
+                  Case Cracker
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setReportCase(parseInt(c.ROWID.replace('case-', ''), 10))}
+                  className="h-7 px-3 text-[10px] border-amber-500/20 text-amber-400 hover:bg-amber-500/10 hover:text-amber-300 hover:border-amber-500/30"
+                >
+                  <FileText className="size-3 mr-1.5" />
+                  Generate Report
+                </Button>
+                {(() => {
+                  const arc = getCaseNarrativeArc(c.ROWID)
+                  if (!arc) return null
+                  return (
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => navigateToArcNetwork(arc.id)}
-                      className="h-7 px-3 text-[10px] border-white/10 hover:bg-emerald-500/10 hover:border-emerald-500/30 text-slate-300 hover:text-emerald-300"
+                      className="h-7 px-3 text-[10px] border-white/10 hover:bg-emerald-500/10 hover:border-emerald-500/30 text-slate-300 hover:text-emerald-300 ml-auto"
                     >
                       <Network className="size-3 mr-1.5" />
                       View in Network
                     </Button>
-                  </div>
-                )
-              })()}
+                  )
+                })()}
+              </div>
             </motion.div>
           )
         })()}
@@ -493,6 +534,22 @@ export default function CasesTab() {
         <span className="text-[9px] text-slate-600">Data sourced from CCTNS / SCRB Crime Database</span>
         <span className="text-[9px] text-slate-600 tabular-nums">Last sync: {new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })} hrs</span>
       </div>
+
+      {crackCase && (
+        <CaseCrackerModal
+          caseId={crackCase.caseId}
+          fir={crackCase.fir}
+          crimeType={crackCase.crimeType}
+          district={crackCase.district}
+          onClose={() => setCrackCase(null)}
+        />
+      )}
+      {reportCase !== null && (
+        <AiReportModal
+          caseId={reportCase}
+          onClose={() => setReportCase(null)}
+        />
+      )}
     </div>
   )
 }

@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Shield, BarChart3, TrendingUp, GitBranch, Target, FileText, Brain, Map, Clock,
-  Radio, Lock, Search, AlertTriangle, Zap
+  Radio, Lock, Search, AlertTriangle, Zap, Bell, Mic
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import CrimeMapTab from '@/components/crimesight/crime-map-tab'
@@ -15,6 +15,9 @@ import MostWantedTab from '@/components/crimesight/most-wanted-tab'
 import CasesTab from '@/components/crimesight/cases-tab'
 import AIAnalysisTab from '@/components/crimesight/ai-analysis-tab'
 import AIChatBar from '@/components/crimesight/ai-chat-bar'
+import AlertsPanel from '@/components/crimesight/alerts-panel'
+import CommandPalette from '@/components/crimesight/command-palette'
+import VoiceFirModal from '@/components/crimesight/voice-fir-modal'
 import HelpWidget from '@/components/crimesight/help-widget'
 import { useCrimeSightStore } from '@/lib/store'
 
@@ -134,9 +137,22 @@ export default function Home() {
   const { activeTab, setActiveTab: storeSetActiveTab, setTickerItems, tickerItems } = useCrimeSightStore()
   const [stats, setStats] = useState<Record<string, number>>({})
   const [newAlerts, setNewAlerts] = useState(0)
-  const [showSearch, setShowSearch] = useState(false)
-  const searchInputRef = useRef<HTMLInputElement>(null)
+  const [showAlerts, setShowAlerts] = useState(false)
+  const [showCommandPalette, setShowCommandPalette] = useState(false)
+  const [showVoiceFir, setShowVoiceFir] = useState(false)
   const prevTabRef = useRef(activeTab)
+
+  // ⌘K / Ctrl+K shortcut for command palette
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault()
+        setShowCommandPalette(prev => !prev)
+      }
+    }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [])
 
   // Fetch dashboard stats
   useEffect(() => {
@@ -238,10 +254,33 @@ export default function Home() {
               ))}
             </div>
 
-            {/* Right: Search + Classification + Clock */}
+            {/* Right: Bell + Mic + Search + Classification + Clock */}
             <div className="flex items-center gap-2">
+              {/* Alerts Bell */}
               <button
-                onClick={() => { setShowSearch(prev => !prev); setTimeout(() => searchInputRef.current?.focus(), 50) }}
+                onClick={() => setShowAlerts(prev => !prev)}
+                className="relative flex items-center justify-center h-7 w-7 rounded-md text-slate-500 hover:text-amber-400 hover:bg-white/[0.03] transition-colors"
+                aria-label="Toggle alerts panel"
+              >
+                <Bell className="size-3.5" />
+                {newAlerts > 0 && (
+                  <div className="absolute -top-0.5 -right-0.5 size-2 bg-red-500 animate-pulse rounded-full" />
+                )}
+              </button>
+
+              {/* Voice FIR */}
+              <button
+                onClick={() => setShowVoiceFir(true)}
+                className="flex items-center gap-1.5 h-7 px-2 rounded-md text-[10px] text-slate-500 hover:text-emerald-400 hover:bg-white/[0.03] transition-colors"
+                aria-label="Open Voice FIR"
+              >
+                <Mic className="size-3.5 text-emerald-400" />
+                <span className="hidden sm:inline">Voice FIR</span>
+              </button>
+
+              {/* Search / Command Palette */}
+              <button
+                onClick={() => { setShowCommandPalette(prev => !prev) }}
                 className="flex items-center gap-1.5 h-7 px-2 rounded-md text-[10px] text-slate-500 hover:text-emerald-400 hover:bg-white/[0.03] transition-colors"
               >
                 <Search className="size-3" />
@@ -322,6 +361,30 @@ export default function Home() {
             </motion.div>
           </AnimatePresence>
         </main>
+
+        {/* Alerts Panel */}
+        <AlertsPanel
+          open={showAlerts}
+          onClose={() => setShowAlerts(false)}
+          onNavigate={(tab) => { storeSetActiveTab(tab as any); setShowAlerts(false) }}
+          alertCount={3 + newAlerts}
+        />
+
+        {/* Command Palette */}
+        <CommandPalette
+          open={showCommandPalette}
+          onClose={() => setShowCommandPalette(false)}
+          onNavigate={(tab) => { storeSetActiveTab(tab as any) }}
+          onOpenChat={() => { setShowCommandPalette(false) }}
+          onClearFilter={() => {}}
+          activeTab={activeTab}
+        />
+
+        {/* Voice FIR Modal */}
+        <VoiceFirModal
+          open={showVoiceFir}
+          onClose={() => setShowVoiceFir(false)}
+        />
 
         {/* Help Widget */}
         <HelpWidget />

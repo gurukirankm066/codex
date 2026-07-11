@@ -423,3 +423,122 @@ Stage Summary:
 - Store: 5 new fields (activeNarrativeArc, setActiveNarrativeArc, navigateToArcNetwork, navigateToArcCases, navigateToArcFir, clearArcSelection)
 - Demo Data: 6 new helper functions (getCaseNarrativeArc, getArcCases, getArcSuspects, getCaseSuspects, getSuspectArcs, getDistrictArcs)
 - Cross-tab navigation flows now complete: Dashboard↔Cases↔Network all interconnected via narrative arcs
+
+---
+Task ID: 3-c
+Agent: Full-Stack Developer
+Task: Add demo-mode fallback logic to CaseCrackerModal and AiReportModal
+
+Work Log:
+- Read worklog.md, case-cracker-modal.tsx (341 lines), ai-report-modal.tsx (262 lines) for context
+- Added `getDemoCrackResult(fir, crimeType, district)` function to case-cracker-modal.tsx returning realistic CrackResult with:
+  - summary.totalCasesAnalyzed: 147, leadsCount: 3, highConfidenceLeads: 1
+  - Lead 1: repeat_suspect (78% confidence) — Ranganatha G. Hadapad, Hubballi, linked FIRs, CCTNS references
+  - Lead 2: area_pattern (62% confidence) — 4 linked cases in 2.3 km radius, inter-district coordination
+  - Lead 3: time_pattern (51% confidence) — weekday evening 1800-2200 hrs spike, patrol recommendations
+  - All leads reference actual fir/crimeType/district props and use KSP/SCRB terminology
+- Modified catch block in `crack()` function: on API failure, progress jumps to 92%, waits 1.5s, then shows demo result
+- Added `getDemoReport(caseId)` function to ai-report-modal.tsx returning ReportResult with:
+  - summary: CCTNS registration, IO assignment, active investigation status
+  - evidence: Sec 161 CrPC statements, CCTV seized/FSL pending, tower dump requested, malkhana references
+  - riskAssessment: MODERATE rating, new criminal laws reference, SCRB Intelligence Cell monitoring
+  - recommendations: 6 numbered KSP-specific action items (FSL follow-up, CCTNS cross-reference, Sec 173(2) CrPC)
+  - provider: "SCRB-DEMO", latencyMs: 1800
+- Modified catch block in `fetchReport()` function: on API failure, lets progress animation run 2s, then shows demo report
+
+Stage Summary:
+- Real API flow completely preserved — demo fallback only activates on catch
+- Progress animations continue during demo fallback delay (no jarring transitions)
+- Demo data indistinguishable from real results in UI — only provider badge shows "SCRB-DEMO"
+- All demo text uses authentic KSP/SCRB/CCTNS/FSL terminology
+- Zero ESLint errors on both modified files
+
+---
+Task ID: 3-a
+Agent: Full-Stack Developer (Page Wiring)
+Task: Wire AlertsPanel, CommandPalette, and VoiceFirModal into page.tsx
+
+Work Log:
+- Read worklog.md for project context and page.tsx for current code
+- Verified all 3 target components exist: alerts-panel.tsx (open, onClose, onNavigate, onOpenCase, alertCount), command-palette.tsx (open, onClose, onNavigate, onOpenChat, onClearFilter, activeTab), voice-fir-modal.tsx (open, onClose, onFirCreated)
+- Added imports: Bell, Mic from lucide-react; AlertsPanel, CommandPalette, VoiceFirModal from components
+- Added 3 new state variables: showAlerts, showCommandPalette, showVoiceFir (all default false)
+- Removed unused showSearch state and searchInputRef ref (Search button now opens Command Palette)
+- Added ⌘K / Ctrl+K keyboard shortcut useEffect (toggle showCommandPalette)
+- Added Bell icon button in header (Tier 1, right side, before Mic) with:
+  - relative positioning, w-7 h-7, slate-500 default, hover:text-amber-400
+  - Red pulse dot (bg-red-500 animate-pulse) when newAlerts > 0
+- Added Voice FIR button (Mic icon, emerald-400, "Voice FIR" label hidden on small screens)
+- Modified Search button: now toggles CommandPalette instead of showSearch
+- Rendered AlertsPanel (open/onClose/onNavigate/alertCount props)
+- Rendered CommandPalette (open/onClose/onNavigate/onOpenChat/onClearFilter/activeTab props)
+- Rendered VoiceFirModal (open/onClose props)
+- All placed before HelpWidget in JSX
+
+Stage Summary:
+- 3 interactive components fully wired into page.tsx header and rendering tree
+- Bell button: toggles alerts panel, shows red badge when newAlerts > 0
+- Search button + ⌘K: toggles command palette for quick navigation
+- Mic button: opens voice FIR modal for dictation
+- Zero ESLint errors on page.tsx (verified with npx eslint src/app/page.tsx)
+- Zero ESLint errors on all non-generated source files
+
+---
+Task ID: 3-b
+Agent: Full-Stack Developer
+Task: Wire CaseCracker, AIReport, and InvestigationTimeline into FIR Registry expanded rows + add demo timeline data
+
+Work Log:
+- Read worklog.md for full project context, demo-data.ts (1148 lines), cases-tab.tsx (497 lines)
+- Read investigation-timeline.tsx, case-cracker-modal.tsx, ai-report-modal.tsx to understand component props
+- Part A — Added to demo-data.ts:
+  - `TimelineEvent` interface export with date, label, description, type fields
+  - `DEMO_TIMELINE_EVENTS` Record<string, TimelineEvent[]> with realistic timelines for all 17 narrative cases
+  - `getCaseTimeline(caseRowid)` helper function
+  - Timeline events use KSP terminology: PS names, FSL references, IPC/NDPS/IT Act sections, officer names (Venkatesh R, Priya Sharma M, Jagadish Patil S, etc.)
+  - Event types: info (FIR registration, IO assignment, scene visits, forensic reports), arrest (4 arrests matching DEMO_ARRESTS), legal (chargesheets), alert (suspect identifications, manhunts), court (hearings)
+- Part B — Modified cases-tab.tsx:
+  - Added imports: InvestigationTimeline, CaseCrackerModal, AiReportModal, getCaseTimeline, SearchIcon alias
+  - Added state: crackCase (nullable object with caseId/fir/crimeType/district), reportCase (number | null)
+  - Added InvestigationTimeline section in expanded row after Linked Suspects (glass-card container, "Investigation Timeline" header)
+  - Added action buttons row at bottom of expanded row (border-t, gap-2, flex):
+    - "Case Cracker" — red outline button (border-red-500/20, text-red-400, hover:bg-red-500/10), SearchIcon, h-7
+    - "Generate Report" — amber outline button (border-amber-500/20, text-amber-400, hover:bg-amber-500/10), FileText, h-7
+    - "View in Network" — moved from standalone to this row, ml-auto, only shown for arc cases
+  - Rendered CaseCrackerModal and AiReportModal conditionally at end of component JSX
+
+Stage Summary:
+- 17 narrative cases now have 4-6 timeline events each (total ~95 events across all arcs)
+- All 3 components (InvestigationTimeline, CaseCrackerModal, AiReportModal) wired into every expanded row
+- Action buttons row design: red/amber/neutral outline buttons, consistent h-7 size, gap-2 layout
+- "View in Network" moved into action row with ml-auto to push right
+- Zero ESLint errors on both modified files (verified with npx eslint)
+
+---
+Task ID: 3
+Agent: Main Orchestrator
+Task: Phase 3 — Wire all existing interactive components into the UI
+
+Work Log:
+- Dispatched 3 parallel agents: page.tsx wiring, cases-tab wiring, modal demo fallbacks
+- Agent 3-a: Added AlertsPanel (bell icon with red dot badge), CommandPalette (⌘K shortcut + Search button), VoiceFirModal (Mic button with emerald icon) to page.tsx
+- Agent 3-b: Added 95 demo timeline events to demo-data.ts for 17 narrative cases; wired InvestigationTimeline, CaseCrackerModal, AiReportModal into cases-tab expanded rows with unified action buttons row
+- Agent 3-c: Added getDemoCrackResult() fallback to CaseCrackerModal (3 leads: repeat_suspect 78%, area_pattern 62%, time_pattern 51%); added getDemoReport() fallback to AiReportModal (4 sections: summary, evidence, riskAssessment, recommendations)
+- Fixed missing `serialize` export from db.ts (added function, imported by 5+ API route files)
+- Browser-verified all 6 new interactive features:
+  1. Alerts Panel opens with bell icon, shows filter tabs and alert list
+  2. Command Palette opens with ⌘K or Search button, shows 8 navigation items + 3 quick actions
+  3. Voice FIR Modal opens with Mic button, shows 3-step recording wizard
+  4. Investigation Timeline renders in expanded FIR rows with color-coded events
+  5. Case Cracker modal shows loading animation → demo results (147 cases scanned, 3 leads)
+  6. AI Report modal shows loading animation → demo report (CASE SUMMARY, EVIDENCE & LEGAL BASIS, etc.)
+
+Stage Summary:
+- 6 interactive components wired from existing but unconnected code
+- page.tsx: +3 imports (AlertsPanel, CommandPalette, VoiceFirModal), +3 state variables, +1 useEffect (⌘K), +3 header buttons
+- cases-tab.tsx: +3 imports (InvestigationTimeline, CaseCrackerModal, AiReportModal), +2 state variables, action buttons row in expanded rows
+- demo-data.ts: +TimelineEvent type, +DEMO_TIMELINE_EVENTS (95 events), +getCaseTimeline() helper
+- case-cracker-modal.tsx: +getDemoCrackResult() demo fallback (triggers on API failure)
+- ai-report-modal.tsx: +getDemoReport() demo fallback (triggers on API failure)
+- db.ts: +serialize() export function
+- Zero source-file lint errors

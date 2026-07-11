@@ -1146,3 +1146,148 @@ export function getDistrictArcs(districtName: string): typeof DEMO_NARRATIVE_ARC
     )
   )
 }
+
+// ═══════════════════════════════════════════════════════════════════════
+// 10. INVESTIGATION TIMELINE EVENTS — Per-case narrative timelines
+// ═══════════════════════════════════════════════════════════════════════
+
+export interface TimelineEvent {
+  date: string
+  label: string
+  description: string
+  type: 'info' | 'arrest' | 'legal' | 'alert' | 'court'
+}
+
+export const DEMO_TIMELINE_EVENTS: Record<string, TimelineEvent[]> = {
+  // ── ARC 1: Operation Black Lotus ──
+  'case-0001': [
+    { date: '2025-05-12', label: 'FIR Registered', description: 'FIR/2025/KSP/0147 registered at Basavanagudi PS on complaint by confidential informant. IPC 8(c) NDPS Act r/w 29. Seizure of ₹47.2 lakh and 2.3 kg ganja documented.', type: 'info' },
+    { date: '2025-05-12', label: 'IO Assigned', description: 'PSI Venkatesh R assigned as Investigation Officer. Case classified as sensitive under KSP SOP Chapter 7.', type: 'info' },
+    { date: '2025-05-13', label: 'Scene of Crime Visited', description: 'IO and FSL team visited accused residence at Jayanagar 4th Block. Paraphernalia seized under panchanama. Samples sent to FSL Bengaluru for chemical analysis.', type: 'info' },
+    { date: '2025-05-14', label: 'Arrest — Pradeep Gowda', description: 'Pradeep Gowda arrested at his residence by PSI Venkatesh R during early morning raid. Cash and contraband recovered. Confessed to 3 prior deliveries under interrogation.', type: 'arrest' },
+    { date: '2025-05-18', label: 'Suspect Identified — Ravi Shetty', description: 'Pradeep Gowda revealed Ravi Shetty as kingpin. Surveillance established at known addresses. Look-out circular issued across Karnataka.', type: 'alert' },
+    { date: '2025-05-22', label: 'Inter-District Coordination', description: 'SP Bengaluru Urban coordinates with Mysuru City CP and DK SP regarding suspected narcotics corridor. Joint operation framework drafted.', type: 'info' },
+  ],
+  'case-0002': [
+    { date: '2025-04-05', label: 'FIR Registered', description: 'FIR/2025/KSP/0148 registered at Nazarbad PS, Mysuru on phone complaint. Vehicle KA-05-MJ-7821 (Tata Ace) intercepted with suspected narcotics.', type: 'info' },
+    { date: '2025-04-05', label: 'IO Assigned', description: 'SI Mohammed Irfan K assigned as Investigation Officer. Case linked to Bengaluru surveillance operation.', type: 'info' },
+    { date: '2025-04-06', label: 'Scene of Crime Visited', description: 'Vehicle inspection at Nazarbad check post. 4.7 kg suspected ganja seized. Driver Imtiaz Ahmed fled on foot. Tire marks and fingerprints lifted.', type: 'info' },
+    { date: '2025-04-08', label: 'Suspect Identified — Imtiaz Ahmed', description: 'Vehicle owner traced to Imtiaz Ahmed, Kazi Street, Nazarbad. Phone CDR obtained. Last location: near Bengaluru satellite town.', type: 'alert' },
+    { date: '2025-04-15', label: 'Forensic Report Received', description: 'FSL Mysuru confirms substance as cannabis (ganja), net weight 4.62 kg. Report forwarded to jurisdictional magistrate.', type: 'info' },
+    { date: '2025-04-20', label: 'SCRB Intelligence Note', description: 'Case linked to FIR/2025/KSP/0147 (Bengaluru) — common phone numbers in CDR analysis. Operation Black Lotus framework activated.', type: 'alert' },
+  ],
+  'case-0003': [
+    { date: '2025-06-20', label: 'FIR Registered', description: 'FIR/2025/KSP/0149 registered at Surathkal PS on written complaint. Arms seizure during routine NH-66 vehicle check at Surathkal check post.', type: 'info' },
+    { date: '2025-06-20', label: 'IO Assigned', description: 'PSI Harish Chandra B assigned as Investigation Officer. Case classified as sensitive — arms + narcotics nexus suspected.', type: 'info' },
+    { date: '2025-06-20', label: 'Scene of Crime Visited', description: 'Two country-made pistols (7.65 mm) and 12 live rounds seized. Vehicle description matches Bengaluru surveillance target. Check post staff statement recorded.', type: 'info' },
+    { date: '2025-06-22', label: 'Arms Tracing Initiated', description: 'Ordinance Factory batch AF-2024-0891 confirmed. FSL Bengaluru ballistics examination requested. Interstate arms trafficking angle under investigation.', type: 'alert' },
+    { date: '2025-06-28', label: 'Suspect Identified — Farooq Patel', description: 'Driver identified as Farooq Patel of Kasaragod Road, Surathkal. Absconding. Search operations launched in DK and Udupi districts.', type: 'alert' },
+  ],
+  'case-0004': [
+    { date: '2025-03-08', label: 'FIR Registered', description: 'FIR/2025/KSP/0150 registered at Electronic City PS on online complaint. ₹3.8 crore fraud through shell companies and cryptocurrency conversion.', type: 'info' },
+    { date: '2025-03-09', label: 'IO Assigned', description: 'CI Deepa Rao V assigned as Investigation Officer. Cyber Cell Bengaluru co-opted for digital evidence analysis.', type: 'info' },
+    { date: '2025-03-12', label: 'Suspect Identified — Ravi Shetty', description: 'Principal accused Ravi Shetty identified as operator of front entities. Bank records show 14 accounts with suspicious transactions.', type: 'alert' },
+    { date: '2025-03-20', label: 'Arrest — Venkateshwara Rao K.', description: 'Chartered Accountant Venkateshwara Rao K. arrested for facilitating financial transactions. Confessed to routing ₹3.8 crore through shell companies under IPC 420 r/w 34.', type: 'arrest' },
+    { date: '2025-04-10', label: 'Chargesheet Filed', description: 'Chargesheet filed before Fast Track Court, Bengaluru under IPC 420, 34, 120B r/w IT Act Section 66D. Accused: Ravi Shetty (absconding) and Venkateshwara Rao K. (in custody).', type: 'legal' },
+    { date: '2025-05-05', label: 'Court Hearing', description: 'First hearing at Fast Track Court, Bengaluru. Accused Venkateshwara Rao K. remanded to judicial custody. Non-bailable warrant issued against Ravi Shetty.', type: 'court' },
+  ],
+  'case-0005': [
+    { date: '2025-05-18', label: 'FIR Registered', description: 'FIR/2025/KSP/0151 registered at Indiranagar PS on online complaint. Phishing operation targeting senior citizens via fake KSP Payment Portal.', type: 'info' },
+    { date: '2025-05-19', label: 'IO Assigned', description: 'PSI Nandini Bhat P assigned as Investigation Officer. Cyber Cell requested for server log analysis.', type: 'info' },
+    { date: '2025-05-22', label: 'Scene of Crime Visited', description: 'Digital forensics team analyzed offshore server logs. 340+ victim accounts identified. Two IP addresses traced to Mysuru — coordination with Mysuru Cyber Cell initiated.', type: 'info' },
+    { date: '2025-05-28', label: 'Suspect Identified — Naveen Sharma R.', description: 'IP address analysis led to Naveen Sharma R., Jayanagar. Laptop and mobile devices seized. Forensic imaging in progress.', type: 'alert' },
+    { date: '2025-06-02', label: 'Forensic Report Received', description: 'FSL Cyber Forensics report confirms phishing website hosted on servers in Singapore and Malaysia. Digital evidence preserved for prosecution under IT Act.', type: 'info' },
+  ],
+  'case-0006': [
+    { date: '2025-02-22', label: 'FIR Registered', description: 'FIR/2025/KSP/0152 registered at Hunsur Road PS, Mysuru on in-person complaint. Narcotics seizure near Hunsur Road junction.', type: 'info' },
+    { date: '2025-02-23', label: 'IO Assigned', description: 'SI Lakshmi Devi N assigned as Investigation Officer. Narcotics Cell Mysuru alerted for inter-district coordination.', type: 'info' },
+    { date: '2025-02-23', label: 'Scene of Crime Visited', description: '1.8 kg processed ganja recovered from suspect. Spot panchanama prepared. Samples sent to FSL Mysuru.', type: 'info' },
+    { date: '2025-02-23', label: 'Arrest — Pradeep Gowda', description: 'Pradeep Gowda arrested red-handed. Under interrogation, revealed supply chain from coastal Karnataka through Bengaluru-Mysuru corridor. Confessed to 3 previous deliveries.', type: 'arrest' },
+    { date: '2025-03-05', label: 'Chargesheet Filed', description: 'Chargesheet filed before CJM Court, Mysuru under NDPS Act Sections 8(c), 20, 29. Accused Pradeep Gowda remanded to judicial custody.', type: 'legal' },
+    { date: '2025-03-20', label: 'Court Hearing', description: 'Hearing at CJM Court, Mysuru. Bail application rejected. Accused remanded. Investigation identified Ravi Shetty as kingpin — led to FIR/2025/KSP/0147.', type: 'court' },
+  ],
+
+  // ── ARC 2: The Majestic Pickpocket Ring ──
+  'case-0007': [
+    { date: '2025-06-10', label: 'FIR Registered', description: 'FIR/2025/KSP/0156 registered at Majestic PS. Elderly woman — gold chain worth ₹1.2 lakh snatched near BMTC bus stand entrance.', type: 'info' },
+    { date: '2025-06-10', label: 'IO Assigned', description: 'PSI Shailaja Iyer K assigned as Investigation Officer. CCTV footage requisition from BMTC and nearby commercial establishments.', type: 'info' },
+    { date: '2025-06-11', label: 'Scene of Crime Visited', description: 'IO visited Majestic Bus Stand area. CCTV footage from 3 cameras obtained. Two-wheeler approach from behind, flee towards Shivajinagar — MO consistent with recent pattern.', type: 'info' },
+    { date: '2025-06-15', label: 'Suspect Identified — Mohd. Irfan', description: 'CCTV analysis and witness statements point to Mohd. Irfan of Pottery Road, Shivajinagar. ANPR alert issued for Honda Activa KA-01-EJ-4521.', type: 'alert' },
+  ],
+  'case-0008': [
+    { date: '2025-06-14', label: 'FIR Registered', description: 'FIR/2025/KSP/0157 registered at Shivajinagar PS. Chain snatching near bus stand — victim description: male, 25-30 yrs, dark complexion, red t-shirt.', type: 'info' },
+    { date: '2025-06-14', label: 'IO Assigned', description: 'PSI Bhavya Srinivas G assigned as Investigation Officer. Case linked to FIR/2025/KSP/0156 — identical MO and suspect description.', type: 'info' },
+    { date: '2025-06-15', label: 'Scene of Crime Visited', description: 'CCTV footage from Shivajinagar bus stand shows Honda Activa KA-01-EJ-4521. Vehicle spotted in 4 of 5 recent chain snatching incidents. ANPR alert upgraded.', type: 'info' },
+    { date: '2025-06-18', label: 'Suspect Identified — Kiran Reddy B', description: 'Pillion rider identified as Kiran Reddy B. of Malleshwaram. Known repeat offender with 2 prior chain-snatching cases.', type: 'alert' },
+  ],
+  'case-0009': [
+    { date: '2025-06-18', label: 'FIR Registered', description: 'FIR/2025/KSP/0158 registered at KR Market PS. Chain snatching in crowded area — no CCTV coverage at exact spot.', type: 'info' },
+    { date: '2025-06-18', label: 'IO Assigned', description: 'PSI Anjali Desai P assigned as Investigation Officer. Linked to Shivajinagar-Majestic chain snatching pattern.', type: 'info' },
+    { date: '2025-06-19', label: 'Scene of Crime Visited', description: 'Area inspection at KR Market. Victim description consistent with previous incidents. Nearby shops asked for private CCTV footage. No usable footage recovered.', type: 'info' },
+    { date: '2025-06-22', label: 'Pattern Analysis', description: 'SCRB analysis: 5 chain snatchings in 20 days across Majestic, Shivajinagar, KR Market — same organized ring. Task force formation recommended.', type: 'alert' },
+  ],
+  'case-0010': [
+    { date: '2025-06-22', label: 'FIR Registered', description: 'FIR/2025/KSP/0159 registered at City Railway Station PS. Chain snatching — same MO, Honda Activa KA-01-EJ-4521 captured on CCTV arriving 10:45 and departing 11:02.', type: 'info' },
+    { date: '2025-06-22', label: 'IO Assigned', description: 'CI Priya Sharma M personally supervising. Coordination with RPF requested for railway premises CCTV and access control.', type: 'info' },
+    { date: '2025-06-23', label: 'Scene of Crime Visited', description: 'CCTV footage from City Railway Station and RPF cameras secured. Vehicle movement tracked from Majestic to City Station. Route mapping completed.', type: 'info' },
+    { date: '2025-06-25', label: 'Suspect Identified — Raju Naik T.', description: 'Rider identified as Raju Naik T. of Peenya Industrial Area. ANPR network used to track vehicle to Peenya area. Surveillance team deployed.', type: 'alert' },
+    { date: '2025-06-28', label: 'Arrest — Raju Naik T.', description: 'Raju Naik T. arrested at City Railway Station by CI Priya Sharma M during decoy operation. Recovered stolen gold chain and Honda Activa KA-01-EJ-4521.', type: 'arrest' },
+    { date: '2025-07-02', label: 'Chargesheet Filed', description: 'Chargesheet filed before JMFC Bengaluru under IPC 379, 34. Accused Raju Naik T. remanded. Investigation continues for ring leader Mohd. Irfan.', type: 'legal' },
+  ],
+  'case-0011': [
+    { date: '2025-06-26', label: 'FIR Registered', description: 'FIR/2025/KSP/0160 registered at Cubbon Park PS on phone complaint. Chain snatching near Kempegowda Metro Station exit — victim distracted by accomplice.', type: 'info' },
+    { date: '2025-06-26', label: 'IO Assigned', description: 'PSI Naveen Kumar J assigned as Investigation Officer. BMRCL CCTV footage obtained under transit police coordination.', type: 'info' },
+    { date: '2025-06-27', label: 'Scene of Crime Visited', description: 'BMRCL CCTV from Kempegowda Metro Station secured. Confirms two-person MO — accomplice distracts victim while main suspect strikes. Consistent with Shivajinagar-Majestic ring.', type: 'info' },
+    { date: '2025-06-30', label: 'Suspect Identified — Akbar Ali S.', description: 'Accomplice identified as Akbar Ali S. of Austin Town. Known associate of Mohd. Irfan. Previous cases in 2024 for pickpocketing.', type: 'alert' },
+  ],
+  'case-0012': [
+    { date: '2025-05-05', label: 'FIR Registered', description: 'FIR/2025/KSP/0161 registered at Malleshwaram PS. Theft of mobile phone and wallet from auto rickshaw at 18th Cross.', type: 'info' },
+    { date: '2025-05-05', label: 'IO Assigned', description: 'SI Meena Kumari J assigned as Investigation Officer. Auto rickshaw driver statement recorded.', type: 'info' },
+    { date: '2025-05-06', label: 'Scene of Crime Visited', description: 'Auto rickshaw examined. Partial fingerprint recovered from seat handle. Area CCTV from nearby commercial complex obtained.', type: 'info' },
+    { date: '2025-05-08', label: 'Arrest — Kiran Reddy B', description: 'Kiran Reddy B. arrested at Malleshwaram based on CCTV and fingerprint match. Confessed to 3 theft incidents in Majestic-Shivajinagar corridor. Stolen property recovered.', type: 'arrest' },
+    { date: '2025-05-15', label: 'Chargesheet Filed', description: 'Chargesheet filed before JMFC Bengaluru under IPC 379. Stolen mobile and wallet returned to complainant. Accused released on bail.', type: 'legal' },
+    { date: '2025-06-10', label: 'Case Closed', description: 'Case closed after charge sheet filing and property return. Accused Kiran Reddy B. released on bail — linked to ongoing pickpocket ring investigation.', type: 'info' },
+  ],
+  'case-0013': [
+    { date: '2025-06-28', label: 'FIR Registered', description: 'FIR/2025/KSP/0162 registered at Rajajinagar PS on phone complaint. Two-wheeler theft from residential area — Honda Activa KA-01-EJ-4521.', type: 'info' },
+    { date: '2025-06-28', label: 'IO Assigned', description: 'PSI Pavitra Kulkarni R assigned as Investigation Officer. Vehicle confirmed as same Activa used in chain snatching ring.', type: 'info' },
+    { date: '2025-06-29', label: 'Scene of Crime Visited', description: 'Residence at Rajajinagar 1st Block inspected. Owner confirms vehicle stolen between 11:00-14:00. No CCTV in street. Neighbour witnessed two males on the vehicle.', type: 'info' },
+    { date: '2025-07-01', label: 'Suspect Identified — Suresh Gowda M.', description: 'Suresh Gowda M. of Rajajinagar identified as possible fence. Known receiver of stolen vehicles. Released on bail in previous case.', type: 'alert' },
+  ],
+  'case-0014': [
+    { date: '2025-07-02', label: 'FIR Registered', description: 'FIR/2025/KSP/0163 registered at Yeshwanthpur PS. Daytime burglary at locked residence — gold ornaments ₹80,000 and ₹15,000 cash stolen.', type: 'info' },
+    { date: '2025-07-02', label: 'IO Assigned', description: 'SI Prakash Naik D assigned as Investigation Officer. Entry through rear window — forensic team called for fingerprint and tool mark analysis.', type: 'info' },
+    { date: '2025-07-02', label: 'Scene of Crime Visited', description: 'Rear window forensic examination completed. Fingerprint lifts and tool marks documented. Neighbours report suspicious two-wheeler with two males around noon.', type: 'info' },
+    { date: '2025-07-04', label: 'Pattern Correlation', description: 'Neighbour description of two males on two-wheeler matches chain snatching ring suspects. Possible escalation from chain snatching to residential burglary. Case linked to pickpocket ring investigation.', type: 'alert' },
+  ],
+
+  // ── ARC 3: Kalaburagi Murder Series ──
+  'case-0015': [
+    { date: '2025-06-15', label: 'FIR Registered', description: 'FIR/2025/KSP/0153 registered at Kalaburagi Town PS. Victim Hanumanthappa M. Hadli (52), businessman, found with blunt force injuries near Gandhi Chowk.', type: 'info' },
+    { date: '2025-06-16', label: 'IO Assigned', description: 'CI Suresh Babu M assigned as Investigation Officer. SP Kalaburagi briefed — case classified as sensitive.', type: 'info' },
+    { date: '2025-06-16', label: 'Scene of Crime Visited', description: 'FSL team from Kalaburagi visited Gandhi Chowk. Blood spatter indicates single attacker, right-handed. No CCTV in vicinity. White Maruti Alto KA-31-CD-2234 seen fleeing — registered to Siddu M alias Siddheshwar.', type: 'info' },
+    { date: '2025-06-18', label: 'Suspect Identified — Siddu M alias Siddheshwar', description: 'Vehicle registered to Siddu M alias Siddheshwar of Jalihal village, Sedam Taluk. Address confirmed through RTO records. Look-out circular issued.', type: 'alert' },
+    { date: '2025-06-22', label: 'Forensic Report Received', description: 'FSL Kalaburagi confirms blunt force trauma. Blood group and DNA profile of victim documented. Partial fingerprint recovered from nearby wall — AFIS search initiated.', type: 'info' },
+    { date: '2025-06-25', label: 'Search Operation', description: 'Search operation at Jalihal village. Suspect not found at residence. Village survey conducted. Informants activated in Sedam and Chitrapur taluks.', type: 'alert' },
+  ],
+  'case-0016': [
+    { date: '2025-07-25', label: 'FIR Registered', description: 'FIR/2025/KSP/0154 registered at Vijayapura Town PS on phone complaint. Victim Basavaraj Pattedar (45), agriculture trader, attacked with iron rod near Twin Cities Bus Stand.', type: 'info' },
+    { date: '2025-07-25', label: 'IO Assigned', description: 'SP Kiran Patil R personally supervising. PSI Gururaj Bhat S assigned as IO. Interstate coordination with Kalaburagi SP initiated — MO matches FIR/2025/KSP/0153.', type: 'info' },
+    { date: '2025-07-25', label: 'Scene of Crime Visited', description: 'Victim survived with critical head injuries. Statement under Section 161 CrPC: attacker wore black jacket, spoke in Kannada with Urdu mix (Dakhni dialect). Iron rod seized as evidence.', type: 'info' },
+    { date: '2025-07-26', label: 'Suspect Identified — Mahesh T.', description: 'Partial fingerprint recovered from weapon. AFIS search returns match to Mahesh T. of Jalihal village — associate of Siddu M alias Siddheshwar. Vehicle description matches white Maruti Alto.', type: 'alert' },
+    { date: '2025-07-28', label: 'Arrest — Mahesh T.', description: 'Mahesh T. arrested at Twin Cities Bus Stand, Vijayapura by SP Kiran Patil R during targeted operation. Under interrogation, reveals Siddu M as mastermind. Weapon matched to forensic profile.', type: 'arrest' },
+  ],
+  'case-0017': [
+    { date: '2025-07-28', label: 'FIR Registered', description: 'FIR/2025/KSP/0155 registered at Sedam PS. CRITICAL — Third homicide in 47 days. Victim Siddaramayya Kuri (38), petty shop owner, Station Road, Sedam.', type: 'info' },
+    { date: '2025-07-28', label: 'IO Assigned', description: 'SP Jagadish Patil S takes direct charge. CI Suresh Babu M and team from Kalaburagi Town PS redeployed. SCRB alerted for state-wide coordination.', type: 'info' },
+    { date: '2025-07-28', label: 'Scene of Crime Visited', description: 'FSL team from Gulbarga (Kalaburagi) visits Sedam crime scene. MO identical to FIR/2025/KSP/0153: blunt weapon, right-handed attacker, late night, poorly lit area. Blood spatter pattern matches.', type: 'info' },
+    { date: '2025-07-29', label: 'AFIS Match Confirmed', description: 'Fingerprint from FIR/2025/KSP/0154 weapon matches partial print recovered at Sedam — 94.2% confidence. Same suspect Siddu M alias Siddheshwar confirmed. Inter-state alert issued to Maharashtra and Telangana.', type: 'alert' },
+    { date: '2025-07-29', label: 'Active Manhunt Declared', description: 'SP Jagadish Patil S declares active manhunt. 5 teams deployed: Sedam taluk, Kalaburagi rural, Vijayapura border, Maharashtra check posts (Solapur, Osmanabad), Telangana check posts (Narayanpet, Zaheerabad).', type: 'alert' },
+    { date: '2025-07-30', label: 'SCRB Intelligence Briefing', description: 'SCRB Bengaluru issues statewide alert. Case reviewed by ADGP Law & Order. Cash reward of ₹2 lakh announced for information leading to arrest. 24x7 control room activated at Kalaburagi SP office.', type: 'info' },
+  ],
+}
+
+/** Returns the investigation timeline events for a given case ROWID */
+export function getCaseTimeline(caseRowid: string): TimelineEvent[] {
+  return DEMO_TIMELINE_EVENTS[caseRowid] ?? []
+}

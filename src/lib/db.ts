@@ -12,3 +12,8 @@ export const db =
   new PrismaClient({ log: [] })
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db
+
+/** Serialize raw DB results — converts BigInt values to Number for JSON safety */
+export function serialize<T>(data: T): T {
+  return JSON.parse(JSON.stringify(data, (_, v) => typeof v === 'bigint' ? Number(v) : v))
+}
