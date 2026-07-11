@@ -197,10 +197,10 @@ export default function LoginScreen({ onAuthenticated }: LoginScreenProps) {
                   </Button>
                 </div>
 
-                {/* Demo credentials hint */}
-                <div className="mt-5 pt-4 border-t border-white/[0.04]">
-                  <p className="text-[9px] text-slate-600 text-center">
-                    Demo credentials: <span className="text-slate-500 font-mono">admin / admin</span>
+                {/* Classification footer */}
+                <div className="mt-5 pt-4 border-t border-white/[0.04] text-center">
+                  <p className="text-[9px] text-slate-600">
+                    Contact SCRB IT Cell for access credentials
                   </p>
                 </div>
               </div>

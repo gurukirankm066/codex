@@ -198,6 +198,10 @@ export default function CaseCrackerModal({ caseId, fir, crimeType, district, onC
   const [error, setError] = useState<string | null>(null)
   const [expandedLead, setExpandedLead] = useState<number | null>(null)
 
+  // Auto-run analysis on mount
+  useEffect(() => { crack() }, // eslint-disable-next-line react-hooks/exhaustive-deps
+  [])
+
   const crack = async () => {
     setLoading(true)
     setProgress(0)
@@ -257,28 +261,8 @@ export default function CaseCrackerModal({ caseId, fir, crimeType, district, onC
         </div>
 
         <div className="p-5 overflow-y-auto max-h-[calc(90vh-80px)] custom-scrollbar">
-          {/* Initial state */}
-          {!loading && !result && !error && (
-            <div className="flex flex-col items-center justify-center py-16 gap-4">
-              <div className="relative">
-                <Shield className="size-16 text-slate-700" />
-                <Search className="size-6 text-emerald-400 absolute -bottom-1 -right-1" />
-              </div>
-              <div className="text-center">
-                <p className="text-sm text-slate-400 font-medium">AI Investigation Engine</p>
-                <p className="text-xs text-slate-600 mt-1 max-w-sm">
-                  Cross-references {KSP_TOTAL_CASES} SCRB cases, {KSP_TOTAL_SUSPECTS} suspects, and {KSP_TOTAL_VEHICLES} vehicle records to find hidden connections, repeat offenders, and spatial patterns
-                </p>
-              </div>
-              <Button onClick={crack} className="mt-2 bg-red-600 hover:bg-red-700 text-white font-semibold tracking-wider text-xs px-6 py-2.5">
-                <Search className="size-3.5 mr-2" />
-                CRACK THIS CASE
-              </Button>
-            </div>
-          )}
-
-          {/* Loading state */}
-          {loading && (
+          {/* Loading / Initial state — auto-runs analysis on open */}
+          {(loading || (!loading && !result && !error)) && (
             <div className="flex flex-col items-center justify-center py-16 gap-6">
               <div className="relative w-32 h-32">
                 <svg className="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
