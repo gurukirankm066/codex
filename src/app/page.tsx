@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Shield, BarChart3, TrendingUp, GitBranch, Target, FileText, Brain, Map,
-  Clock, Search, Bell, Mic
+  Clock, Search, Bell, Mic, AlertTriangle
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import CrimeMapTab from '@/components/crimesight/crime-map-tab'
@@ -61,7 +61,7 @@ function LiveClock() {
 }
 
 export default function Home() {
-  const { activeTab, setActiveTab: storeSetActiveTab, selectedFirId, dossierOpen, dossierSuspectName, dossierSourceFir, closeDossier } = useCrimeSightStore()
+  const { activeTab, setActiveTab: storeSetActiveTab, setTickerItems, tickerItems, selectedFirId, dossierOpen, dossierSuspectName, dossierSourceFir, closeDossier } = useCrimeSightStore()
   const [authenticated, setAuthenticated] = useState(false)
   const [authUser, setAuthUser] = useState('')
   const [newAlerts, setNewAlerts] = useState(0)
@@ -84,6 +84,16 @@ export default function Home() {
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
   }, [])
+
+  // Fetch ticker data
+  useEffect(() => {
+    fetch('/api/ticker')
+      .then(r => r.json())
+      .then(d => {
+        if (d.incidents?.length) setTickerItems(d.incidents)
+      })
+      .catch(() => {})
+  }, [setTickerItems])
 
   // Simulated live intelligence toasts
   useEffect(() => {
@@ -213,10 +223,11 @@ export default function Home() {
               {/* Intelligence Briefing */}
               <button
                 onClick={() => setShowBriefing(true)}
-                className="hidden md:flex items-center justify-center h-8 w-8 rounded-md text-slate-500 hover:text-emerald-400 hover:bg-white/[0.03] transition-colors"
+                className="flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[11px] text-amber-400 hover:text-amber-300 hover:bg-amber-500/5 transition-colors font-medium"
                 aria-label="Intelligence Briefing"
               >
                 <Brain className="size-3.5" />
+                <span className="hidden lg:inline">Briefing</span>
               </button>
 
               {/* Alerts Bell */}
@@ -256,6 +267,28 @@ export default function Home() {
             </div>
           </div>
         </header>
+
+        {/* ═══ LIVE ALERT STRIP ═══ */}
+        {tickerItems.length > 0 && (
+          <div className="shrink-0 flex items-center h-7 bg-[#060a12] border-b border-white/[0.04] px-4 lg:px-6 gap-3 overflow-x-auto">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <AlertTriangle className="size-3 text-red-400" />
+              <span className="text-[10px] font-bold text-red-400 uppercase tracking-wider">Live</span>
+            </div>
+            <div className="flex items-center gap-4">
+              {tickerItems.slice(0, 5).map((item, i) => (
+                <span key={`${item.id}-${i}`} className="flex items-center gap-1.5 text-[11px] shrink-0">
+                  <span className={`size-1.5 rounded-full shrink-0 ${
+                    item.priority === 'Critical' ? 'bg-red-500' : item.priority === 'High' ? 'bg-amber-500' : 'bg-slate-500'
+                  }`} />
+                  <span className="text-slate-200 font-medium">{item.crimeType}</span>
+                  <span className="text-slate-600">—</span>
+                  <span className="text-slate-400">{item.district}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* ═══ MAIN CONTENT ═══ */}
         <main className="flex-1 min-h-0 overflow-y-auto custom-scrollbar relative z-[2]">
