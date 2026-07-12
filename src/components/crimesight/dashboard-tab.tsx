@@ -326,9 +326,9 @@ export default function DashboardTab() {
       value: stats.totalCases,
       delta: DEMO_DELTAS['Registered FIRs'],
       icon: Shield,
-      iconColor: 'text-cyan-400',
-      accentColor: 'border-l-cyan-500/50',
-      accentBg: 'bg-cyan-500/10',
+      iconColor: 'text-emerald-400',
+      accentColor: 'border-l-emerald-500/50',
+      accentBg: 'bg-emerald-500/10',
       sparkData: [11200, 11800, 12100, 11900, 12400, 12600, 12847],
     },
     {
@@ -336,9 +336,9 @@ export default function DashboardTab() {
       value: stats.activeInvestigations,
       delta: DEMO_DELTAS['Open Investigations'],
       icon: TrendingUp,
-      iconColor: 'text-amber-400',
-      accentColor: 'border-l-amber-500/50',
-      accentBg: 'bg-amber-500/10',
+      iconColor: 'text-emerald-300',
+      accentColor: 'border-l-emerald-400/40',
+      accentBg: 'bg-emerald-500/8',
       sparkData: [3400, 3350, 3310, 3280, 3290, 3270, 3256],
     },
     {
@@ -356,26 +356,26 @@ export default function DashboardTab() {
       value: stats.chargesheets,
       delta: DEMO_DELTAS['Chargesheets Filed'],
       icon: AlertTriangle,
-      iconColor: 'text-violet-400',
-      accentColor: 'border-l-violet-500/50',
-      accentBg: 'bg-violet-500/10',
+      iconColor: 'text-emerald-300',
+      accentColor: 'border-l-emerald-400/40',
+      accentBg: 'bg-emerald-500/8',
       sparkData: [2600, 2650, 2700, 2750, 2810, 2870, 2934],
     },
   ]
 
   /* ── Severity & Pipeline data ── */
   const severityData = [
-    { name: 'Critical', value: 18, color: '#ef4444' },
-    { name: 'High', value: 42, color: '#f59e0b' },
-    { name: 'Medium', value: 55, color: '#eab308' },
-    { name: 'Low', value: 35, color: '#64748b' },
+    { name: 'Critical', value: 18, color: '#f87171' },
+    { name: 'High', value: 42, color: '#fb923c' },
+    { name: 'Medium', value: 55, color: '#94a3b8' },
+    { name: 'Low', value: 35, color: '#475569' },
   ]
 
   const pipelineData = [
-    { label: 'Open', count: 32, color: '#06b6d4', pct: 100 },
-    { label: 'Investigating', count: 58, color: '#f59e0b', pct: 78 },
-    { label: 'Chargesheet', count: 41, color: '#8b5cf6', pct: 54 },
-    { label: 'Closed', count: 19, color: '#10b981', pct: 26 },
+    { label: 'Open', count: 32, color: '#34d399', pct: 100 },
+    { label: 'Investigating', count: 58, color: '#6ee7b7', pct: 78 },
+    { label: 'Chargesheet', count: 41, color: '#a7f3d0', pct: 54 },
+    { label: 'Closed', count: 19, color: '#475569', pct: 26 },
   ]
 
   function renderPipeline() {
@@ -441,7 +441,7 @@ export default function DashboardTab() {
   const maxDistrictCases = Math.max(...districtRows.map((d) => d.cases), 1)
 
   /* ── District bar colors by rank ── */
-  const DISTRICT_BAR_COLORS = ['#ef4444', '#f59e0b', '#eab308', '#10b981', '#10b981']
+  const DISTRICT_BAR_COLORS = ['#34d399', '#6ee7b7', '#a7f3d0', '#d1fae5', '#d1fae5']
 
   /* ── Threat Score ── */
   const threatScore = useMemo(() => {
@@ -523,7 +523,7 @@ export default function DashboardTab() {
         {/* Intelligence Brief */}
         <div className="glass-card p-4 lg:col-span-2 flex flex-col">
           <div className="flex items-center gap-2 mb-3">
-            <Brain className="size-3.5 text-cyan-400" />
+            <Brain className="size-3.5 text-emerald-400" />
             <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
               SCRB DAILY BRIEF
             </span>
@@ -757,7 +757,7 @@ export default function DashboardTab() {
                   </button>
                   <button
                     onClick={(e) => { e.stopPropagation(); navigateToArcNetwork(arc.id) }}
-                    className="flex-1 flex items-center justify-center gap-1.5 text-[10px] text-slate-300 hover:text-cyan-400 bg-white/[0.04] hover:bg-cyan-500/10 border border-white/[0.08] hover:border-cyan-500/20 rounded py-1.5 transition-colors"
+                    className="flex-1 flex items-center justify-center gap-1.5 text-[10px] text-slate-300 hover:text-emerald-400 bg-white/[0.04] hover:bg-emerald-500/10 border border-white/[0.08] hover:border-emerald-500/20 rounded py-1.5 transition-colors"
                   >
                     <Network className="size-3" />
                     Network Map
@@ -1039,20 +1039,20 @@ export default function DashboardTab() {
           className="lg:col-span-5 glass-card p-4"
         >
           <div className="flex items-center gap-2 mb-3">
-            <Database className="size-3.5 text-cyan-400" />
-            <h3 className="text-[11px] font-semibold text-cyan-400 uppercase tracking-wider">
+            <Database className="size-3.5 text-emerald-400" />
+            <h3 className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">
               KSP CCTNS Intelligence Layer
             </h3>
-            <Badge className="h-4 px-1.5 text-[9px] bg-cyan-500/10 text-cyan-400 border-cyan-500/20">
+            <Badge className="h-4 px-1.5 text-[9px] bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
               {KSP_TOTAL_CASES} FIRs
             </Badge>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
-              { label: 'Total Cases', value: KSP_TOTAL_CASES, delta: '+4.2%', icon: Shield, color: 'text-cyan-400', bg: 'bg-cyan-500/10' },
-              { label: 'Suspects', value: KSP_TOTAL_SUSPECTS, delta: '+2.8%', icon: Users, color: 'text-amber-400', bg: 'bg-amber-500/10' },
+              { label: 'Total Cases', value: KSP_TOTAL_CASES, delta: '+4.2%', icon: Shield, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
+              { label: 'Suspects', value: KSP_TOTAL_SUSPECTS, delta: '+2.8%', icon: Users, color: 'text-emerald-300', bg: 'bg-emerald-500/8' },
               { label: 'Arrests', value: KSP_TOTAL_ARRESTS, delta: '+6.1%', icon: Activity, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
-              { label: 'Repeat Offenders', value: KSP_REPEAT_OFFENDERS.length, delta: '+1.5%', icon: AlertTriangle, color: 'text-rose-400', bg: 'bg-rose-500/10' },
+              { label: 'Repeat Offenders', value: KSP_REPEAT_OFFENDERS.length, delta: '+1.5%', icon: AlertTriangle, color: 'text-slate-400', bg: 'bg-slate-500/10' },
             ].map((m) => {
               const Icon = m.icon
               return (
@@ -1077,7 +1077,7 @@ export default function DashboardTab() {
                 .sort((a, b) => b.totalCases - a.totalCases)
                 .slice(0, 5)
               const maxCases = top5[0]?.totalCases ?? 1
-              const barColors = ['#ef4444', '#f59e0b', '#eab308', '#06b6d4', '#10b981']
+              const barColors = ['#34d399', '#6ee7b7', '#a7f3d0', '#d1fae5', '#d1fae5']
               return (
                 <div className="space-y-2">
                   {top5.map((d, i) => (
@@ -1109,7 +1109,7 @@ export default function DashboardTab() {
           className="glass-card p-4"
         >
           <div className="flex items-center gap-2 mb-3">
-            <Cloud className="size-3.5 text-cyan-400" />
+            <Cloud className="size-3.5 text-emerald-400" />
             <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
               Cloud Infrastructure
             </span>
@@ -1132,7 +1132,7 @@ export default function DashboardTab() {
             </div>
             <div className="flex items-center justify-between text-[10px]">
               <span className="text-slate-500">Data Models</span>
-              <span className="text-cyan-400 font-semibold tabular-nums">17 tables</span>
+              <span className="text-emerald-400 font-semibold tabular-nums">17 tables</span>
             </div>
             <div className="flex items-center justify-between text-[10px]">
               <span className="text-slate-500">Data Source</span>

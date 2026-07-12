@@ -15,7 +15,7 @@ import { useCrimeSightStore } from '@/lib/store'
 
 const SUBTABS = ['IPC Classification', 'District Analysis', 'Temporal Pattern (24h)', 'Monthly FIR Trend'] as const
 
-const CHART_COLORS = ['#10b981', '#22d3ee', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316']
+const CHART_COLORS = ['#34d399', '#6ee7b7', '#a7f3d0', '#d1fae5', '#475569', '#64748b', '#94a3b8', '#cbd5e1']
 
 function CustomTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null
@@ -206,9 +206,9 @@ export default function TrendsTab() {
                 <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 12 }} angle={-30} textAnchor="end" height={80} interval={0} />
                 <YAxis tick={{ fill: '#94a3b8', fontSize: 12 }} />
                 <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
-                <Bar dataKey="total" name="Total" fill="#10b981" radius={[4, 4, 0, 0]} barSize={16} />
-                <Bar dataKey="active" name="Active" fill="#f59e0b" radius={[4, 4, 0, 0]} barSize={16} />
-                <Bar dataKey="critical" name="Critical" fill="#ef4444" opacity={0.8} radius={[4, 4, 0, 0]} barSize={16} />
+                <Bar dataKey="total" name="Total" fill="#34d399" radius={[4, 4, 0, 0]} barSize={16} />
+                <Bar dataKey="active" name="Active" fill="#6ee7b7" radius={[4, 4, 0, 0]} barSize={16} />
+                <Bar dataKey="critical" name="Critical" fill="#94a3b8" radius={[4, 4, 0, 0]} barSize={16} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -221,16 +221,16 @@ export default function TrendsTab() {
               <AreaChart data={hourlyData} margin={{ left: 10, right: 20 }}>
                 <defs>
                   <linearGradient id="hourGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#10b981" stopOpacity={0.35} />
-                    <stop offset="40%" stopColor="#10b981" stopOpacity={0.15} />
-                    <stop offset="100%" stopColor="#10b981" stopOpacity={0.01} />
+                    <stop offset="0%" stopColor="#34d399" stopOpacity={0.35} />
+                    <stop offset="40%" stopColor="#34d399" stopOpacity={0.15} />
+                    <stop offset="100%" stopColor="#34d399" stopOpacity={0.01} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
                 <XAxis dataKey="hour" tick={{ fill: '#94a3b8', fontSize: 12 }} interval="preserveStartEnd" />
                 <YAxis tick={{ fill: '#94a3b8', fontSize: 12 }} />
                 <Tooltip content={<CustomTooltip />} />
-                <Area type="monotone" dataKey="count" name="Cases" stroke="#22d3ee" fill="url(#hourGrad)" strokeWidth={3} />
+                <Area type="monotone" dataKey="count" name="Cases" stroke="#34d399" fill="url(#hourGrad)" strokeWidth={3} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -245,7 +245,7 @@ export default function TrendsTab() {
                 <XAxis dataKey="month" tick={{ fill: '#94a3b8', fontSize: 12 }} interval={0} />
                 <YAxis tick={{ fill: '#94a3b8', fontSize: 12 }} />
                 <Tooltip content={<CustomTooltip />} />
-                <Line type="monotone" dataKey="cases" name="Cases" stroke="#10b981" strokeWidth={2.5} dot={{ fill: '#10b981', r: 3.5, strokeWidth: 0 }} activeDot={{ r: 7, fill: '#34d399', stroke: '#10b981', strokeWidth: 2 }} />
+                <Line type="monotone" dataKey="cases" name="Cases" stroke="#34d399" strokeWidth={2.5} dot={{ fill: '#34d399', r: 3.5, strokeWidth: 0 }} activeDot={{ r: 7, fill: '#6ee7b7', stroke: '#34d399', strokeWidth: 2 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
