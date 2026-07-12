@@ -570,7 +570,7 @@ export default function AIAnalysisTab() {
   return (
     <div>
       {/* Anomaly Detection */}
-      <div className="flex items-center justify-between mb-5">
+      <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2.5">
           <Brain className="size-4 text-cyan-400" />
           <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Pattern Anomaly Report</h2>
@@ -587,7 +587,7 @@ export default function AIAnalysisTab() {
         <Button
           onClick={handleScan}
           disabled={scanning}
-          className="bg-cyan-600 hover:bg-cyan-500 text-white gap-2 font-medium transition-all"
+          className="bg-cyan-700 hover:bg-cyan-600 text-white gap-2 font-medium transition-all"
         >
           <Brain className="size-4" />
           {scanning ? 'Assessing...' : 'Run Assessment'}
@@ -596,7 +596,7 @@ export default function AIAnalysisTab() {
           <div className="flex-1 max-w-md">
             <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
               <motion.div
-                className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-400"
+                className="h-full rounded-full bg-gradient-to-r from-cyan-600 to-emerald-500"
                 initial={{ width: 0 }}
                 animate={{ width: `${scanProgress}%` }}
                 transition={{ duration: 0.3 }}
@@ -617,7 +617,7 @@ export default function AIAnalysisTab() {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-8"
+            className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-8"
           >
             {computedAnomalies.map((a, i) => {
               const style = SEVERITY_STYLES[a.severity]
@@ -627,7 +627,7 @@ export default function AIAnalysisTab() {
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.08 }}
-                  className={`glass-card p-4 border-l-2 ${style.border}`}
+                  className={`glass-card p-5 border-l-2 ${style.border}`}
                 >
                   <div className="flex items-start justify-between mb-2">
                     <div className="flex items-center gap-2">
@@ -654,7 +654,7 @@ export default function AIAnalysisTab() {
       </AnimatePresence>
 
       {/* Risk Assessment */}
-      <div className="flex items-center justify-between mb-5 mt-8">
+      <div className="flex items-center justify-between mb-6 mt-6">
         <div className="flex items-center gap-2.5">
           <Shield className="size-4 text-red-400" />
           <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Case Risk Scoring</h2>
@@ -665,16 +665,16 @@ export default function AIAnalysisTab() {
         <span className="text-[10px] text-slate-500 normal-case tracking-normal font-normal">Data: {DEMO_CASES.length} cases analyzed</span>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 mb-4">
-        <div className="glass-card p-4 text-center border-t-2 border-t-red-500/40">
+      <div className="grid grid-cols-3 gap-4 mb-4">
+        <div className="glass-card p-5 text-center border-t-2 border-t-red-500/40">
           <p className="text-2xl font-bold text-red-400 tabular-nums">{riskDistribution.high}</p>
           <p className="text-[10px] text-slate-500 uppercase tracking-wider mt-1">High Risk (70+)</p>
         </div>
-        <div className="glass-card p-4 text-center border-t-2 border-t-amber-500/40">
+        <div className="glass-card p-5 text-center border-t-2 border-t-amber-500/40">
           <p className="text-2xl font-bold text-amber-400 tabular-nums">{riskDistribution.medium}</p>
           <p className="text-[10px] text-slate-500 uppercase tracking-wider mt-1">Medium Risk (40-69)</p>
         </div>
-        <div className="glass-card p-4 text-center border-t-2 border-t-emerald-500/40">
+        <div className="glass-card p-5 text-center border-t-2 border-t-emerald-500/40">
           <p className="text-2xl font-bold text-emerald-400 tabular-nums">{riskDistribution.low}</p>
           <p className="text-[10px] text-slate-500 uppercase tracking-wider mt-1">Low Risk (&lt;40)</p>
         </div>
@@ -717,7 +717,7 @@ export default function AIAnalysisTab() {
       </div>
 
       {/* Predictive Insights */}
-      <div className="flex items-center justify-between mb-5 mt-8">
+      <div className="flex items-center justify-between mb-6 mt-6">
         <div className="flex items-center gap-2.5">
           <Zap className="size-4 text-violet-400" />
           <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Predictive Risk Assessment — SCRB Intelligence Wing</h2>
@@ -728,14 +728,14 @@ export default function AIAnalysisTab() {
         <span className="text-[10px] text-slate-500 normal-case tracking-normal font-normal">Data: {DEMO_CASES.length} cases analyzed</span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {computedPredictions.map((p, i) => (
           <motion.div
             key={p.title}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.1 }}
-            className="glass-card p-4"
+            className="glass-card p-5"
           >
             <div className="flex items-start gap-3">
               <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
@@ -748,8 +748,8 @@ export default function AIAnalysisTab() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-[10px] text-slate-500 uppercase tracking-wider font-medium">{p.title}</p>
-                <p className={`text-sm font-bold mt-0.5 ${p.color}`}>{p.value}</p>
-                <p className="text-[11px] text-slate-400 leading-relaxed mt-1">{p.detail}</p>
+                <p className={`text-2xl font-bold mt-0.5 ${p.color}`}>{p.value}</p>
+                <p className="text-xs text-slate-400 leading-relaxed mt-1">{p.detail}</p>
                 <div className="flex items-center gap-2 mt-2 flex-wrap">
                   <Badge variant="outline" className="text-[8px] px-1.5 py-0 text-slate-500 border-slate-600/20">
                     {p.methodology}
@@ -774,7 +774,7 @@ export default function AIAnalysisTab() {
       </div>
 
       {/* Cold Case Revival Engine */}
-      <div className="flex items-center justify-between mb-5 mt-8">
+      <div className="flex items-center justify-between mb-6 mt-6">
         <div className="flex items-center gap-2.5">
           <Zap className="size-4 text-cyan-400" />
           <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Cold Case Revival</h2>
@@ -787,7 +787,7 @@ export default function AIAnalysisTab() {
         </span>
       </div>
 
-      <div className="glass-card p-4 mb-8">
+      <div className="glass-card p-5 mb-8">
         <div className="space-y-0 divide-y divide-slate-700/40">
           {COLD_CASES.map((c) => {
             const isExpanded = expandedColdCase === c.fir
@@ -807,7 +807,7 @@ export default function AIAnalysisTab() {
                   >
                     {c.fir}
                   </span>
-                  <span className="text-[11px] text-slate-300 w-52 shrink-0 truncate">{c.crime}</span>
+                  <span className="text-xs text-slate-300 w-52 shrink-0 truncate">{c.crime}</span>
                   <span className="text-[10px] text-slate-500 hidden lg:block w-28 shrink-0">{c.district}</span>
                   <span className="text-[10px] text-slate-600 hidden md:block w-20 shrink-0">{c.date}</span>
                   <div className="flex items-center gap-2 w-28 shrink-0">

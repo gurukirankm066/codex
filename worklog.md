@@ -1062,3 +1062,63 @@ Stage Summary:
 - Emerald theme now unified across all stat card icon backgrounds
 - Improved vertical spacing and sub-tab readability
 
+---
+Task ID: 1
+Agent: main
+Task: Fix #1 — Slim header (remove Briefing button, shrink Voice FIR/Clock/Search, clean imports)
+
+Work Log:
+- Removed Intelligence Briefing button from header (still accessible via modals)
+- Shrunk Voice FIR button to hidden lg:flex with smaller size
+- Removed Clock icon, made clock text-only and hidden on mobile
+- Removed AlertTriangle import (no longer used in header)
+- Reduced action button sizes from h-8 to h-7 for tighter fit
+- Kept all functionality (Voice FIR, Alerts, Search, Clock, Badge) — just visually de-emphasized
+
+Stage Summary:
+- Header reduced from ~10 visible elements to ~7 (Brand, 7 tabs, Bell, Search, Clock, Badge)
+- Briefing button moved out of header
+- All features remain functional, just cleaner visual hierarchy
+---
+Task ID: 2
+Agent: main
+Task: Fix #2 — Redesign ticker to scrolling live FIR cases
+
+Work Log:
+- Replaced static 5-item ticker with CSS-animated infinite scroll ticker
+- Added ticker-scroll keyframe animation (120s linear infinite) in globals.css
+- Content is doubled for seamless looping
+- Each item shows: priority dot (red/amber/emerald) + crime type + district + FIR number
+- Left label shows pulsing red dot + 'Live FIRs' text
+- Added hover:pause on ticker track for readability
+- Added separator pipes between copies
+
+Stage Summary:
+- Ticker now scrolls all 30 latest FIR cases in an infinite loop
+- Pauses on hover for readability
+- Priority-colored dots (Critical=red, High=amber, others=emerald)
+- Seamless CSS-only animation, no JS overhead
+
+---
+Task ID: 3-15
+Agent: main + 3 subagents
+Task: Execute 15-point visual overhaul (Fixes #3-#15) across all 7 tabs
+
+Work Log:
+- Dispatched 3 parallel audit agents to analyze all tab files
+- Applied Fix #3 (Visual Hierarchy): Big numbers text-2xl in trends, network, ai-analysis, crime-map tabs
+- Applied Fix #4 (Spacing): gap-3→gap-4, gap-4→gap-6, p-3/p-3.5/p-4→p-5, mb-4/mb-5→mb-6 across all 6 tabs
+- Applied Fix #5 (Footer): Increased to h-11, AI chat max-w-2xl, removed RESTRICTED text, SCRB Online hidden on small screens
+- Applied Fix #6 (Color): Softened cyan-600→cyan-700 button, cyan-500→cyan-600 gradient in AI tab
+- Applied Fix #7 (Card Styles): p-3.5→p-4, rounded-lg→rounded-xl in cases-tab sub-cards; inline styles→glass-card in crime-map-tab
+- Fix #8 (Daily Brief): Already scannable items — confirmed no change needed
+- Fix #9 (Stat Card Icons): Already consistent emerald — confirmed no change needed
+- Applied Fix #10 (Mobile): Ticker hidden on mobile (hidden sm:flex)
+- Applied Fixes #11-15: Focus rings, hover states, glass-card transitions, table row hover transitions in globals.css
+
+Stage Summary:
+- All 15 visual fixes completed
+- Files modified: page.tsx, globals.css, ai-chat-bar.tsx, trends-tab.tsx, network-tab.tsx, most-wanted-tab.tsx, cases-tab.tsx, ai-analysis-tab.tsx, crime-map-tab.tsx
+- Browser verified: Ticker scrolling, header clean (3 child groups), footer h-11, AI input h-9, stat cards text-2xl
+- No functionality removed or broken
+

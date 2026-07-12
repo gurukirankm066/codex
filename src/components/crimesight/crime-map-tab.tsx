@@ -323,7 +323,7 @@ export default function CrimeMapTab() {
      RENDER
      ═══════════════════════════════════════════════════════════════ */
   return (
-    <div className="flex flex-col gap-4 min-h-0">
+    <div className="flex flex-col gap-6 min-h-0">
       {/* ── Section Label ── */}
       <div className="flex items-center gap-2.5">
         <MapPinned className="size-4 text-emerald-400" />
@@ -339,10 +339,10 @@ export default function CrimeMapTab() {
         </span>
       </div>
       {/* ── 1. Top Stat Cards ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {statCards.length === 0
           ? Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="bg-[#111118] border border-white/[0.06] rounded-xl p-4 flex items-center gap-3 animate-pulse">
+              <div key={i} className="glass-card p-5 flex items-center gap-3 animate-pulse">
                 <div className="w-5 h-5 bg-white/5 rounded" />
                 <div className="flex-1 space-y-2">
                   <div className="h-3 bg-white/5 rounded w-16" />
@@ -358,12 +358,12 @@ export default function CrimeMapTab() {
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.07, duration: 0.3 }}
-                  className="bg-[#111118] border border-white/[0.06] rounded-xl p-4 flex items-center gap-3 hover:border-white/[0.12] transition-colors"
+                  className="glass-card p-5 flex items-center gap-3 hover:border-white/[0.12] transition-colors"
                 >
                   <div className={`${card.color} opacity-80`}><Icon className="w-5 h-5" /></div>
                   <div>
                     <p className="text-[10px] text-slate-500 uppercase tracking-wider font-medium">{card.label}</p>
-                    <p className="text-xl font-bold text-white tabular-nums">{card.value?.toLocaleString('en-IN')}</p>
+                    <p className="text-2xl font-bold text-white tabular-nums">{card.value?.toLocaleString('en-IN')}</p>
                   </div>
                 </motion.div>
               )
@@ -372,10 +372,10 @@ export default function CrimeMapTab() {
       </div>
 
       {/* ── 2. Map + Right Sidebar ── */}
-      <div className="flex flex-col lg:flex-row gap-4 flex-1 min-h-0">
+      <div className="flex flex-col lg:flex-row gap-6 flex-1 min-h-0">
 
         {/* ── MAP ── */}
-        <div className="bg-[#111118] border border-white/[0.06] rounded-xl flex-1 min-h-[400px] lg:min-h-[500px] relative overflow-hidden">
+        <div className="glass-card flex-1 min-h-[400px] lg:min-h-[500px] relative overflow-hidden">
           {/* Header bar inside map */}
           <div className="absolute top-0 left-0 right-0 z-10 flex items-center justify-between px-4 py-2.5 bg-gradient-to-b from-[#111118] via-[#111118]/90 to-transparent pointer-events-none">
             <div className="flex items-center gap-2 pointer-events-auto">
@@ -553,10 +553,10 @@ export default function CrimeMapTab() {
         </div>
 
         {/* ── RIGHT SIDEBAR ── */}
-        <div className="w-full lg:w-80 xl:w-96 flex flex-col gap-4 lg:max-h-[600px] overflow-y-auto custom-scrollbar">
+        <div className="w-full lg:w-80 xl:w-96 flex flex-col gap-6 lg:max-h-[600px] overflow-y-auto custom-scrollbar">
 
           {/* Panel 1: District Overview / District Intelligence */}
-          <div className="bg-[#111118] border border-white/[0.06] rounded-xl p-4">
+          <div className="glass-card p-5">
             <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
               <MapPin className="w-4 h-4 text-emerald-500" />
               {drillDown ? 'District Intelligence' : 'District Overview'}
@@ -567,22 +567,22 @@ export default function CrimeMapTab() {
                 <motion.div key={selectedDistrict.name} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
                   <h4 className="text-lg font-bold text-white">{selectedDistrict.name}</h4>
 
-                  <div className="grid grid-cols-2 gap-3 mt-3">
+                  <div className="grid grid-cols-2 gap-4 mt-3">
                     <div className="bg-white/[0.03] rounded-lg p-3">
                       <p className="text-[10px] text-slate-500 uppercase tracking-wider">Registered FIRs</p>
-                      <p className="text-lg font-bold text-white">{selectedDistrict.totalCases}</p>
+                      <p className="text-2xl font-bold text-white">{selectedDistrict.totalCases}</p>
                     </div>
                     <div className="bg-white/[0.03] rounded-lg p-3">
                       <p className="text-[10px] text-slate-500 uppercase tracking-wider">Open Investigations</p>
-                      <p className="text-lg font-bold text-amber-400">{selectedDistrict.activeCases}</p>
+                      <p className="text-2xl font-bold text-amber-400">{selectedDistrict.activeCases}</p>
                     </div>
                     <div className="bg-white/[0.03] rounded-lg p-3">
                       <p className="text-[10px] text-slate-500 uppercase tracking-wider">High-Priority FIRs</p>
-                      <p className="text-lg font-bold text-red-400">{selectedDistrict.criticalCases}</p>
+                      <p className="text-2xl font-bold text-red-400">{selectedDistrict.criticalCases}</p>
                     </div>
                     <div className="bg-white/[0.03] rounded-lg p-3">
                       <p className="text-[10px] text-slate-500 uppercase tracking-wider">Resolved</p>
-                      <p className="text-lg font-bold text-emerald-400">{selectedDistrict.totalCases - selectedDistrict.activeCases}</p>
+                      <p className="text-2xl font-bold text-emerald-400">{selectedDistrict.totalCases - selectedDistrict.activeCases}</p>
                     </div>
                   </div>
 
@@ -620,10 +620,10 @@ export default function CrimeMapTab() {
           </div>
 
           {/* Panel 2: Threat Alerts */}
-          <div className="bg-[#111118] border border-white/[0.06] rounded-xl flex-1 min-h-0 flex flex-col">
+          <div className="glass-card flex-1 min-h-0 flex flex-col">
             <div className="px-4 py-3 border-b border-white/[0.04] flex items-center gap-2 shrink-0">
               <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
-              <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Threat Alerts</span>
+              <span className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">Threat Alerts</span>
               <Badge className="ml-auto h-4 px-1.5 text-[9px] font-bold bg-red-500/15 text-red-400 border-red-500/30">
                 {alerts.length}
               </Badge>

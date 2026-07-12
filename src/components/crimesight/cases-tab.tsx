@@ -111,7 +111,7 @@ export default function CasesTab() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-5">
+      <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2.5">
           <FileText className="size-4 text-emerald-400" />
           <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">
@@ -382,7 +382,7 @@ export default function CasesTab() {
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="border-t border-white/[0.06] p-4 bg-white/[0.02]"
+              className="border-t border-white/[0.06] p-5 bg-white/[0.02]"
               onClick={e => e.stopPropagation()}
             >
               {/* Case details grid */}
@@ -420,7 +420,7 @@ export default function CasesTab() {
               </div>
 
               {/* SCRB Intelligence Brief */}
-              <div className="mt-4 p-3.5 rounded-lg bg-emerald-500/[0.06] border border-emerald-500/15">
+              <div className="mt-4 p-4 rounded-xl bg-emerald-500/[0.06] border border-emerald-500/15">
                 <p className="text-[10px] text-emerald-400 font-semibold uppercase tracking-wider mb-2 flex items-center gap-1.5">
                   <Shield className="size-3.5" />
                   SCRB Intelligence Brief
@@ -450,7 +450,7 @@ export default function CasesTab() {
 
               {/* Linked Suspects */}
               {kase.suspects.length > 0 && (
-                <div className="mt-3 p-3.5 rounded-lg bg-white/[0.02] border border-white/[0.06]">
+                <div className="mt-3 p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
                   <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
                     <Users className="size-3" />
                     Linked Suspects ({kase.suspects.length})
@@ -485,7 +485,7 @@ export default function CasesTab() {
 
               {/* Vehicles */}
               {kase.vehicles.length > 0 && (
-                <div className="mt-3 p-3.5 rounded-lg bg-white/[0.02] border border-white/[0.06]">
+                <div className="mt-3 p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
                   <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
                     <Car className="size-3" />
                     Vehicles ({kase.vehicles.length})
@@ -515,7 +515,7 @@ export default function CasesTab() {
 
               {/* Evidence Summary */}
               {kase.evidence.length > 0 && (
-                <div className="mt-3 p-3.5 rounded-lg bg-white/[0.02] border border-white/[0.06]">
+                <div className="mt-3 p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
                   <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
                     <Fingerprint className="size-3" />
                     Evidence Summary ({kase.evidence.length} items)
@@ -543,7 +543,7 @@ export default function CasesTab() {
 
               {/* Linked / Similar Cases */}
               {linkedCases.length > 0 && (
-                <div className="mt-3 p-3.5 rounded-lg bg-white/[0.02] border border-white/[0.06]">
+                <div className="mt-3 p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
                   <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
                     <Network className="size-3" />
                     Linked Cases ({linkedCases.length})
@@ -572,7 +572,7 @@ export default function CasesTab() {
 
               {/* Repeat Offenders Detail */}
               {repeatOffenders.length > 0 && (
-                <div className="mt-3 p-3.5 rounded-lg bg-amber-500/[0.04] border border-amber-500/15">
+                <div className="mt-3 p-4 rounded-xl bg-amber-500/[0.04] border border-amber-500/15">
                   <p className="text-[10px] text-amber-400 font-semibold uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
                     <AlertTriangle className="size-3" />
                     Repeat Offender Detail

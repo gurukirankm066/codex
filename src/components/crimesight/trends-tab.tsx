@@ -34,13 +34,13 @@ function CustomTooltip({ active, payload, label }: any) {
 
 function StatCard({ icon: Icon, label, value, color, className }: { icon: any; label: string; value: string; color: string; className?: string }) {
   return (
-    <div className={`glass-card ${className || 'p-4'} flex items-center gap-3`}>
+    <div className={`glass-card ${className || 'p-5'} flex items-center gap-3`}>
       <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${color}`}>
         <Icon className="size-4 text-white" />
       </div>
       <div>
-        <p className="text-[10px] text-slate-500 uppercase tracking-wider font-medium">{label}</p>
-        <p className="text-sm font-bold text-white">{value}</p>
+        <p className="text-xs text-slate-500 uppercase tracking-wider font-medium">{label}</p>
+        <p className="text-[24px] font-bold text-white">{value}</p>
       </div>
     </div>
   )
@@ -116,20 +116,20 @@ export default function TrendsTab() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between mb-5">
+      <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2.5">
           <TrendingUp className="size-4 text-emerald-400" />
-          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">
+          <h2 className="text-sm font-semibold text-slate-300 tracking-[0.12em] uppercase">
             SCRB Statistical Cell — Crime Trend Report, FY 2024-25
           </h2>
         </div>
         <div className="flex items-center gap-2">
           {hasDateFilter && (
-            <span className="text-[9px] text-emerald-400 font-medium">{filteredCases.length} cases in range</span>
+            <span className="text-xs text-emerald-400 font-medium">{filteredCases.length} cases in range</span>
           )}
           <button
             onClick={clearDateRange}
-            className={`text-[9px] px-2 py-0.5 rounded transition-colors ${hasDateFilter ? 'text-amber-400 hover:bg-amber-500/10' : 'text-slate-600 hover:text-slate-400'}`}
+            className={`text-xs px-2 py-0.5 rounded transition-colors ${hasDateFilter ? 'text-amber-400 hover:bg-amber-500/10' : 'text-slate-600 hover:text-slate-400'}`}
           >
             {hasDateFilter ? 'Reset' : 'FY 2024-25'}
           </button>
@@ -137,21 +137,21 @@ export default function TrendsTab() {
       </div>
 
       {/* Date Range Picker */}
-      <div className="flex items-center gap-2 mb-4 flex-wrap">
+      <div className="flex items-center gap-2 mb-6 flex-wrap">
         <div className="flex items-center gap-1.5">
           <Calendar className="size-3 text-slate-500" />
           <input
             type="date"
             value={dateFrom}
             onChange={e => setDateRange(e.target.value, dateTo)}
-            className="h-7 px-2 text-[10px] bg-white/5 border border-white/10 rounded text-slate-300 outline-none focus:border-emerald-500/30 [color-scheme:dark]"
+            className="h-7 px-2 text-xs bg-white/5 border border-white/10 rounded text-slate-300 outline-none focus:border-emerald-500/30 [color-scheme:dark]"
           />
-          <span className="text-[10px] text-slate-600">to</span>
+          <span className="text-xs text-slate-600">to</span>
           <input
             type="date"
             value={dateTo}
             onChange={e => setDateRange(dateFrom, e.target.value)}
-            className="h-7 px-2 text-[10px] bg-white/5 border border-white/10 rounded text-slate-300 outline-none focus:border-emerald-500/30 [color-scheme:dark]"
+            className="h-7 px-2 text-xs bg-white/5 border border-white/10 rounded text-slate-300 outline-none focus:border-emerald-500/30 [color-scheme:dark]"
           />
         </div>
       </div>
@@ -159,11 +159,11 @@ export default function TrendsTab() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <StatCard icon={Clock} label="Peak Offence Hour (IST)" value={stats.peakHour} color="bg-emerald-500/10" />
         <StatCard icon={ShieldAlert} label="Top IPC Offence" value={stats.topType} color="bg-emerald-500/10" />
-        <StatCard icon={MapPin} label="Highest Volume District" value={stats.topDistrict} color="bg-emerald-500/10" className="p-3" />
-        <StatCard icon={TrendingUp} label="Avg Monthly Registration" value={String(stats.avgMonthly)} color="bg-emerald-500/10" className="p-4 lg:p-5" />
+        <StatCard icon={MapPin} label="Highest Volume District" value={stats.topDistrict} color="bg-emerald-500/10" />
+        <StatCard icon={TrendingUp} label="Avg Monthly Registration" value={String(stats.avgMonthly)} color="bg-emerald-500/10" />
       </div>
 
-      <div className="flex gap-1 mb-4">
+      <div className="flex gap-1 mb-6">
         {SUBTABS.map((label, i) => (
           <button
             key={label}

@@ -602,15 +602,15 @@ function SuspectInlineIntelPanel({
       {/* ── Quick Stats ── */}
       <div className="grid grid-cols-3 gap-2 mb-4 shrink-0">
         <div className="bg-white/[0.03] rounded-lg px-2.5 py-2 text-center">
-          <p className="text-base font-bold tabular-nums text-blue-400">{linkedCaseDetails.length}</p>
+          <p className="text-2xl font-bold tabular-nums text-blue-400">{linkedCaseDetails.length}</p>
           <p className="text-[9px] text-slate-500 uppercase tracking-wider mt-0.5">Linked FIRs</p>
         </div>
         <div className="bg-white/[0.03] rounded-lg px-2.5 py-2 text-center">
-          <p className="text-base font-bold tabular-nums text-rose-400">{coAccused.length}</p>
+          <p className="text-2xl font-bold tabular-nums text-rose-400">{coAccused.length}</p>
           <p className="text-[9px] text-slate-500 uppercase tracking-wider mt-0.5">Co-Accused</p>
         </div>
         <div className="bg-white/[0.03] rounded-lg px-2.5 py-2 text-center">
-          <p className="text-base font-bold tabular-nums text-emerald-400">{uniqueDistricts}</p>
+          <p className="text-2xl font-bold tabular-nums text-emerald-400">{uniqueDistricts}</p>
           <p className="text-[9px] text-slate-500 uppercase tracking-wider mt-0.5">Districts</p>
         </div>
       </div>
@@ -1089,13 +1089,13 @@ function EntityDetailPanel({ node, onClose }: { node: GraphNode; onClose: () => 
           <div className="grid grid-cols-2 gap-2">
             <div className="px-2.5 py-2 rounded bg-white/[0.02]">
               <span className="text-[9px] uppercase tracking-wider text-slate-600">Total Cases</span>
-              <p className="text-lg font-bold tabular-nums mt-0.5" style={{ color: node.color }}>
+              <p className="text-2xl font-bold tabular-nums mt-0.5" style={{ color: node.color }}>
                 {node.crimeTypeCaseCount}
               </p>
             </div>
             <div className="px-2.5 py-2 rounded bg-white/[0.02]">
               <span className="text-[9px] uppercase tracking-wider text-slate-600">Accused</span>
-              <p className="text-lg font-bold tabular-nums text-slate-300 mt-0.5">
+              <p className="text-2xl font-bold tabular-nums text-slate-300 mt-0.5">
                 {node.crimeTypeSuspectCount}
               </p>
             </div>
@@ -1972,7 +1972,7 @@ function LinkedCasesPanel({ entries }: { entries: LinkedCaseEntry[] }) {
   return (
     <div>
       <div className="section-header flex items-center gap-2"><Link2 className="w-3.5 h-3.5 text-cyan-500" />Accused Linked to Multiple FIRs</div>
-      <div className="max-h-96 overflow-y-auto custom-scrollbar pr-1 space-y-3">
+      <div className="max-h-96 overflow-y-auto custom-scrollbar pr-1 space-y-4">
         {entries.map((entry, i) => (
           <motion.div key={entry.suspectName} {...FADE_UP} transition={{ duration: 0.25, delay: i * 0.04 }} className="glass-card p-4">
             <div className="flex items-start justify-between mb-3">
@@ -2012,7 +2012,7 @@ function CrossDistrictPanel({ entries }: { entries: CrossDistrictEntry[] }) {
   return (
     <div>
       <div className="section-header flex items-center gap-2"><MapPin className="w-3.5 h-3.5 text-rose-500" />Accused Operating Across Multiple Districts</div>
-      <div className="max-h-96 overflow-y-auto custom-scrollbar pr-1 space-y-3">
+      <div className="max-h-96 overflow-y-auto custom-scrollbar pr-1 space-y-4">
         {entries.map((entry, i) => (
           <motion.div key={entry.suspectName} {...FADE_UP} transition={{ duration: 0.25, delay: i * 0.04 }} className="glass-card p-4">
             <div className="flex items-start justify-between mb-3">
@@ -2105,7 +2105,7 @@ function KSPIntelligencePanel({
             className="pl-9 h-8 text-[12px] bg-white/[0.03] border-white/[0.06] placeholder:text-muted-foreground/60"
           />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 max-h-[420px] overflow-y-auto custom-scrollbar pr-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 max-h-[420px] overflow-y-auto custom-scrollbar pr-1">
           {topOffenders.map((offender, i) => {
             const isHighRisk = offender.totalCases > 2
             return (
@@ -2114,7 +2114,7 @@ function KSPIntelligencePanel({
                 {...FADE_UP}
                 transition={{ duration: 0.2, delay: Math.min(i * 0.02, 0.6) }}
                 onClick={() => onOffenderClick(offender.name)}
-                className="text-left glass-card p-3.5 hover:bg-white/[0.04] transition-all duration-200 group border border-white/[0.06] hover:border-emerald-500/20"
+                className="text-left glass-card p-4 hover:bg-white/[0.04] transition-all duration-200 group border border-white/[0.06] hover:border-emerald-500/20"
               >
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -2178,7 +2178,7 @@ function KSPIntelligencePanel({
             className="pl-9 h-8 text-[12px] bg-white/[0.03] border-white/[0.06] placeholder:text-muted-foreground/60"
           />
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[360px] overflow-y-auto custom-scrollbar pr-1">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[360px] overflow-y-auto custom-scrollbar pr-1">
           {filteredClusters.map((cluster, i) => {
             const hasCritical = cluster.cases.some(c => c.priority === 'Critical')
             const openCount = cluster.cases.filter(c => c.status === 'Open' || c.status === 'Under Investigation').length
@@ -2204,15 +2204,15 @@ function KSPIntelligencePanel({
                 </div>
                 <div className="grid grid-cols-3 gap-2 mb-3">
                   <div className="text-center px-2 py-1.5 rounded bg-white/[0.02]">
-                    <p className={`text-lg font-bold tabular-nums ${clusterColor}`}>{cluster.cases.length}</p>
+                    <p className={`text-2xl font-bold tabular-nums ${clusterColor}`}>{cluster.cases.length}</p>
                     <p className="text-[9px] text-slate-600 uppercase tracking-wider">FIRs</p>
                   </div>
                   <div className="text-center px-2 py-1.5 rounded bg-white/[0.02]">
-                    <p className="text-lg font-bold tabular-nums text-amber-400">{openCount}</p>
+                    <p className="text-2xl font-bold tabular-nums text-amber-400">{openCount}</p>
                     <p className="text-[9px] text-slate-600 uppercase tracking-wider">Active</p>
                   </div>
                   <div className="text-center px-2 py-1.5 rounded bg-white/[0.02]">
-                    <p className="text-lg font-bold tabular-nums text-slate-300">{cluster.cases.filter(c => c.priority === 'Critical').length}</p>
+                    <p className="text-2xl font-bold tabular-nums text-slate-300">{cluster.cases.filter(c => c.priority === 'Critical').length}</p>
                     <p className="text-[9px] text-slate-600 uppercase tracking-wider">Critical</p>
                   </div>
                 </div>
@@ -2278,7 +2278,7 @@ export default function NetworkTab() {
   }, [setNetworkSearchQuery])
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* ── Section Label ── */}
       <div className="flex items-center gap-2.5 flex-wrap">
         <GitBranch className="size-4 text-emerald-400" />
@@ -2308,15 +2308,15 @@ export default function NetworkTab() {
       </div>
       {/* Summary strip — hidden when graph is full height */}
       {activeTab !== 'graph' && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             { label: 'Identified Clusters', value: stats.totalClusters, color: 'text-emerald-400' },
             { label: 'Repeat Offenders', value: stats.repeatCount, color: 'text-amber-400' },
             { label: 'Co-Accused Pairs', value: stats.linkedCount, color: 'text-cyan-400' },
             { label: 'Cross-District', value: stats.crossDistrictCount, color: 'text-rose-400' },
           ].map(s => (
-            <div key={s.label} className="glass-card p-3 text-center">
-              <p className={`text-xl font-bold tabular-nums ${s.color}`}>{s.value}</p>
+            <div key={s.label} className="glass-card p-4 text-center">
+              <p className={`text-2xl font-bold tabular-nums ${s.color}`}>{s.value}</p>
               <p className="text-[10px] uppercase tracking-wider text-muted-foreground mt-0.5">{s.label}</p>
             </div>
           ))}

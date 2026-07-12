@@ -243,7 +243,7 @@ export default function MostWantedTab() {
 
   // Render
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       {/* ── Section Header ── */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
@@ -312,7 +312,7 @@ export default function MostWantedTab() {
             variants={cardContainer}
             initial="hidden"
             animate="show"
-            className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3"
+            className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4"
           >
             {filteredTargets.map((target, idx) => {
               const { suspect, district, topCrimeType, topCrimeSeverity, riskScore, linkedCases } = target
@@ -325,7 +325,7 @@ export default function MostWantedTab() {
                 <motion.div
                   key={`${suspect.ROWID}-${idx}`}
                   variants={cardItem}
-                  className={`glass-card relative p-4 flex flex-col gap-3 group hover:-translate-y-1 transition-all duration-300 cursor-pointer`}
+                  className={`glass-card relative p-5 flex flex-col gap-3 group hover:-translate-y-1 transition-all duration-300 cursor-pointer`}
                   onClick={() => openDossier(suspect.suspect_name, target.caseData.fir_number)}
                 >
                   {/* Threat level accent line */}

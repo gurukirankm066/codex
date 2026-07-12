@@ -302,24 +302,24 @@ export default function AIChatBar() {
 
       {/* ── Input Bar ── */}
       <div
-        className="h-8 flex items-center gap-2 shrink-0"
+        className="h-9 flex items-center gap-2 shrink-0"
       >
-        <Sparkles className="size-3.5 text-emerald-500/70 shrink-0" />
+        <Sparkles className="size-4 text-emerald-500/70 shrink-0" />
         <input
           ref={inputRef}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Ask AI — cross-reference suspects, analyze patterns, query any case..."
+          placeholder="Ask CrimeSight AI — cross-reference suspects, analyze patterns..."
           disabled={sending}
-          className="flex-1 h-8 bg-[#111827] border border-white/[0.06] rounded-lg px-3 text-[13px] text-slate-200 placeholder:text-slate-500 outline-none focus:border-emerald-500/40 focus:shadow-[0_0_0_1px_rgba(16,185,129,0.15)] transition-all disabled:opacity-40"
+          className="flex-1 h-9 bg-[#111827] border border-white/[0.06] rounded-lg px-3 text-[13px] text-slate-200 placeholder:text-slate-500 outline-none focus:border-emerald-500/40 focus:shadow-[0_0_0_1px_rgba(16,185,129,0.15)] transition-all disabled:opacity-40"
         />
 
         <Button
           size="icon"
           onClick={handleSend}
           disabled={sending || !message.trim()}
-          className="h-8 w-8 bg-emerald-600 hover:bg-emerald-500 text-white shrink-0 disabled:opacity-30 rounded-lg"
+          className="h-9 w-9 bg-emerald-600 hover:bg-emerald-500 text-white shrink-0 disabled:opacity-30 rounded-lg"
         >
           <Send className="size-3.5" />
         </Button>
@@ -328,7 +328,7 @@ export default function AIChatBar() {
           size="icon"
           variant="ghost"
           onClick={toggleExpand}
-          className="h-8 w-8 text-slate-600 hover:text-slate-400 hover:bg-transparent shrink-0"
+          className="h-9 w-9 text-slate-600 hover:text-slate-400 hover:bg-transparent shrink-0"
         >
           {isExpanded ? (
             <ChevronDown className="size-3.5" />

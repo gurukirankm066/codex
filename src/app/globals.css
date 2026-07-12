@@ -481,10 +481,22 @@ body {
   50% { opacity: 0; }
 }
 
-/* ── Ticker ── */
+/* ── Ticker Scroll ── */
 
-.ticker-neon-border {
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+.ticker-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  animation: ticker-scroll 120s linear infinite;
+}
+
+.ticker-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes ticker-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
 }
 
 /* ── Alert Rows ── */
@@ -517,4 +529,40 @@ body {
 }
 .neon-button:hover::after {
   transform: rotate(45deg) translateY(0%);
+}
+
+/* ── Fix #11: Scrollbar polish already applied above ── */
+
+/* ── Fix #12: Global hover states for interactive elements ── */
+
+button:not([disabled]),
+a:not([disabled]) {
+  transition: all 0.15s ease;
+}
+
+/* ── Fix #13: Focus ring for keyboard navigation ── */
+
+button:focus-visible,
+input:focus-visible,
+[role="tab"]:focus-visible {
+  outline: 2px solid rgba(16, 185, 129, 0.4);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+
+/* ── Fix #14: Smoother transitions on glass-card ── */
+
+.glass-card {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.glass-card:hover {
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* ── Fix #15: Table row hover ── */
+
+.table-dossier tbody tr {
+  transition: background-color 0.15s ease;
 }

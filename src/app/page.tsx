@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Shield, BarChart3, TrendingUp, GitBranch, Target, FileText, Brain, Map,
-  Clock, Search, Bell, Mic, AlertTriangle
+  Search, Bell, Mic
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import CrimeMapTab from '@/components/crimesight/crime-map-tab'
@@ -211,23 +211,13 @@ export default function Home() {
 
             {/* Right: Actions */}
             <div className="flex items-center gap-1 shrink-0">
-              {/* Voice FIR */}
+              {/* Voice FIR — accessible via ⌘K */}
               <button
                 onClick={() => setShowVoiceFir(true)}
-                className="hidden md:flex items-center justify-center h-8 w-8 rounded-md text-slate-500 hover:text-emerald-400 hover:bg-white/[0.03] transition-colors"
+                className="hidden lg:flex items-center justify-center h-7 w-7 rounded-md text-slate-600 hover:text-emerald-400 hover:bg-white/[0.04] transition-colors"
                 aria-label="Voice FIR"
               >
-                <Mic className="size-3.5" />
-              </button>
-
-              {/* Intelligence Briefing */}
-              <button
-                onClick={() => setShowBriefing(true)}
-                className="flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[11px] text-amber-400 hover:text-amber-300 hover:bg-amber-500/5 transition-colors font-medium"
-                aria-label="Intelligence Briefing"
-              >
-                <Brain className="size-3.5" />
-                <span className="hidden lg:inline">Briefing</span>
+                <Mic className="size-3" />
               </button>
 
               {/* Alerts Bell */}
@@ -245,20 +235,17 @@ export default function Home() {
               {/* Search */}
               <button
                 onClick={() => setShowCommandPalette(prev => !prev)}
-                className="flex items-center justify-center h-8 w-8 rounded-md text-slate-500 hover:text-emerald-400 hover:bg-white/[0.03] transition-colors"
+                className="flex items-center justify-center h-7 w-7 rounded-md text-slate-500 hover:text-emerald-400 hover:bg-white/[0.04] transition-colors"
                 aria-label="Search"
               >
-                <Search className="size-3.5" />
+                <Search className="size-3" />
               </button>
 
               {/* Divider */}
-              <div className="w-px h-5 bg-white/[0.06] mx-0.5" />
+              <div className="w-px h-4 bg-white/[0.06] mx-0.5" />
 
-              {/* Clock + User */}
-              <div className="flex items-center gap-1.5">
-                <Clock className="size-3 text-slate-600" />
-                <span className="text-[11px] font-mono tabular-nums text-slate-400"><LiveClock /></span>
-              </div>
+              {/* Clock — subtle */}
+              <span className="hidden md:inline text-[10px] font-mono tabular-nums text-slate-500"><LiveClock /></span>
               {authUser && (
                 <Badge className="h-5 px-1.5 text-[9px] font-bold tracking-wider text-emerald-400/80 border-emerald-500/15 bg-emerald-500/5">
                   {authUser}
@@ -268,24 +255,47 @@ export default function Home() {
           </div>
         </header>
 
-        {/* ═══ LIVE ALERT STRIP ═══ */}
+        {/* ═══ LIVE FIR TICKER — Scrolling ═══ */}
         {tickerItems.length > 0 && (
-          <div className="shrink-0 flex items-center h-7 bg-[#060a12] border-b border-white/[0.04] px-4 lg:px-6 gap-3 overflow-x-auto">
-            <div className="flex items-center gap-1.5 shrink-0">
-              <AlertTriangle className="size-3 text-red-400" />
-              <span className="text-[10px] font-bold text-red-400 uppercase tracking-wider">Live</span>
+          <div className="hidden sm:flex shrink-0 items-center h-7 bg-[#060a12]/80 border-b border-white/[0.04] overflow-hidden select-none">
+            {/* Left label */}
+            <div className="flex items-center gap-1.5 shrink-0 px-4 lg:px-6">
+              <span className="relative flex size-1.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+                <span className="relative inline-flex rounded-full size-1.5 bg-red-500" />
+              </span>
+              <span className="text-[10px] font-bold text-red-400 uppercase tracking-wider">Live FIRs</span>
             </div>
-            <div className="flex items-center gap-4">
-              {tickerItems.slice(0, 5).map((item, i) => (
-                <span key={`${item.id}-${i}`} className="flex items-center gap-1.5 text-[11px] shrink-0">
-                  <span className={`size-1.5 rounded-full shrink-0 ${
-                    item.priority === 'Critical' ? 'bg-red-500' : item.priority === 'High' ? 'bg-amber-500' : 'bg-slate-500'
-                  }`} />
-                  <span className="text-slate-200 font-medium">{item.crimeType}</span>
-                  <span className="text-slate-600">—</span>
-                  <span className="text-slate-400">{item.district}</span>
-                </span>
-              ))}
+
+            {/* Scrolling track — content doubled for seamless loop */}
+            <div className="flex-1 overflow-hidden">
+              <div className="ticker-track">
+                {/* First copy */}
+                {tickerItems.map((item, i) => (
+                  <span key={`a-${item.id}-${i}`} className="flex items-center gap-1.5 px-4 text-[11px] shrink-0 border-l border-white/[0.04]">
+                    <span className={`size-1.5 rounded-full shrink-0 ${
+                      item.priority === 'Critical' ? 'bg-red-500' : item.priority === 'High' ? 'bg-amber-500' : 'bg-emerald-500/50'
+                    }`} />
+                    <span className="text-slate-200 font-medium">{item.crimeType}</span>
+                    <span className="text-slate-600">·</span>
+                    <span className="text-slate-400">{item.district}</span>
+                    <span className="text-slate-700 font-mono text-[10px]">{item.fir}</span>
+                  </span>
+                ))}
+                {/* Separator + Second copy for seamless loop */}
+                <span className="shrink-0 px-3 text-slate-700">│</span>
+                {tickerItems.map((item, i) => (
+                  <span key={`b-${item.id}-${i}`} className="flex items-center gap-1.5 px-4 text-[11px] shrink-0 border-l border-white/[0.04]">
+                    <span className={`size-1.5 rounded-full shrink-0 ${
+                      item.priority === 'Critical' ? 'bg-red-500' : item.priority === 'High' ? 'bg-amber-500' : 'bg-emerald-500/50'
+                    }`} />
+                    <span className="text-slate-200 font-medium">{item.crimeType}</span>
+                    <span className="text-slate-600">·</span>
+                    <span className="text-slate-400">{item.district}</span>
+                    <span className="text-slate-700 font-mono text-[10px]">{item.fir}</span>
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
         )}
@@ -357,27 +367,25 @@ export default function Home() {
           sourceCaseFir={dossierSourceFir}
         />
 
-        {/* ═══ FOOTER — Clean single row ═══ */}
-        <footer className="shrink-0 relative z-10 border-t border-white/[0.04] bg-[#060a12]/95 backdrop-blur-sm">
-          <div className="flex items-center gap-4 px-4 lg:px-6 h-10">
+        {/* ═══ FOOTER — AI Chat Prominent ═══ */}
+        <footer className="shrink-0 relative z-10 border-t border-white/[0.06] bg-[#060a12]/95 backdrop-blur-sm">
+          <div className="flex items-center gap-3 px-4 lg:px-6 h-11">
             {/* Left: Status */}
             <div className="flex items-center gap-2 shrink-0">
               <span className="relative flex size-1.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-50" />
                 <span className="relative inline-flex rounded-full size-1.5 bg-emerald-500" />
               </span>
-              <span className="text-[10px] text-slate-500">SCRB Online</span>
-              <span className="text-[10px] text-slate-700">·</span>
-              <span className="text-[10px] text-emerald-500/60">RESTRICTED</span>
+              <span className="text-[10px] text-slate-500 hidden sm:inline">SCRB Online</span>
             </div>
 
             {/* Center: AI Chat — the star of the footer */}
-            <div className="flex-1 max-w-xl mx-auto">
+            <div className="flex-1 max-w-2xl mx-auto">
               <AIChatBar />
             </div>
 
             {/* Right: Sync */}
-            <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+            <div className="hidden md:flex items-center gap-1.5 shrink-0">
               <span className="text-[10px] text-slate-600">Synced just now</span>
             </div>
           </div>
