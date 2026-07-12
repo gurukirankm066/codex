@@ -386,8 +386,8 @@ export default function DashboardTab() {
           {pipelineData.map((stage, i) => (
             <div key={stage.label}>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[11px] text-slate-400">{stage.label}</span>
-                <span className="text-[11px] font-bold tabular-nums" style={{ color: stage.color }}>{stage.count}</span>
+                <span className="text-[12px] text-slate-400">{stage.label}</span>
+                <span className="text-[12px] font-bold tabular-nums" style={{ color: stage.color }}>{stage.count}</span>
               </div>
               <div className="h-5 rounded-md overflow-hidden bg-white/[0.04] relative">
                 <motion.div
@@ -465,7 +465,7 @@ export default function DashboardTab() {
 
   // Render
   return (
-    <div className="flex flex-col gap-6 ops-atmosphere">
+    <div className="flex flex-col gap-8 ops-atmosphere">
       {/* ── Section Label ── */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
@@ -497,13 +497,13 @@ export default function DashboardTab() {
         variants={sectionFade}
         initial="hidden"
         animate="show"
-        className="grid grid-cols-1 lg:grid-cols-3 gap-4"
+        className="grid grid-cols-1 lg:grid-cols-3 gap-6"
       >
         {/* Threat Assessment */}
-        <div className="glass-card p-4 lg:col-span-1 flex flex-col items-center justify-center">
+        <div className="glass-card p-5 lg:col-span-1 flex flex-col items-center justify-center">
           <span className="text-[10px] text-slate-500 uppercase tracking-wider mb-3">Threat Index</span>
           <span
-            className="text-2xl font-bold tabular-nums"
+            className="text-[28px] font-bold tabular-nums"
             style={{ color: threatLevel.color }}
           >
             {displayedScore}
@@ -521,20 +521,29 @@ export default function DashboardTab() {
         </div>
 
         {/* Intelligence Brief */}
-        <div className="glass-card p-4 lg:col-span-2 flex flex-col">
-          <div className="flex items-center gap-2 mb-3">
+        <div className="glass-card p-5 lg:col-span-2 flex flex-col">
+          <div className="flex items-center gap-2 mb-4">
             <Brain className="size-3.5 text-emerald-400" />
-            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
+            <span className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">
               SCRB DAILY BRIEF
             </span>
           </div>
-          <div className="flex-1 flex items-start">
-            <p className="text-[13px] text-slate-300 leading-relaxed">
-              {displayedBrief}
-            </p>
-          </div>
-          <div className="flex items-center gap-1.5 mt-3 pt-2 border-t border-white/[0.04]">
-            <span className="text-[9px] text-slate-600">Operational Briefing \u2014 Prepared by SCRB Intelligence Cell</span>
+          <ul className="space-y-2.5">
+            <li className="flex items-start gap-2 text-[12px] text-slate-300 leading-relaxed">
+              <span className="size-1.5 rounded-full bg-amber-400 mt-1.5 shrink-0" />
+              <span><strong className="text-white">Bengaluru Urban:</strong> 8 high-priority FIRs pending (FIR/2025/KSP/0147–0154). SP Office directed CI Priya Sharma to expedite.</span>
+            </li>
+            <li className="flex items-start gap-2 text-[12px] text-slate-300 leading-relaxed">
+              <span className="size-1.5 rounded-full bg-red-400 mt-1.5 shrink-0" />
+              <span><strong className="text-white">Chain Snatching Ring:</strong> Active in Majestic–Shivajinagar corridor — 5 linked FIRs, 2 repeat offenders absconding.</span>
+            </li>
+            <li className="flex items-start gap-2 text-[12px] text-slate-300 leading-relaxed">
+              <span className="size-1.5 rounded-full bg-emerald-400 mt-1.5 shrink-0" />
+              <span><strong className="text-white">Traffic Enforcement:</strong> Road accidents up 12% this quarter — recommend intensified enforcement on NH-4.</span>
+            </li>
+          </ul>
+          <div className="flex items-center gap-1.5 mt-4 pt-3 border-t border-white/[0.04]">
+            <span className="text-[10px] text-slate-500">Operational Briefing — SCRB Intelligence Cell</span>
           </div>
         </div>
       </motion.div>
@@ -544,7 +553,7 @@ export default function DashboardTab() {
         variants={cardContainer}
         initial="hidden"
         animate="show"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-4"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-5"
       >
         {kpis.map((kpi) => {
           const Icon = kpi.icon
@@ -553,18 +562,18 @@ export default function DashboardTab() {
             <motion.div
               key={kpi.label}
               variants={cardItem}
-              className="glass-card p-4"
+              className="glass-card p-5"
             >
-              <div className={`group cursor-default border-l-2 ${kpi.accentColor}`}>
+              <div className={`border-l-2 ${kpi.accentColor}`}>
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-[9px] uppercase tracking-wider text-slate-500 font-medium">
+                  <span className="text-[10px] uppercase tracking-wider text-slate-500 font-medium">
                     {kpi.label}
                   </span>
                   <div className={`w-7 h-7 rounded-md flex items-center justify-center ${kpi.accentBg}`}>
                     <Icon className={`size-3.5 ${kpi.iconColor}`} />
                   </div>
                 </div>
-                <p className={`stat-value text-2xl leading-none mb-2 ${kpi.iconColor}`}>
+                <p className={`stat-value text-[22px] leading-none mb-2 ${kpi.iconColor}`}>
                   {kpi.value.toLocaleString('en-IN')}
                 </p>
                 <div className="flex items-end justify-between">
@@ -599,7 +608,7 @@ export default function DashboardTab() {
         <div className="glass-card p-4">
           <div className="flex items-center gap-2 mb-3">
             <Sun className="size-3.5 text-emerald-400" />
-            <span className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">Morning Intelligence Brief</span>
+            <span className="text-[13px] font-semibold text-emerald-400 uppercase tracking-wider">Morning Intelligence Brief</span>
             <span className="text-[10px] text-slate-500 ml-auto tabular-nums">
               {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}, 08:00 hrs
             </span>
@@ -610,62 +619,62 @@ export default function DashboardTab() {
             {/* Overnight Incidents */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[11px] font-semibold text-slate-300">OVERNIGHT INCIDENTS <span className="text-slate-500 font-normal">(22:00–06:00 hrs)</span></span>
+                <span className="text-[13px] font-semibold text-slate-300">OVERNIGHT INCIDENTS <span className="text-slate-500 font-normal">(22:00–06:00 hrs)</span></span>
                 <span className="text-[10px] text-slate-400">7 incidents <span className="text-emerald-400">│ 0 critical</span></span>
               </div>
               <div className="space-y-1.5 pl-1">
                 <div className="border-l-2 border-l-slate-500/40 pl-2.5 py-1 rounded-r">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[11px] font-medium text-slate-300 tabular-nums">02:14 hrs</span>
-                    <span className="text-[11px] font-semibold text-white">Road Accident</span>
-                    <span className="text-[11px] text-slate-500">·</span>
-                    <span className="text-[11px] text-slate-400">NH-4, Tumakuru</span>
+                    <span className="text-[12px] font-medium text-slate-300 tabular-nums">02:14 hrs</span>
+                    <span className="text-[12px] font-semibold text-white">Road Accident</span>
+                    <span className="text-[12px] text-slate-500">·</span>
+                    <span className="text-[12px] text-slate-400">NH-4, Tumakuru</span>
                   </div>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className="font-mono text-[11px] text-emerald-400">FIR/2025/TKR/0231</span>
+                    <span className="font-mono text-[12px] text-emerald-400">FIR/2025/TKR/0231</span>
                     <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">Closed</span>
                   </div>
-                  <p className="text-[11px] text-slate-500 mt-0.5">Drunk driver arrested by Highway Patrol.</p>
+                  <p className="text-[12px] text-slate-500 mt-0.5">Drunk driver arrested by Highway Patrol.</p>
                 </div>
                 <div className="border-l-2 border-l-amber-500/50 pl-2.5 py-1 rounded-r">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[11px] font-medium text-slate-300 tabular-nums">03:47 hrs</span>
-                    <span className="text-[11px] font-semibold text-white">Burglary</span>
-                    <span className="text-[11px] text-slate-500">·</span>
-                    <span className="text-[11px] text-slate-400">4th Cross, Jayanagar, Bengaluru Urban</span>
+                    <span className="text-[12px] font-medium text-slate-300 tabular-nums">03:47 hrs</span>
+                    <span className="text-[12px] font-semibold text-white">Burglary</span>
+                    <span className="text-[12px] text-slate-500">·</span>
+                    <span className="text-[12px] text-slate-400">4th Cross, Jayanagar, Bengaluru Urban</span>
                   </div>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className="font-mono text-[11px] text-emerald-400">FIR/2025/BLR/1874</span>
+                    <span className="font-mono text-[12px] text-emerald-400">FIR/2025/BLR/1874</span>
                     <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/20">Investigation</span>
                   </div>
-                  <p className="text-[11px] text-slate-500 mt-0.5">CCTV footage under analysis.</p>
+                  <p className="text-[12px] text-slate-500 mt-0.5">CCTV footage under analysis.</p>
                 </div>
                 <div className="border-l-2 border-l-amber-500/50 pl-2.5 py-1 rounded-r">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[11px] font-medium text-slate-300 tabular-nums">05:20 hrs</span>
-                    <span className="text-[11px] font-semibold text-white">Theft</span>
-                    <span className="text-[11px] text-slate-500">·</span>
-                    <span className="text-[11px] text-slate-400">Bus Stand Area, Mysuru</span>
+                    <span className="text-[12px] font-medium text-slate-300 tabular-nums">05:20 hrs</span>
+                    <span className="text-[12px] font-semibold text-white">Theft</span>
+                    <span className="text-[12px] text-slate-500">·</span>
+                    <span className="text-[12px] text-slate-400">Bus Stand Area, Mysuru</span>
                   </div>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className="font-mono text-[11px] text-emerald-400">FIR/2025/MYS/0912</span>
+                    <span className="font-mono text-[12px] text-emerald-400">FIR/2025/MYS/0912</span>
                     <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/20">Open</span>
                   </div>
-                  <p className="text-[11px] text-slate-500 mt-0.5">Victim: tourist, passport and cash stolen.</p>
+                  <p className="text-[12px] text-slate-500 mt-0.5">Victim: tourist, passport and cash stolen.</p>
                 </div>
               </div>
             </div>
 
             {/* Priority Actions */}
             <div>
-              <span className="text-[11px] font-semibold text-slate-300">PRIORITY ACTIONS FOR SPs</span>
+              <span className="text-[13px] font-semibold text-slate-300">PRIORITY ACTIONS FOR SPs</span>
               <div className="space-y-2 mt-1.5 pl-1">
                 <button onClick={() => navigateToArcCases('kalaburagi-murder-series')} className="flex items-start gap-2 text-left w-full hover:bg-white/[0.02] -mx-1 px-2 py-1.5 rounded transition-colors">
                   <span className="text-red-400 text-[10px] mt-1.5 shrink-0">●</span>
                   <div className="flex-1 min-w-0">
                     <p className="text-[12px] font-semibold text-slate-200">SP Kalaburagi</p>
                     <div className="flex items-center justify-between gap-2 mt-0.5">
-                      <p className="text-[11px] text-slate-400">Third homicide in 47 days · AFIS match confirmed</p>
+                      <p className="text-[12px] text-slate-400">Third homicide in 47 days · AFIS match confirmed</p>
                       <span className="shrink-0 text-[10px] font-medium text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 px-2 py-0.5 rounded transition-colors">View Cases →</span>
                     </div>
                   </div>
@@ -675,7 +684,7 @@ export default function DashboardTab() {
                   <div className="flex-1 min-w-0">
                     <p className="text-[12px] font-semibold text-slate-200">SP Dakshina Kannada</p>
                     <div className="flex items-center justify-between gap-2 mt-0.5">
-                      <p className="text-[11px] text-slate-400">Arms seizure linked to Operation Black Lotus · Suspect fled towards Udupi</p>
+                      <p className="text-[12px] text-slate-400">Arms seizure linked to Operation Black Lotus · Suspect fled towards Udupi</p>
                       <span className="shrink-0 text-[10px] font-medium text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 px-2 py-0.5 rounded transition-colors">View Cases →</span>
                     </div>
                   </div>
@@ -685,7 +694,7 @@ export default function DashboardTab() {
                   <div className="flex-1 min-w-0">
                     <p className="text-[12px] font-semibold text-slate-200">SP Bengaluru</p>
                     <div className="flex items-center justify-between gap-2 mt-0.5">
-                      <p className="text-[11px] text-slate-400">Majestic chain-snatching ring · Vehicle KA-01-EJ-4521 last seen near KR Market</p>
+                      <p className="text-[12px] text-slate-400">Majestic chain-snatching ring · Vehicle KA-01-EJ-4521 last seen near KR Market</p>
                       <span className="shrink-0 text-[10px] font-medium text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 px-2 py-0.5 rounded transition-colors">View Cases →</span>
                     </div>
                   </div>
@@ -716,7 +725,7 @@ export default function DashboardTab() {
       >
         <div className="flex items-center gap-2">
           <Crosshair className="size-3.5 text-red-400" />
-          <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Active Operations Status</span>
+          <span className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">Active Operations Status</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {DEMO_NARRATIVE_ARCS.map((arc) => {
@@ -736,7 +745,7 @@ export default function DashboardTab() {
                 className={`glass-card p-3 text-left border-t-2 ${borderColor} ${isCritical ? 'animate-pulse' : ''}`}
               >
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-[11px] font-semibold text-slate-200 truncate">{arc.name}</span>
+                  <span className="text-[12px] font-semibold text-slate-200 truncate">{arc.name}</span>
                   <span className={`text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0 ${badgeColor}`}>
                     {statusLabel}
                   </span>
@@ -778,7 +787,7 @@ export default function DashboardTab() {
         <div className="glass-card p-4">
           <div className="flex items-center gap-2 mb-3">
             <Users className="size-3.5 text-slate-400" />
-            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">District SP Scorecard</span>
+            <span className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">District SP Scorecard</span>
           </div>
           <div className="overflow-x-auto max-h-80 overflow-y-auto">
             <table className="table-dossier w-full">
@@ -812,16 +821,16 @@ export default function DashboardTab() {
                       <td className="py-2 pr-4">
                         <button
                           onClick={() => navigateToDistrict(row.district)}
-                          className="text-[11px] text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer hover:underline"
+                          className="text-[12px] text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer hover:underline"
                         >
                           {row.district}
                         </button>
                       </td>
-                      <td className="py-2 pr-4 text-[11px] text-slate-400 hidden sm:table-cell">{row.sp}</td>
-                      <td className="py-2 px-2 text-[11px] text-slate-300 text-right tabular-nums">{row.firs.toLocaleString('en-IN')}</td>
-                      <td className={`py-2 px-2 text-[11px] text-right tabular-nums ${openHigh ? 'text-amber-400 font-medium' : 'text-slate-300'}`}>{row.open.toLocaleString('en-IN')}</td>
-                      <td className="py-2 px-2 text-[11px] text-slate-300 text-right tabular-nums hidden md:table-cell">{row.disposed.toLocaleString('en-IN')}</td>
-                      <td className={`py-2 px-2 text-[11px] text-right tabular-nums font-medium ${closureColor}`}>{row.closure}%</td>
+                      <td className="py-2 pr-4 text-[12px] text-slate-400 hidden sm:table-cell">{row.sp}</td>
+                      <td className="py-2 px-2 text-[12px] text-slate-300 text-right tabular-nums">{row.firs.toLocaleString('en-IN')}</td>
+                      <td className={`py-2 px-2 text-[12px] text-right tabular-nums ${openHigh ? 'text-amber-400 font-medium' : 'text-slate-300'}`}>{row.open.toLocaleString('en-IN')}</td>
+                      <td className="py-2 px-2 text-[12px] text-slate-300 text-right tabular-nums hidden md:table-cell">{row.disposed.toLocaleString('en-IN')}</td>
+                      <td className={`py-2 px-2 text-[12px] text-right tabular-nums font-medium ${closureColor}`}>{row.closure}%</td>
                       <td className={`py-2 pl-2 text-right tabular-nums ${trendColor}`}>
                         {trendArrow} {row.trend}
                       </td>
@@ -839,13 +848,12 @@ export default function DashboardTab() {
         variants={sectionFade}
         initial="hidden"
         animate="show"
-        className="grid grid-cols-1 lg:grid-cols-2 gap-4"
+        className="grid grid-cols-1 lg:grid-cols-2 gap-6"
       >
-        {/* Severity Donut */}
-        <div className="glass-card p-4">
+        <div className="glass-card p-5">
           <div className="flex items-center gap-2 mb-4">
             <AlertTriangle className="size-3.5 text-red-400" />
-            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Case Severity</span>
+            <span className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">Case Severity</span>
           </div>
           <div className="flex items-center gap-6">
             <div className="w-32 h-32 shrink-0">
@@ -873,7 +881,7 @@ export default function DashboardTab() {
                 <div key={s.name} className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full" style={{ backgroundColor: s.color }} />
-                    <span className="text-[11px] text-slate-400">{s.name}</span>
+                    <span className="text-[12px] text-slate-400">{s.name}</span>
                   </div>
                   <span className="text-[12px] font-bold text-white tabular-nums">{s.value}</span>
                 </div>
@@ -890,14 +898,14 @@ export default function DashboardTab() {
         <div className="glass-card p-4">
           <div className="flex items-center gap-2 mb-4">
             <Activity className="size-3.5 text-emerald-400" />
-            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Case Pipeline</span>
+            <span className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">Case Pipeline</span>
           </div>
           {renderPipeline()}
         </div>
       </motion.div>
 
       {/* ── Two-column: Alerts + District Overview ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* ── Recent Alerts Feed ── */}
         <motion.div
           variants={sectionFade}
@@ -907,7 +915,7 @@ export default function DashboardTab() {
         >
           <div className="px-4 py-3 border-b border-white/[0.04] flex items-center gap-2">
             <AlertTriangle className="size-3.5 text-amber-400" />
-            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
+            <span className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">
               Recent Alerts
             </span>
             <Badge className="ml-auto h-4 px-1.5 text-[9px] font-bold bg-white/[0.06] text-slate-400 border-white/[0.08]">
@@ -918,7 +926,7 @@ export default function DashboardTab() {
             {allAlerts.length === 0 && (
               <div className="flex flex-col items-center justify-center py-12 text-slate-600">
                 <AlertTriangle className="size-5 mb-2 opacity-40" />
-                <p className="text-[11px]">No recent alerts</p>
+                <p className="text-[12px]">No recent alerts</p>
               </div>
             )}
             <div className="divide-y divide-white/[0.03]">
@@ -939,7 +947,7 @@ export default function DashboardTab() {
                       <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                         <button
                           onClick={() => navigateToFir(alert.id)}
-                          className="text-[11px] font-mono font-medium text-emerald-400 hover:text-emerald-300 hover:underline underline-offset-2 transition-colors"
+                          className="text-[12px] font-mono font-medium text-emerald-400 hover:text-emerald-300 hover:underline underline-offset-2 transition-colors"
                         >
                           {alert.fir}
                         </button>
@@ -949,7 +957,7 @@ export default function DashboardTab() {
                           {alert.priority}
                         </Badge>
                       </div>
-                      <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
+                      <div className="flex items-center gap-1.5 text-[12px] text-slate-500">
                         <span>{alert.crimeType}</span>
                         <span className="text-slate-700">·</span>
                         <button
@@ -980,7 +988,7 @@ export default function DashboardTab() {
         >
           <div className="flex items-center gap-2 mb-4">
             <MapPin className="size-3.5 text-emerald-400" />
-            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
+            <span className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">
               District Overview
             </span>
             <span className="text-[9px] text-slate-600 ml-auto uppercase tracking-wider">Top 5</span>
@@ -1002,12 +1010,12 @@ export default function DashboardTab() {
                       </span>
                       <button
                         onClick={() => navigateToDistrict(dist.name)}
-                        className="text-[11px] text-slate-300 font-medium truncate max-w-[140px] hover:text-emerald-400 transition-colors text-left"
+                        className="text-[12px] text-slate-300 font-medium truncate max-w-[140px] hover:text-emerald-400 transition-colors text-left"
                       >
                         {dist.name}
                       </button>
                     </div>
-                    <span className="text-[11px] text-slate-400 tabular-nums font-semibold">
+                    <span className="text-[12px] text-slate-400 tabular-nums font-semibold">
                       {dist.cases.toLocaleString('en-IN')}
                     </span>
                   </div>
@@ -1040,7 +1048,7 @@ export default function DashboardTab() {
         >
           <div className="flex items-center gap-2 mb-3">
             <Database className="size-3.5 text-emerald-400" />
-            <h3 className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">
+            <h3 className="text-[13px] font-semibold text-emerald-400 uppercase tracking-wider">
               KSP CCTNS Intelligence Layer
             </h3>
             <Badge className="h-4 px-1.5 text-[9px] bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
@@ -1061,16 +1069,16 @@ export default function DashboardTab() {
                     <Icon className={`size-3.5 ${m.color}`} />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[9px] text-slate-500 uppercase tracking-wider font-medium">{m.label}</p>
+                    <p className="text-[10px] text-slate-500 uppercase tracking-wider font-medium">{m.label}</p>
                     <p className={`text-[15px] font-bold tabular-nums ${m.color}`}>{m.value.toLocaleString('en-IN')}</p>
-                    <span className="text-[9px] text-emerald-400/80 tabular-nums">{m.delta}</span>
+                    <span className="text-[10px] text-emerald-400/80 tabular-nums">{m.delta}</span>
                   </div>
                 </div>
               )
             })}
           </div>
           <div className="mt-3 pt-3 border-t border-white/[0.04]">
-            <p className="text-[9px] text-slate-500 uppercase tracking-wider mb-2">Top Districts by Case Volume</p>
+            <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-2">Top Districts by Case Volume</p>
             {(() => {
               const top5 = Object.entries(KSP_DISTRICT_STATS)
                 .map(([district, stats]) => ({ district, totalCases: stats.total, activeCases: stats.open, criticalCases: stats.critical }))
@@ -1082,7 +1090,7 @@ export default function DashboardTab() {
                 <div className="space-y-2">
                   {top5.map((d, i) => (
                     <div key={d.district} className="flex items-center gap-3">
-                      <span className="text-[10px] text-slate-400 w-28 truncate shrink-0">{d.district}</span>
+                      <span className="text-[12px] text-slate-400 w-28 truncate shrink-0">{d.district}</span>
                       <div className="flex-1 h-3 rounded-sm bg-white/[0.04] overflow-hidden">
                         <motion.div
                           className="h-full rounded-sm"
@@ -1092,7 +1100,7 @@ export default function DashboardTab() {
                           transition={{ delay: 0.4 + i * 0.08, duration: 0.5, ease: 'easeOut' }}
                         />
                       </div>
-                      <span className="text-[10px] font-bold text-slate-300 tabular-nums w-6 text-right shrink-0">{d.totalCases}</span>
+                      <span className="text-[12px] font-bold text-slate-300 tabular-nums w-6 text-right shrink-0">{d.totalCases}</span>
                     </div>
                   ))}
                 </div>
@@ -1110,7 +1118,7 @@ export default function DashboardTab() {
         >
           <div className="flex items-center gap-2 mb-3">
             <Cloud className="size-3.5 text-emerald-400" />
-            <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
+            <span className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">
               Cloud Infrastructure
             </span>
             <span className="ml-auto text-[9px] font-mono text-emerald-500/70 uppercase tracking-wider flex items-center gap-1">

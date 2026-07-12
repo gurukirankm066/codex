@@ -1043,3 +1043,22 @@ Stage Summary:
 - LOW: Intelligence Briefing step labels renamed to police-intelligence language
 - LOW: AI Chat bar enhanced with Sparkles icon, better placeholder, focus glow ring
 - VLM verified: All 4 high-severity fixes confirmed working (YES on all checks)
+
+---
+Task ID: trends-tab-visual-cleanup
+Agent: Sub-agent (general-purpose)
+Task: Fix trends-tab visual cleanup (Fix 9 — stat card icons, spacing, visual hierarchy)
+
+Work Log:
+- Read trends-tab.tsx (262 lines)
+- Changed 4 StatCard icon background colors to unified bg-emerald-500/10 (was: bg-red-500/20, bg-amber-500/20, bg-emerald-500/20, bg-cyan-500/20)
+- Changed stat cards grid from gap-3 to gap-4
+- Added space-y-6 to main return div
+- Changed sub-tab button text from text-[11px] to text-[12px]
+- Changed all 4 chart container h3 titles from text-xs to text-[13px]
+
+Stage Summary:
+- 11 targeted edits applied, all visual-only (no logic changes)
+- Emerald theme now unified across all stat card icon backgrounds
+- Improved vertical spacing and sub-tab readability
+
