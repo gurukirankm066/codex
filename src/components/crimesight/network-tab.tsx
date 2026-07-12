@@ -1380,7 +1380,7 @@ function NetworkGraphPanel() {
   const linkCount = visibleLinks.length
 
   return (
-    <div className="relative" style={{ height: 'calc(100vh - 18rem)' }}>
+    <div className="relative min-h-[400px]" style={{ height: 'calc(100vh - 18rem)' }}>
       {/* ── Search Bar ── */}
       <div className="graph-overlay absolute top-3 left-3 z-30 w-72">
         <div className="relative">
@@ -1855,10 +1855,10 @@ function CrimeNetworksPanel({ clusters }: { clusters: CrimeCluster[] }) {
   const maxCases = Math.max(...clusters.map(c => c.caseCount), 1)
   return (
     <div>
-      <div className="section-header flex items-center gap-2">
+      <h3 className="section-header text-[13px] font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2">
         <Users className="w-3.5 h-3.5 text-emerald-500" />
         Crime Type Clusters
-      </div>
+      </h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-h-96 overflow-y-auto custom-scrollbar pr-1">
         {clusters.map((cluster, i) => {
           const pct = Math.round((cluster.caseCount / maxCases) * 100)
@@ -1908,7 +1908,7 @@ function RepeatOffendersPanel({ offenders }: { offenders: RepeatOffenderRow[] })
   }, [offenders, search])
   return (
     <div>
-      <div className="section-header flex items-center gap-2">
+      <h3 className="section-header text-[13px] font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2">
         <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
         <span>Flagged Repeat Offenders</span>
         {KSP_REPEAT_OFFENDERS.length > 0 && (
@@ -1917,7 +1917,7 @@ function RepeatOffendersPanel({ offenders }: { offenders: RepeatOffenderRow[] })
             {KSP_REPEAT_OFFENDERS.length} identified from {KSP_CASES.length} SCRB records
           </Badge>
         )}
-      </div>
+      </h3>
       <div className="relative mb-4 max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name, crime type, or district..."
@@ -1971,7 +1971,7 @@ function RepeatOffendersPanel({ offenders }: { offenders: RepeatOffenderRow[] })
 function LinkedCasesPanel({ entries }: { entries: LinkedCaseEntry[] }) {
   return (
     <div>
-      <div className="section-header flex items-center gap-2"><Link2 className="w-3.5 h-3.5 text-cyan-500" />Accused Linked to Multiple FIRs</div>
+      <h3 className="section-header text-[13px] font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2"><Link2 className="w-3.5 h-3.5 text-cyan-500" />Accused Linked to Multiple FIRs</h3>
       <div className="max-h-96 overflow-y-auto custom-scrollbar pr-1 space-y-4">
         {entries.map((entry, i) => (
           <motion.div key={entry.suspectName} {...FADE_UP} transition={{ duration: 0.25, delay: i * 0.04 }} className="glass-card p-4">
@@ -2011,7 +2011,7 @@ function LinkedCasesPanel({ entries }: { entries: LinkedCaseEntry[] }) {
 function CrossDistrictPanel({ entries }: { entries: CrossDistrictEntry[] }) {
   return (
     <div>
-      <div className="section-header flex items-center gap-2"><MapPin className="w-3.5 h-3.5 text-rose-500" />Accused Operating Across Multiple Districts</div>
+      <h3 className="section-header text-[13px] font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2"><MapPin className="w-3.5 h-3.5 text-rose-500" />Accused Operating Across Multiple Districts</h3>
       <div className="max-h-96 overflow-y-auto custom-scrollbar pr-1 space-y-4">
         {entries.map((entry, i) => (
           <motion.div key={entry.suspectName} {...FADE_UP} transition={{ duration: 0.25, delay: i * 0.04 }} className="glass-card p-4">
@@ -2084,7 +2084,7 @@ function KSPIntelligencePanel({
     <div className="space-y-6">
       {/* ── Repeat Offenders Section ── */}
       <div>
-        <div className="section-header flex items-center justify-between">
+        <h3 className="section-header text-[13px] font-semibold text-slate-300 uppercase tracking-wider flex items-center justify-between">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
             <span>SCRB-Cross-Referenced Repeat Offenders</span>
@@ -2092,7 +2092,7 @@ function KSPIntelligencePanel({
           <Badge variant="outline" className="text-[10px] bg-red-500/10 text-red-400 border-red-500/20">
             {offenders.length} identified from {KSP_CASES.length} SCRB records
           </Badge>
-        </div>
+        </h3>
         <p className="text-[11px] text-slate-500 mb-3">
           Cross-referenced via CCTNS fingerprint &amp; phone-number matching across all Karnataka districts. Click any card to locate linked cases on the graph.
         </p>
@@ -2105,7 +2105,7 @@ function KSPIntelligencePanel({
             className="pl-9 h-8 text-[12px] bg-white/[0.03] border-white/[0.06] placeholder:text-muted-foreground/60"
           />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 max-h-[420px] overflow-y-auto custom-scrollbar pr-1">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[420px] overflow-y-auto custom-scrollbar pr-1">
           {topOffenders.map((offender, i) => {
             const isHighRisk = offender.totalCases > 2
             return (
@@ -2157,7 +2157,7 @@ function KSPIntelligencePanel({
 
       {/* ── Spatial Clusters Section ── */}
       <div>
-        <div className="section-header flex items-center justify-between">
+        <h3 className="section-header text-[13px] font-semibold text-slate-300 uppercase tracking-wider flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Radio className="w-3.5 h-3.5 text-cyan-400" />
             <span>Spatial Crime Clusters</span>
@@ -2165,7 +2165,7 @@ function KSPIntelligencePanel({
           <Badge variant="outline" className="text-[10px] bg-cyan-500/10 text-cyan-400 border-cyan-500/20">
             {clusters.length} clusters
           </Badge>
-        </div>
+        </h3>
         <p className="text-[11px] text-slate-500 mb-3">
           Geospatial concentration analysis — same district + offence type with 3+ FIRs indicates organised or recurring activity.
         </p>
@@ -2282,7 +2282,7 @@ export default function NetworkTab() {
       {/* ── Section Label ── */}
       <div className="flex items-center gap-2.5 flex-wrap">
         <GitBranch className="size-4 text-emerald-400" />
-        <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">
+        <h2 className="text-sm font-semibold text-slate-300 tracking-[0.1em] uppercase">
           Link Analysis — SCRB Association Mapping
         </h2>
         <Badge className="h-5 px-2 text-[9px] font-bold tracking-wider bg-emerald-500/15 text-emerald-400 border-emerald-500/30 flex items-center gap-1.5">

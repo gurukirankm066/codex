@@ -118,6 +118,9 @@ body {
   background: transparent;
 }
 
+/* ── Minimum readable text size: 11px for body text. Captions/metadata may go to 10px.
+     Avoid anything below 9px except for truly decorative elements. ── */
+
 /* ── Glass Card — unified style ── */
 
 .glass-card {
@@ -136,6 +139,21 @@ body {
 
 .glass-card:hover {
   border-color: rgba(255, 255, 255, 0.09);
+}
+
+/* ── Glass Card Inner (for nested/inner cards) ── */
+
+.glass-card-inner {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.glass-card-inner:hover {
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.15);
 }
 
 /* ── Holo Card (kept for compatibility, rendered as standard card) ── */
@@ -559,6 +577,24 @@ input:focus-visible,
 .glass-card:hover {
   border-color: rgba(255, 255, 255, 0.1);
   box-shadow: 0 1px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* ── Mobile Scroll Hint ── */
+
+.scroll-hint-right {
+  position: relative;
+}
+
+.scroll-hint-right::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 32px;
+  background: linear-gradient(to left, #0a0f1a, transparent);
+  pointer-events: none;
+  z-index: 10;
 }
 
 /* ── Fix #15: Table row hover ── */

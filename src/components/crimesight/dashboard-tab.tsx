@@ -465,7 +465,7 @@ export default function DashboardTab() {
 
   // Render
   return (
-    <div className="flex flex-col gap-8 ops-atmosphere">
+    <div className="flex flex-col gap-6 ops-atmosphere">
       {/* ── Section Label ── */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
@@ -524,9 +524,9 @@ export default function DashboardTab() {
         <div className="glass-card p-5 lg:col-span-2 flex flex-col">
           <div className="flex items-center gap-2 mb-4">
             <Brain className="size-3.5 text-emerald-400" />
-            <span className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">
+            <h3 className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">
               SCRB DAILY BRIEF
-            </span>
+            </h3>
           </div>
           <ul className="space-y-2.5">
             <li className="flex items-start gap-2 text-[12px] text-slate-300 leading-relaxed">
@@ -553,7 +553,7 @@ export default function DashboardTab() {
         variants={cardContainer}
         initial="hidden"
         animate="show"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-5"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-4"
       >
         {kpis.map((kpi) => {
           const Icon = kpi.icon
@@ -573,7 +573,7 @@ export default function DashboardTab() {
                     <Icon className={`size-3.5 ${kpi.iconColor}`} />
                   </div>
                 </div>
-                <p className={`stat-value text-[22px] leading-none mb-2 ${kpi.iconColor}`}>
+                <p className={`stat-value text-[24px] leading-none mb-2 ${kpi.iconColor}`}>
                   {kpi.value.toLocaleString('en-IN')}
                 </p>
                 <div className="flex items-end justify-between">
@@ -605,10 +605,10 @@ export default function DashboardTab() {
         initial="hidden"
         animate="show"
       >
-        <div className="glass-card p-4">
+        <div className="glass-card p-4" role="region" aria-label="Morning Intelligence Brief">
           <div className="flex items-center gap-2 mb-3">
             <Sun className="size-3.5 text-emerald-400" />
-            <span className="text-[13px] font-semibold text-emerald-400 uppercase tracking-wider">Morning Intelligence Brief</span>
+            <h3 className="text-[13px] font-semibold text-emerald-400 uppercase tracking-wider">Morning Intelligence Brief</h3>
             <span className="text-[10px] text-slate-500 ml-auto tabular-nums">
               {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}, 08:00 hrs
             </span>
@@ -619,7 +619,7 @@ export default function DashboardTab() {
             {/* Overnight Incidents */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[13px] font-semibold text-slate-300">OVERNIGHT INCIDENTS <span className="text-slate-500 font-normal">(22:00–06:00 hrs)</span></span>
+                <h4 className="text-[13px] font-semibold text-slate-300">OVERNIGHT INCIDENTS <span className="text-slate-500 font-normal">(22:00–06:00 hrs)</span></h4>
                 <span className="text-[10px] text-slate-400">7 incidents <span className="text-emerald-400">│ 0 critical</span></span>
               </div>
               <div className="space-y-1.5 pl-1">
@@ -667,7 +667,7 @@ export default function DashboardTab() {
 
             {/* Priority Actions */}
             <div>
-              <span className="text-[13px] font-semibold text-slate-300">PRIORITY ACTIONS FOR SPs</span>
+              <h4 className="text-[13px] font-semibold text-slate-300">PRIORITY ACTIONS FOR SPs</h4>
               <div className="space-y-2 mt-1.5 pl-1">
                 <button onClick={() => navigateToArcCases('kalaburagi-murder-series')} className="flex items-start gap-2 text-left w-full hover:bg-white/[0.02] -mx-1 px-2 py-1.5 rounded transition-colors">
                   <span className="text-red-400 text-[10px] mt-1.5 shrink-0">●</span>
@@ -725,7 +725,7 @@ export default function DashboardTab() {
       >
         <div className="flex items-center gap-2">
           <Crosshair className="size-3.5 text-red-400" />
-          <span className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">Active Operations Status</span>
+          <h3 className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">Active Operations Status</h3>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {DEMO_NARRATIVE_ARCS.map((arc) => {
@@ -787,7 +787,7 @@ export default function DashboardTab() {
         <div className="glass-card p-4">
           <div className="flex items-center gap-2 mb-3">
             <Users className="size-3.5 text-slate-400" />
-            <span className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">District SP Scorecard</span>
+            <h3 className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">District SP Scorecard</h3>
           </div>
           <div className="overflow-x-auto max-h-80 overflow-y-auto">
             <table className="table-dossier w-full">
@@ -853,7 +853,7 @@ export default function DashboardTab() {
         <div className="glass-card p-5">
           <div className="flex items-center gap-2 mb-4">
             <AlertTriangle className="size-3.5 text-red-400" />
-            <span className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">Case Severity</span>
+            <h3 className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">Case Severity</h3>
           </div>
           <div className="flex items-center gap-6">
             <div className="w-32 h-32 shrink-0">
@@ -898,7 +898,7 @@ export default function DashboardTab() {
         <div className="glass-card p-4">
           <div className="flex items-center gap-2 mb-4">
             <Activity className="size-3.5 text-emerald-400" />
-            <span className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">Case Pipeline</span>
+            <h3 className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">Case Pipeline</h3>
           </div>
           {renderPipeline()}
         </div>
@@ -915,9 +915,9 @@ export default function DashboardTab() {
         >
           <div className="px-4 py-3 border-b border-white/[0.04] flex items-center gap-2">
             <AlertTriangle className="size-3.5 text-amber-400" />
-            <span className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">
+            <h3 className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">
               Recent Alerts
-            </span>
+            </h3>
             <Badge className="ml-auto h-4 px-1.5 text-[9px] font-bold bg-white/[0.06] text-slate-400 border-white/[0.08]">
               {allAlerts.length}
             </Badge>
@@ -988,9 +988,9 @@ export default function DashboardTab() {
         >
           <div className="flex items-center gap-2 mb-4">
             <MapPin className="size-3.5 text-emerald-400" />
-            <span className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">
+            <h3 className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">
               District Overview
-            </span>
+            </h3>
             <span className="text-[9px] text-slate-600 ml-auto uppercase tracking-wider">Top 5</span>
           </div>
           <div className="space-y-3.5">
@@ -1118,9 +1118,9 @@ export default function DashboardTab() {
         >
           <div className="flex items-center gap-2 mb-3">
             <Cloud className="size-3.5 text-emerald-400" />
-            <span className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">
+            <h3 className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">
               Cloud Infrastructure
-            </span>
+            </h3>
             <span className="ml-auto text-[9px] font-mono text-emerald-500/70 uppercase tracking-wider flex items-center gap-1">
               <span className="relative flex size-1.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />

@@ -1,9 +1,37 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Shield, Lock, Eye, EyeOff, Fingerprint, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+
+// Typing animation for the login title
+function useTypingText(text: string, speed = 80, startDelay = 600) {
+  const [displayed, setDisplayed] = useState('')
+  const [done, setDone] = useState(false)
+  const idx = useRef(0)
+
+  useEffect(() => {
+    idx.current = 0
+    setDisplayed('')
+    setDone(false)
+    const timeout = setTimeout(() => {
+      const interval = setInterval(() => {
+        idx.current++
+        if (idx.current <= text.length) {
+          setDisplayed(text.slice(0, idx.current))
+        } else {
+          setDone(true)
+          clearInterval(interval)
+        }
+      }, speed)
+      return () => clearInterval(interval)
+    }, startDelay)
+    return () => { clearTimeout(timeout) }
+  }, [text, speed, startDelay])
+
+  return { displayed, done }
+}
 
 const VALID_CREDENTIALS = [
   { username: 'admin', password: 'admin' },
@@ -23,6 +51,7 @@ export default function LoginScreen({ onAuthenticated }: LoginScreenProps) {
   const [loading, setLoading] = useState(false)
   const [shake, setShake] = useState(false)
   const [mounted, setMounted] = useState(false)
+  const { displayed: typedDisplay, done: typingDone } = useTypingText('CRIMESIGHT', 100, 800)
 
   useEffect(() => { setMounted(true) }, [])
 
@@ -108,12 +137,17 @@ export default function LoginScreen({ onAuthenticated }: LoginScreenProps) {
 
                 {/* Title */}
                 <div className="text-center mb-6">
-                  <h1 className="text-sm font-bold text-white tracking-wider uppercase">
-                    CrimeSight AI
+                  <h1 className="text-sm font-bold text-white tracking-wider uppercase min-h-[20px]">
+                    {typedDisplay}<span className={`inline-block w-[2px] h-3.5 bg-emerald-400 ml-0.5 align-middle ${typingDone ? 'animate-pulse' : ''}`} style={{ opacity: typingDone ? 1 : 1 }} />
                   </h1>
-                  <p className="text-[10px] text-slate-500 mt-1 tracking-wide">
-                    Karnataka State Police — SCRB Intelligence Platform
-                  </p>
+                  <motion.p 
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: typingDone ? 1 : 0, y: typingDone ? 0 : 4 }}
+                    transition={{ duration: 0.4 }}
+                    className="text-[10px] text-slate-500 mt-1 tracking-wide"
+                  >
+                    AI-Powered Intelligence Platform · Karnataka State Police — SCRB
+                  </motion.p>
                   <div className="flex items-center justify-center gap-2 mt-2">
                     <span className="text-[8px] font-mono text-red-400/70 uppercase tracking-widest">Restricted Access</span>
                     <Lock className="size-2.5 text-red-400/50" />
@@ -213,15 +247,20 @@ export default function LoginScreen({ onAuthenticated }: LoginScreenProps) {
                   Zoho Catalyst · GovCloud
                 </span>
                 <span className="text-[8px] text-slate-700 font-mono">
-                  v2.0.1-prototype
+                  v2.1.0
                 </span>
               </div>
             </div>
 
             {/* Classification footer */}
-            <p className="text-center text-[8px] text-slate-700 mt-4 uppercase tracking-widest">
-              Classified — For Official Use Only — Unauthorized access is prohibited
-            </p>
+            <div className="text-center mt-4 space-y-1">
+              <p className="text-[8px] text-slate-700 uppercase tracking-widest">
+                Classified — For Official Use Only — Unauthorized access is prohibited
+              </p>
+              <p className="text-[8px] text-emerald-500/30 uppercase tracking-wider">
+                Datathon 2026 · Team Quantara · Hack2skill
+              </p>
+            </div>
           </motion.div>
         </motion.div>
       )}

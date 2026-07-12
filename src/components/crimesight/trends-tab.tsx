@@ -119,7 +119,7 @@ export default function TrendsTab() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2.5">
           <TrendingUp className="size-4 text-emerald-400" />
-          <h2 className="text-sm font-semibold text-slate-300 tracking-[0.12em] uppercase">
+          <h2 className="text-sm font-semibold text-slate-300 tracking-[0.1em] uppercase">
             SCRB Statistical Cell — Crime Trend Report, FY 2024-25
           </h2>
         </div>
@@ -179,8 +179,8 @@ export default function TrendsTab() {
 
       <motion.div key={activeSub} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
         {activeSub === 0 && (
-          <div className="chart-container">
-            <h3 className="text-[13px] font-semibold text-emerald-400/90 mb-4">IPC Offence Classification — Karnataka (All Districts)</h3>
+          <div className="chart-container min-h-[250px]" role="region" aria-label="IPC Offence Classification chart">
+            <h3 className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider mb-4">IPC Offence Classification — Karnataka (All Districts)</h3>
             <ResponsiveContainer width="100%" height={400}>
               <BarChart data={crimeTypeData} layout="vertical" margin={{ left: 20, right: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
@@ -198,8 +198,8 @@ export default function TrendsTab() {
         )}
 
         {activeSub === 1 && (
-          <div className="chart-container">
-            <h3 className="text-[13px] font-semibold text-emerald-400/90 mb-4">Crime Volume by District — Top 12 (FY 2024-25)</h3>
+          <div className="chart-container min-h-[250px]" role="region" aria-label="Crime Volume by District chart">
+            <h3 className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider mb-4">Crime Volume by District — Top 12 (FY 2024-25)</h3>
             <ResponsiveContainer width="100%" height={400}>
               <BarChart data={districtData} margin={{ left: 10, right: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
@@ -215,8 +215,8 @@ export default function TrendsTab() {
         )}
 
         {activeSub === 2 && (
-          <div className="chart-container">
-            <h3 className="text-[13px] font-semibold text-emerald-400/90 mb-4">Offence Frequency by Hour of Day (IST) — Statewide</h3>
+          <div className="chart-container min-h-[250px]" role="region" aria-label="Offence Frequency by Hour chart">
+            <h3 className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider mb-4">Offence Frequency by Hour of Day (IST) — Statewide</h3>
             <ResponsiveContainer width="100%" height={350}>
               <AreaChart data={hourlyData} margin={{ left: 10, right: 20 }}>
                 <defs>
@@ -237,8 +237,8 @@ export default function TrendsTab() {
         )}
 
         {activeSub === 3 && (
-          <div className="chart-container">
-            <h3 className="text-[13px] font-semibold text-emerald-400/90 mb-4">Monthly FIR Registration — FY 2024-25 (Apr–Mar)</h3>
+          <div className="chart-container min-h-[250px]" role="region" aria-label="Monthly FIR Registration chart">
+            <h3 className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider mb-4">Monthly FIR Registration — FY 2024-25 (Apr–Mar)</h3>
             <ResponsiveContainer width="100%" height={350}>
               <LineChart data={monthlyData} margin={{ left: 10, right: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />

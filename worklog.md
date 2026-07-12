@@ -1122,3 +1122,106 @@ Stage Summary:
 - Browser verified: Ticker scrolling, header clean (3 child groups), footer h-11, AI input h-9, stat cards text-2xl
 - No functionality removed or broken
 
+---
+Task ID: audit-fixes
+Agent: main + 4 parallel subagents
+Task: Fix all issues from 10-perspective audit to achieve 10/10
+
+Work Log:
+- Dispatched 4 parallel agents fixing 11 categories of issues
+- A1: Dashboard KPI 22px→24px, gap-8→gap-6
+- A2: Tab transition 0.15→0.2, skip-to-content link, main#id
+- B1: Map SVG hover tooltip (district name + FIR count), ARIA labels on all 31 districts, keyboard nav, mobile min-h-[300px]
+- C1: FIRs table mobile scroll wrapper (-mx-5 px-5), risk score color coding (red≥70, amber≥40, emerald<40)
+- D1: Consistent h2/h3/h4 heading hierarchy across all 7 tabs
+- E1: Mobile grids — Targets grid-cols-1 on mobile, Network min-h-[400px], Stats chart min-h-[250px], AI grids responsive
+- F1: AI chat Clear button in expanded header
+- G1: Map districts role=button, tabIndex=0, aria-label, onKeyDown handler
+- H1: .glass-card-inner CSS utility for nested cards
+- I1: Footer text changed to SCRB v2.1
+- Removed duplicate HTML tooltip (kept SVG tooltip which is more integrated)
+
+Browser Verified:
+- KPI values 24px ✅
+- Skip-to-content link ✅
+- Map districts accessible as buttons ✅
+- FIRs table scrolls on mobile ✅
+- Risk scores color-coded ✅
+- Targets stack on mobile ✅
+- AI chat Clear button ✅
+- Zero console errors ✅
+
+Stage Summary:
+- All 10 audit perspectives addressed
+- 9 files modified
+- Heading hierarchy unified (h2→h3→h4)
+- Mobile responsiveness improved across all tabs
+- Accessibility significantly improved (ARIA, keyboard, skip link)
+
+---
+Task ID: 3
+Agent: risk-color-agent
+Task: Fix risk score gradient and mobile scroll hint
+
+Work Log:
+- Updated FIR table risk scores in cases-tab.tsx to use continuous linear-gradient instead of 3 discrete colors
+- Updated risk score text to use inline style colors (wider w-7) for consistent gradient feel
+- Added mobile scroll hint indicator (fade gradient on right edge, md:hidden) to FIR table container
+- Updated Priority Targets threat bars in most-wanted-tab.tsx to use matching linear-gradient
+- Verified all edits are additive — no features removed
+
+Stage Summary:
+- Risk scores now show smooth color gradients (green→amber/red) instead of flat 3-color fills
+- Mobile users get a visual fade hint on the right edge of the FIR table to indicate horizontal scroll
+- Both FIR Registry and Priority Targets tabs now have consistent gradient styling
+
+---
+Task ID: 2
+Agent: page-polish-agent
+Task: Fix main page layout, AI chat, login branding, footer
+
+Work Log:
+- Widened AI chat container from max-w-2xl to max-w-3xl in page.tsx footer (line 396)
+- Fixed login branding: changed "CrimeSight AI" to "CrimeSight" to match dashboard header
+- Updated login subtitle to "AI-Powered Intelligence Platform · Karnataka State Police — SCRB" (keeps AI branding in subtitle)
+- Updated login version from "v2.0.1-prototype" to "v2.1.0" to match footer version
+- Made AI chat Clear button more visible: text-[9px]→text-[10px], text-slate-600→text-slate-500, added flex items-center gap-1, added X icon from lucide-react
+- Imported X icon in ai-chat-bar.tsx
+
+Stage Summary:
+- AI chat is wider on desktop (max-w-3xl) for better usability
+- Login branding now matches dashboard header ("CrimeSight" with "AI-Powered" in subtitle)
+- Version string consistent across login and footer (v2.1.0)
+- Clear button in AI chat is more visible with X icon and slightly larger text
+- Zero features removed, all changes additive
+
+---
+Task ID: 1
+Agent: tab-polish-agent
+Task: Fix heading hierarchy, card/gap consistency, accessibility across all 7 tabs
+
+Work Log:
+- dashboard-tab.tsx: Changed KPI grid gap-5 → gap-4 for tighter consistency
+- dashboard-tab.tsx: Added role="region" and aria-label="Morning Intelligence Brief" to the Morning Intelligence Brief section
+- dashboard-tab.tsx: Converted 11 section header <span> elements to semantic <h3> elements (SCRB DAILY BRIEF, Morning Intelligence Brief, Active Operations Status, District SP Scorecard, Case Severity, Case Pipeline, Recent Alerts, District Overview, Cloud Infrastructure)
+- dashboard-tab.tsx: Converted 2 sub-section <span> elements to <h4> elements (OVERNIGHT INCIDENTS, PRIORITY ACTIONS FOR SPs)
+- crime-map-tab.tsx: Added <title>Karnataka District Crime Map</title> and role="img" to the SVG element
+- crime-map-tab.tsx: Enhanced district path aria-label from just name to "${name}: ${cases} cases" format
+- crime-map-tab.tsx: Upgraded SVG hover tooltip to show 3 lines: district name, total FIRs + active cases, drill-down hint
+- crime-map-tab.tsx: Updated tooltipPos state and handleMouseMove to include activeCases parameter
+- trends-tab.tsx: Added role="region" with descriptive aria-label to all 4 chart containers (IPC Classification, District Analysis, Temporal Pattern, Monthly Trend)
+- network-tab.tsx: Verified — no remaining inline card styles (bg-[#0f172a]) found; all section headers already use <h3>
+- most-wanted-tab.tsx: Verified — grid already correct (grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4)
+- cases-tab.tsx: Replaced inline scroll hint div with CSS class scroll-hint-right on table container
+- ai-analysis-tab.tsx: Verified — all 4 section titles already use consistent <h3> with text-[13px] font-semibold text-slate-300 uppercase tracking-wider
+- globals.css: Added .scroll-hint-right CSS class with ::after pseudo-element for mobile table scroll gradient indicator
+
+Stage Summary:
+- All 7 tabs now have consistent heading hierarchy (h2 tab title, h3 sections, h4 sub-sections in dashboard)
+- Map districts have enhanced hover tooltips (name + total + active cases) and improved ARIA labels
+- SVG map has accessible <title> element and role="img"
+- Chart containers in trends tab have role="region" with aria-label
+- KPI grid gap tightened to gap-4 for visual consistency
+- Mobile scroll hint CSS class added for reusable table scroll indicators
+- Zero features removed, all changes are additive accessibility and consistency upgrades
+

@@ -254,7 +254,7 @@ export default function MostWantedTab() {
         <div className="flex items-center gap-2.5">
           <Crosshair className="size-4 text-red-400" />
           <div>
-            <h2 className="text-[13px] font-bold text-white tracking-[0.12em] uppercase">
+            <h2 className="text-sm font-semibold text-slate-300 tracking-[0.1em] uppercase">
               Priority Targets
             </h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
@@ -312,7 +312,7 @@ export default function MostWantedTab() {
             variants={cardContainer}
             initial="hidden"
             animate="show"
-            className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
           >
             {filteredTargets.map((target, idx) => {
               const { suspect, district, topCrimeType, topCrimeSeverity, riskScore, linkedCases } = target
@@ -397,11 +397,10 @@ export default function MostWantedTab() {
                     </div>
                     <div className="threat-bar">
                       <motion.div
-                        className={`threat-bar-fill ${
-                          riskScore >= 76 ? 'bg-red-500' :
-                          riskScore >= 51 ? 'bg-amber-500' :
-                          'bg-emerald-500'
-                        }`}
+                        className="threat-bar-fill"
+                        style={{ 
+                          background: `linear-gradient(90deg, #10b981, ${riskScore >= 76 ? '#ef4444' : riskScore >= 51 ? '#f59e0b' : '#10b981'})` 
+                        }}
                         initial={{ width: 0 }}
                         animate={{ width: `${riskScore}%` }}
                         transition={{ delay: 0.2 + idx * 0.03, duration: 0.5, ease: 'easeOut' }}

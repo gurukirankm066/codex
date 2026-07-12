@@ -186,7 +186,8 @@ export default function CrimeMapTab() {
     longitude: '77.5946',
   })
   const [hoveredDistrict, setHoveredDistrict] = useState<string | null>(null)
-  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number; name: string; cases: number } | null>(null)
+  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number; name: string; cases: number; activeCases: number } | null>(null)
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 })
   const [svgDimensions, setSvgDimensions] = useState({ width: 800, height: 600 })
 
   // Drill-down state
@@ -310,11 +311,11 @@ export default function CrimeMapTab() {
     setDrillDown(null); setSelectedFeature(null); setActiveCluster(null)
   }, [])
 
-  const handleMouseMove = useCallback((e: React.MouseEvent<SVGPathElement>, name: string, cases: number) => {
+  const handleMouseMove = useCallback((e: React.MouseEvent<SVGPathElement>, name: string, cases: number, activeCases: number) => {
     const svg = svgRef.current
     if (!svg) return
     const rect = svg.getBoundingClientRect()
-    setTooltipPos({ x: e.clientX - rect.left, y: e.clientY - rect.top, name, cases })
+    setTooltipPos({ x: e.clientX - rect.left, y: e.clientY - rect.top, name, cases, activeCases })
   }, [])
 
   const handleMouseLeave = useCallback(() => { setTooltipPos(null); setHoveredDistrict(null) }, [])
@@ -375,7 +376,7 @@ export default function CrimeMapTab() {
       <div className="flex flex-col lg:flex-row gap-6 flex-1 min-h-0">
 
         {/* ── MAP ── */}
-        <div className="glass-card flex-1 min-h-[400px] lg:min-h-[500px] relative overflow-hidden">
+        <div className="glass-card flex-1 min-h-[300px] lg:min-h-[500px] relative overflow-hidden">
           {/* Header bar inside map */}
           <div className="absolute top-0 left-0 right-0 z-10 flex items-center justify-between px-4 py-2.5 bg-gradient-to-b from-[#111118] via-[#111118]/90 to-transparent pointer-events-none">
             <div className="flex items-center gap-2 pointer-events-auto">
@@ -411,8 +412,9 @@ export default function CrimeMapTab() {
           </div>
 
           {/* SVG Map */}
-          <div ref={containerRef} className="w-full h-full">
-            <svg ref={svgRef} width={svgDimensions.width} height={svgDimensions.height} viewBox={`0 0 ${svgDimensions.width} ${svgDimensions.height}`} className="w-full h-full">
+          <div ref={containerRef} className="w-full h-full" onMouseMove={(e) => setMousePos({ x: e.clientX, y: e.clientY })}>
+            <svg ref={svgRef} width={svgDimensions.width} height={svgDimensions.height} viewBox={`0 0 ${svgDimensions.width} ${svgDimensions.height}`} className="w-full h-full" role="img">
+              <title>Karnataka District Crime Map</title>
               {geojson && pathGenerator && projection && geojson.features.map((feature, i) => {
                 const geoName = (feature.properties as GeoJsonProperties)?.NAME_2 as string
                 const dbName = GEOJSON_TO_DB[geoName] || geoName
@@ -429,10 +431,14 @@ export default function CrimeMapTab() {
                 return (
                   <g key={`${geoName}-${i}`}>
                     <path d={pathGenerator(feature) || ''} fill={fill} stroke={strokeColor} strokeWidth={strokeWidth} className="cursor-pointer transition-all duration-150"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${dbName}: ${cases} cases`}
                       onMouseEnter={() => !drillDown && setHoveredDistrict(geoName)}
-                      onMouseMove={(e) => !drillDown && handleMouseMove(e, dbName, cases)}
+                      onMouseMove={(e) => !drillDown && handleMouseMove(e, dbName, cases, data?.activeCases ?? 0)}
                       onMouseLeave={handleMouseLeave}
                       onClick={() => !drillDown && handleDistrictClick(geoName, feature)}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleDistrictClick(geoName, feature) } }}
                     />
                     <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" className="pointer-events-none select-none"
                       fill={isDimmed ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.8)'} fontSize={drillDown && isDimmed ? 7 : 8} fontWeight={isSelected ? 700 : 500}
@@ -497,9 +503,10 @@ export default function CrimeMapTab() {
               {/* Tooltip */}
               {tooltipPos && !drillDown && (
                 <g className="pointer-events-none">
-                  <rect x={tooltipPos.x + 12} y={tooltipPos.y - 14} width={Math.max(tooltipPos.name.length * 7 + 60, 120)} height={36} rx={6} fill="rgba(17,17,24,0.95)" stroke="rgba(255,255,255,0.1)" strokeWidth={0.5} />
+                  <rect x={tooltipPos.x + 12} y={tooltipPos.y - 14} width={Math.max(tooltipPos.name.length * 7 + 90, 160)} height={50} rx={6} fill="rgba(17,17,24,0.95)" stroke="rgba(255,255,255,0.1)" strokeWidth={0.5} />
                   <text x={tooltipPos.x + 20} y={tooltipPos.y + 2} fill="white" fontSize={11} fontWeight={600}>{tooltipPos.name}</text>
-                  <text x={tooltipPos.x + 20} y={tooltipPos.y + 16} fill="rgba(255,255,255,0.5)" fontSize={9}>{tooltipPos.cases} FIRs — Click to drill down</text>
+                  <text x={tooltipPos.x + 20} y={tooltipPos.y + 16} fill="rgba(255,255,255,0.5)" fontSize={9}>{tooltipPos.cases} total FIRs · {tooltipPos.activeCases} active</text>
+                  <text x={tooltipPos.x + 20} y={tooltipPos.y + 30} fill="rgba(16,185,129,0.6)" fontSize={8}>Click to drill down →</text>
                 </g>
               )}
             </svg>
@@ -663,6 +670,7 @@ export default function CrimeMapTab() {
             </div>
           </div>
         </div>
+
       {/* Data Source Footer */}
       <div className="flex items-center justify-between pt-3 border-t border-white/[0.04]">
         <span className="text-[9px] text-slate-600">Source: SCRB Geo-Spatial Database, Karnataka State Police</span>

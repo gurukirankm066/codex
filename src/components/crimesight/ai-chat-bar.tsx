@@ -3,7 +3,7 @@
 import React from 'react'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
-import { Send, ChevronUp, ChevronDown, Sparkles } from 'lucide-react'
+import { Send, ChevronUp, ChevronDown, Sparkles, X } from 'lucide-react'
 
 /* ═══════════════════════════════════════════════════════════════
    MARKDOWN RENDERING
@@ -197,16 +197,25 @@ export default function AIChatBar() {
         <div className="max-h-80 overflow-hidden border-b border-white/[0.06]">
           <div className="h-80 px-3 py-2 bg-[#080c16]">
             {/* CrimeSight AI branding badge */}
-            <div className="flex items-center gap-1.5 mb-2 px-1">
-              <div className="flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/20 rounded px-2 py-0.5">
-                <Sparkles className="size-3 text-emerald-400" />
-                <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-wider font-semibold">
-                  CrimeSight AI
+            <div className="flex items-center justify-between mb-2 px-1">
+              <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/20 rounded px-2 py-0.5">
+                  <Sparkles className="size-3 text-emerald-400" />
+                  <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-wider font-semibold">
+                    CrimeSight AI
+                  </span>
+                </div>
+                <span className="text-[9px] font-mono text-slate-700">
+                  SCRB Query Interface
                 </span>
               </div>
-              <span className="text-[9px] font-mono text-slate-700">
-                SCRB Query Interface
-              </span>
+              <button
+                onClick={() => setChatHistory([])}
+                className="text-[10px] text-slate-500 hover:text-red-400 transition-colors flex items-center gap-1"
+              >
+                <X className="size-2.5" />
+                Clear
+              </button>
             </div>
 
             {chatHistory.length === 0 && !isTyping ? (

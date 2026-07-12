@@ -573,7 +573,7 @@ export default function AIAnalysisTab() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2.5">
           <Brain className="size-4 text-cyan-400" />
-          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Pattern Anomaly Report</h2>
+          <h3 className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">Pattern Anomaly Report</h3>
           <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">
             Z-Score Analysis
           </Badge>
@@ -617,7 +617,7 @@ export default function AIAnalysisTab() {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-8"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8"
           >
             {computedAnomalies.map((a, i) => {
               const style = SEVERITY_STYLES[a.severity]
@@ -657,7 +657,7 @@ export default function AIAnalysisTab() {
       <div className="flex items-center justify-between mb-6 mt-6">
         <div className="flex items-center gap-2.5">
           <Shield className="size-4 text-red-400" />
-          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Case Risk Scoring</h2>
+          <h3 className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">Case Risk Scoring</h3>
           <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">
             Score Distribution
           </Badge>
@@ -665,7 +665,7 @@ export default function AIAnalysisTab() {
         <span className="text-[10px] text-slate-500 normal-case tracking-normal font-normal">Data: {DEMO_CASES.length} cases analyzed</span>
       </div>
 
-      <div className="grid grid-cols-3 gap-4 mb-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
         <div className="glass-card p-5 text-center border-t-2 border-t-red-500/40">
           <p className="text-2xl font-bold text-red-400 tabular-nums">{riskDistribution.high}</p>
           <p className="text-[10px] text-slate-500 uppercase tracking-wider mt-1">High Risk (70+)</p>
@@ -720,7 +720,7 @@ export default function AIAnalysisTab() {
       <div className="flex items-center justify-between mb-6 mt-6">
         <div className="flex items-center gap-2.5">
           <Zap className="size-4 text-violet-400" />
-          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Predictive Risk Assessment — SCRB Intelligence Wing</h2>
+          <h3 className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">Predictive Risk Assessment — SCRB Intelligence Wing</h3>
           <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">
             Statistical Computing
           </Badge>
@@ -728,7 +728,7 @@ export default function AIAnalysisTab() {
         <span className="text-[10px] text-slate-500 normal-case tracking-normal font-normal">Data: {DEMO_CASES.length} cases analyzed</span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {computedPredictions.map((p, i) => (
           <motion.div
             key={p.title}
@@ -777,7 +777,7 @@ export default function AIAnalysisTab() {
       <div className="flex items-center justify-between mb-6 mt-6">
         <div className="flex items-center gap-2.5">
           <Zap className="size-4 text-cyan-400" />
-          <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">Cold Case Revival</h2>
+          <h3 className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider">Cold Case Revival</h3>
           <Badge variant="outline" className="text-[9px] px-1.5 text-slate-400 border-slate-500/20 bg-slate-500/5">
             SCRB Cold Case Cell
           </Badge>
@@ -865,7 +865,7 @@ export default function AIAnalysisTab() {
         <div className="flex items-start justify-between mb-3">
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="size-4 text-red-400 shrink-0" />
-            <h2 className="text-[13px] font-semibold text-red-400 tracking-[0.08em] uppercase">⚠ PATTERN ALERT — Serial Homicide Investigation</h2>
+            <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">⚠ PATTERN ALERT — Serial Homicide Investigation</h4>
           </div>
           <Badge className="text-[9px] px-2 py-0.5 bg-red-500/15 text-red-400 border border-red-500/30 hover:bg-red-500/20">
             CRITICAL — Active Manhunt

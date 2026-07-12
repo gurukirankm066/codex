@@ -160,6 +160,9 @@ export default function Home() {
 
   return (
     <div className="h-screen flex flex-col bg-[#0a0f1a] relative" suppressHydrationWarning>
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-1.5 focus:bg-emerald-600 focus:text-white focus:text-xs focus:rounded-md">
+        Skip to content
+      </a>
       <div className="ambient-glow" />
       <motion.div
         animate={{ opacity: 1, y: 0 }}
@@ -311,14 +314,14 @@ export default function Home() {
         )}
 
         {/* ═══ MAIN CONTENT ═══ */}
-        <main className="flex-1 min-h-0 overflow-y-auto custom-scrollbar relative z-[2]">
+        <main id="main-content" className="flex-1 min-h-0 overflow-y-auto custom-scrollbar relative z-[2]">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.15 }}
+              transition={{ duration: 0.2 }}
               className="p-5 lg:p-7 max-w-[1600px] mx-auto w-full"
             >
               <Active />
@@ -390,13 +393,13 @@ export default function Home() {
             </div>
 
             {/* Center: AI Chat — the star of the footer */}
-            <div className="flex-1 max-w-2xl mx-auto">
+            <div className="flex-1 max-w-3xl mx-auto">
               <AIChatBar />
             </div>
 
             {/* Right: Sync */}
             <div className="hidden md:flex items-center gap-1.5 shrink-0">
-              <span className="text-[10px] text-slate-600">Synced just now</span>
+              <span className="text-[10px] text-slate-600">SCRB v2.1</span>
             </div>
           </div>
         </footer>

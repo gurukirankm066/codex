@@ -256,8 +256,8 @@ export default function CasesTab() {
       </div>
 
       {/* Table */}
-      <div className="glass-card overflow-hidden border-t border-emerald-500/10">
-        <div className="overflow-x-auto custom-scrollbar">
+      <div className="glass-card overflow-hidden border-t border-emerald-500/10 relative">
+        <div className="overflow-x-auto -mx-5 lg:mx-0 px-5 lg:px-0 custom-scrollbar relative scroll-hint-right">
           <table className="table-dossier w-full">
             <thead>
               <tr>
@@ -328,9 +328,15 @@ export default function CasesTab() {
                       <td className="hidden lg:table-cell">
                         <div className="flex items-center gap-2">
                           <div className="threat-bar flex-1">
-                            <div className="threat-bar-fill" style={{ width: `${kase.riskScore}%`, background: RISK_COLORS[riskColor] }} />
+                            <div 
+                              className="threat-bar-fill" 
+                              style={{ 
+                                width: `${kase.riskScore}%`, 
+                                background: `linear-gradient(90deg, #10b981, ${kase.riskScore >= 70 ? '#ef4444' : kase.riskScore >= 40 ? '#f59e0b' : '#10b981'})` 
+                              }} 
+                            />
                           </div>
-                          <span className="text-[10px] font-mono text-slate-400 w-6 text-right">{Math.round(kase.riskScore)}</span>
+                          <span className="text-[10px] font-mono w-7 text-right font-bold tabular-nums" style={{ color: kase.riskScore >= 70 ? '#f87171' : kase.riskScore >= 40 ? '#fbbf24' : '#34d399' }}>{Math.round(kase.riskScore)}</span>
                         </div>
                       </td>
                       <td>
