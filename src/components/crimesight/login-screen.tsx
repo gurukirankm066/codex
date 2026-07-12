@@ -81,9 +81,11 @@ export default function LoginScreen({ onAuthenticated }: LoginScreenProps) {
 
           <motion.div
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.5, ease: 'easeOut' }}
-            animateX={shake ? [0, -10, 10, -6, 6, -2, 2, 0] : undefined}
+            animate={shake
+              ? { opacity: 1, y: 0, scale: 1, x: [0, -10, 10, -6, 6, -2, 2, 0] }
+              : { opacity: 1, y: 0, scale: 1, x: 0 }
+            }
+            transition={{ duration: shake ? 0.5 : 0.5, ease: 'easeOut' }}
             className="relative w-full max-w-sm mx-4"
           >
             {/* Main Card */}
