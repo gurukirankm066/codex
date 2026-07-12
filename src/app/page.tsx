@@ -220,6 +220,16 @@ export default function Home() {
                 <Mic className="size-3" />
               </button>
 
+              {/* Intelligence Briefing */}
+              <button
+                onClick={() => setShowBriefing(true)}
+                className="hidden md:flex items-center gap-1.5 h-7 px-2 rounded-md text-[10px] text-amber-400/80 hover:text-amber-300 hover:bg-amber-500/5 transition-colors font-medium"
+                aria-label="Intelligence Briefing"
+              >
+                <Brain className="size-3" />
+                <span className="hidden xl:inline">Briefing</span>
+              </button>
+
               {/* Alerts Bell */}
               <button
                 onClick={() => setShowAlerts(prev => !prev)}
