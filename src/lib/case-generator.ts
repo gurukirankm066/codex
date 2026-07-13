@@ -367,6 +367,91 @@ export function getTickerItems(): { id: string; fir: string; district: string; c
   }))
 }
 
+// Priority distribution (for severity chart)
+export function getGeneratedPriorityStats(): { name: string; value: number; color: string }[] {
+  const counts: Record<string, number> = {}
+  for (const c of GENERATED_CASES) {
+    counts[c.priority] = (counts[c.priority] || 0) + 1
+  }
+  const colorMap: Record<string, string> = {
+    Critical: '#f87171',
+    High: '#fb923c',
+    Medium: '#94a3b8',
+    Low: '#475569',
+  }
+  return ['Critical', 'High', 'Medium', 'Low']
+    .map(name => ({ name, value: counts[name] || 0, color: colorMap[name] || '#475569' }))
+}
+
+// Status pipeline (for pipeline chart)
+export function getGeneratedStatusPipeline(): { label: string; count: number; color: string; pct: number }[] {
+  const counts: Record<string, number> = {}
+  for (const c of GENERATED_CASES) {
+    counts[c.status] = (counts[c.status] || 0) + 1
+  }
+  const order = ['Open', 'Under Investigation', 'Charge Sheet Filed', 'Closed']
+  const colorMap: Record<string, string> = {
+    Open: '#34d399',
+    'Under Investigation': '#6ee7b7',
+    'Charge Sheet Filed': '#a7f3d0',
+    Closed: '#475569',
+  }
+  const maxCount = Math.max(...order.map(s => counts[s] || 0), 1)
+  return order.map(label => ({
+    label,
+    count: counts[label] || 0,
+    color: colorMap[label] || '#475569',
+    pct: Math.round(((counts[label] || 0) / maxCount) * 100),
+  }))
+}
+
+// SP Scorecard — computed from 10K data with realistic SP names
+const SP_NAMES: Record<string, string> = {
+  'Bengaluru Urban': 'SP C.B. Ramesh',
+  'Mysuru': 'SP R. Narayana',
+  'Hubballi-Dharwad': 'SP S.B. Patil',
+  'Mangaluru': 'SP N. Shashi Kumar',
+  'Belagavi': 'SP M.B. Patil',
+  'Kalaburagi': 'SP Jagadish Patil S',
+  'Tumakuru': 'SP H.R. Kumar',
+  'Davanagere': 'SP K. Ravi',
+  'Ballari': 'SP D. Venkatesh',
+  'Shivamogga': 'SP K. Suresh',
+}
+
+const SP_TRENDS: Record<string, string> = {
+  'Bengaluru Urban': '+4.2%',
+  'Mysuru': '-1.3%',
+  'Hubballi-Dharwad': '+2.1%',
+  'Mangaluru': '+3.5%',
+  'Belagavi': '+2.8%',
+  'Kalaburagi': '-6.1%',
+  'Tumakuru': '+1.8%',
+  'Davanagere': '+0.5%',
+  'Ballari': '-2.3%',
+  'Shivamogga': '+0.7%',
+}
+
+export function getSPScorecard(): { district: string; sp: string; firs: number; open: number; disposed: number; closure: number; trend: string }[] {
+  const stats = getGeneratedDistrictStats()
+  return Object.entries(stats)
+    .sort((a, b) => b[1].total - a[1].total)
+    .slice(0, 10)
+    .map(([district, s]) => {
+      const disposed = s.closed
+      const closure = s.total > 0 ? Math.round((disposed / s.total) * 100) : 0
+      return {
+        district,
+        sp: SP_NAMES[district] || `SP ${district.split(' ')[0]}`,
+        firs: s.total,
+        open: s.open,
+        disposed,
+        closure,
+        trend: SP_TRENDS[district] || `${(Math.random() > 0.5 ? '+' : '-')}${(Math.random() * 5).toFixed(1)}%`,
+      }
+    })
+}
+
 // District map data for Geo Intel
 export function getDistrictMapData(): { name: string; totalCases: number; activeCases: number; criticalCases: number; byType: Record<string, number>; latitude: number; longitude: number }[] {
   const stats = getGeneratedDistrictStats()

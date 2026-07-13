@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import {
   AlertTriangle,
@@ -22,8 +22,8 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCrimeSightStore } from '@/lib/store'
 import { DEMO_DISTRICTS as ALL_DISTRICTS, DEMO_NARRATIVE_ARCS } from '@/lib/demo-data'
-import { getGeneratedStats, getRecentCases } from '@/lib/case-generator'
-import { KSP_TOTAL_CASES, KSP_TOTAL_SUSPECTS, KSP_TOTAL_ARRESTS, KSP_REPEAT_OFFENDERS, KSP_DISTRICT_STATS } from '@/lib/ksp-data'
+import { getGeneratedStats, getRecentCases, getGeneratedPriorityStats, getGeneratedStatusPipeline, getSPScorecard, getGeneratedDistrictStats } from '@/lib/case-generator'
+import { KSP_TOTAL_CASES } from '@/lib/ksp-data'
 
 // Types
 
@@ -246,14 +246,7 @@ function getThreatLevel(score: number) {
   return THREAT_LEVELS.find(l => score <= l.max) ?? THREAT_LEVELS[3]
 }
 
-const SP_SCORECARD = [
-  { district: 'Bengaluru Urban', sp: 'SP C.B. Ramesh', firs: 3421, open: 847, disposed: 2147, closure: 62.8, trend: '+4.2%' },
-  { district: 'Mysuru', sp: 'SP R. Narayana', firs: 1287, open: 312, disposed: 842, closure: 65.4, trend: '-1.3%' },
-  { district: 'Belagavi', sp: 'SP M.B. Patil', firs: 756, open: 198, disposed: 487, closure: 64.4, trend: '+2.8%' },
-  { district: 'Kalaburagi', sp: 'SP Jagadish Patil S', firs: 634, open: 221, disposed: 371, closure: 58.5, trend: '-6.1%' },
-  { district: 'Dakshina Kannada', sp: 'SP N. Shashi Kumar', firs: 892, open: 203, disposed: 614, closure: 68.8, trend: '+3.5%' },
-  { district: 'Shivamogga', sp: 'SP K. Suresh', firs: 423, open: 134, disposed: 261, closure: 61.7, trend: '+0.7%' },
-]
+const SP_SCORECARD_COMPUTED = getSPScorecard()
 
 // Loading skeleton
 
@@ -306,9 +299,9 @@ function LoadingSkeleton() {
 // Main component
 
 export default function DashboardTab() {
-  const [data, setData] = useState<DashboardResponse | null>(null)
-  const [loading, setLoading] = useState(true)
-  const { navigateToFir: storeNavFir, navigateToDistrict: storeNavDistrict, navigateToArcNetwork, navigateToArcCases, navigateToArcFir } = useCrimeSightStore()
+  const [data] = useState<DashboardResponse | null>(GENERATED_DEMO_DATA)
+  const [pulseKey] = useState(0)
+  const { navigateToFir: storeNavFir, navigateToDistrict: storeNavDistrict, navigateToArcNetwork, navigateToArcCases, navigateToArcFir, livePulseCount } = useCrimeSightStore()
 
   const navigateToFir = (id: string) => storeNavFir(id)
   const navigateToDistrict = (districtName: string) => {
@@ -316,11 +309,8 @@ export default function DashboardTab() {
     if (d) storeNavDistrict(d.ROWID)
   }
 
-  // Use 10K generated data directly (no API fetch needed)
-  useEffect(() => {
-    setData(GENERATED_DEMO_DATA)
-    setLoading(false)
-  }, [])
+  // Derive pulse key from livePulseCount (avoids setState in effect)
+  const kpiPulseKey = livePulseCount > 0 ? String(livePulseCount) : '0'
 
   /* ── Fallback guard ── */
   const d = data ?? GENERATED_DEMO_DATA
@@ -379,20 +369,9 @@ export default function DashboardTab() {
     },
   ]
 
-  /* ── Severity & Pipeline data ── */
-  const severityData = [
-    { name: 'Critical', value: 18, color: '#f87171' },
-    { name: 'High', value: 42, color: '#fb923c' },
-    { name: 'Medium', value: 55, color: '#94a3b8' },
-    { name: 'Low', value: 35, color: '#475569' },
-  ]
-
-  const pipelineData = [
-    { label: 'Open', count: 32, color: '#34d399', pct: 100 },
-    { label: 'Investigating', count: 58, color: '#6ee7b7', pct: 78 },
-    { label: 'Chargesheet', count: 41, color: '#a7f3d0', pct: 54 },
-    { label: 'Closed', count: 19, color: '#475569', pct: 26 },
-  ]
+  /* ── Severity & Pipeline data (computed from 10K) ── */
+  const severityData = useMemo(() => getGeneratedPriorityStats(), [])
+  const pipelineData = useMemo(() => getGeneratedStatusPipeline(), [])
 
   function renderPipeline() {
     return (
@@ -442,42 +421,32 @@ export default function DashboardTab() {
     }, [])
     .slice(0, 10)
 
-  /* ── District aggregation from available data ── */
-  const districtMap: Record<string, number> = {}
-  allAlerts.forEach((a) => {
-    districtMap[a.district] = (districtMap[a.district] || 0) + 1
-  })
-  const districtRows: DistrictRow[] =
-    Object.keys(districtMap).length >= 3
-      ? Object.entries(districtMap)
-          .map(([name, cases]) => ({ name, cases }))
-          .sort((a, b) => b.cases - a.cases)
-          .slice(0, 5)
-      : DEMO_DISTRICTS
+  /* ── District aggregation from 10K data ── */
+  const genDistrictStats = useMemo(() => getGeneratedDistrictStats(), [])
+  const districtRows: DistrictRow[] = useMemo(() =>
+    Object.entries(genDistrictStats)
+      .map(([name, s]) => ({ name, cases: s.total }))
+      .sort((a, b) => b.cases - a.cases)
+      .slice(0, 5),
+  [genDistrictStats])
   const maxDistrictCases = Math.max(...districtRows.map((d) => d.cases), 1)
 
   /* ── District bar colors by rank ── */
   const DISTRICT_BAR_COLORS = ['#34d399', '#6ee7b7', '#a7f3d0', '#d1fae5', '#d1fae5']
 
-  /* ── Threat Score ── */
-  const threatScore = useMemo(() => {
-    const criticalCases = alerts.filter(a => a.priority === 'Critical').length
-    const totalCases = stats.totalCases || 1
-    const activeInvestigations = stats.activeInvestigations
-    const newAlertsFactor = Math.min(1, alerts.length / 10)
-    const raw = (criticalCases / totalCases * 40) + (activeInvestigations / totalCases * 30) + (newAlertsFactor * 30)
-    return Math.round(Math.max(0, Math.min(100, raw)))
-  }, [stats, alerts])
-
-  const threatLevel = useMemo(() => getThreatLevel(threatScore), [threatScore])
+  /* ── Threat Score (computed from 10K data) ── */
+  const criticalCount = GEN_STATS.critical
+  const totalCasesThreat = stats.totalCases || 1
+  const activeInvestigationsThreat = stats.activeInvestigations
+  const todayFactor = Math.min(1, (GEN_STATS.todayCount || 0) / 200)
+  const threatRaw = (criticalCount / totalCasesThreat * 35) + (activeInvestigationsThreat / totalCasesThreat * 35) + (todayFactor * 30)
+  const threatScore = Math.round(Math.max(0, Math.min(100, threatRaw)))
+  const threatLevel = getThreatLevel(threatScore)
 
   const displayedScore = threatScore
 
   /* ── Intelligence Brief ── */
   const displayedBrief = 'Bengaluru Urban: 8 high-priority FIRs pending (FIR/2025/KSP/0147\u20130154). SP Office directed CI Priya Sharma to expedite. Chain snatching ring operating in Majestic-Shivajinagar corridor \u2014 5 linked FIRs, 2 repeat offenders absconding. Road accidents up 12% this quarter \u2014 recommend intensified traffic enforcement on NH-4.'
-
-  /* ── Loading guard ── */
-  if (loading) return <LoadingSkeleton />
 
   // Render
   return (
@@ -589,7 +558,7 @@ export default function DashboardTab() {
                     <Icon className={`size-3.5 ${kpi.iconColor}`} />
                   </div>
                 </div>
-                <p className={`stat-value text-[24px] leading-none mb-2 ${kpi.iconColor}`}>
+                <p key={`kpi-${kpi.label}-${kpiPulseKey}`} className={`stat-value text-[24px] leading-none mb-2 ${kpi.iconColor} ${livePulseCount > 0 ? 'kpi-live-pulse' : ''}`}>
                   {kpi.value.toLocaleString('en-IN')}
                 </p>
                 <div className="flex items-end justify-between">
@@ -636,7 +605,7 @@ export default function DashboardTab() {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <h4 className="text-[13px] font-semibold text-slate-300">OVERNIGHT INCIDENTS <span className="text-slate-500 font-normal">(22:00–06:00 hrs)</span></h4>
-                <span className="text-[10px] text-slate-400">7 incidents <span className="text-emerald-400">│ 0 critical</span></span>
+                <span className="text-[10px] text-slate-400">{(GEN_STATS.todayCount + GEN_STATS.yesterdayCount).toLocaleString('en-IN')} incidents <span className="text-emerald-400">│ {GEN_STATS.todayCount} today</span></span>
               </div>
               <div className="space-y-1.5 pl-1">
                 <div className="border-l-2 border-l-slate-500/40 pl-2.5 py-1 rounded-r">
@@ -819,7 +788,7 @@ export default function DashboardTab() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {SP_SCORECARD.map((row) => {
+                {SP_SCORECARD_COMPUTED.map((row) => {
                   const closureColor = row.closure > 65 ? 'text-emerald-400' : row.closure >= 55 ? 'text-amber-400' : 'text-red-400'
                   const trendPositive = row.trend.startsWith('+')
                   const trendValue = parseFloat(row.trend)
@@ -1068,15 +1037,16 @@ export default function DashboardTab() {
               KSP CCTNS Intelligence Layer
             </h3>
             <Badge className="h-4 px-1.5 text-[9px] bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
-              {KSP_TOTAL_CASES} FIRs
+              {GEN_STATS.totalCases.toLocaleString('en-IN')} FIRs
             </Badge>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             {[
-              { label: 'Total Cases', value: KSP_TOTAL_CASES, delta: '+4.2%', icon: Shield, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
-              { label: 'Suspects', value: KSP_TOTAL_SUSPECTS, delta: '+2.8%', icon: Users, color: 'text-emerald-300', bg: 'bg-emerald-500/8' },
-              { label: 'Arrests', value: KSP_TOTAL_ARRESTS, delta: '+6.1%', icon: Activity, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
-              { label: 'Repeat Offenders', value: KSP_REPEAT_OFFENDERS.length, delta: '+1.5%', icon: AlertTriangle, color: 'text-slate-400', bg: 'bg-slate-500/10' },
+              { label: 'Total Cases', value: GEN_STATS.totalCases, delta: '+12.4%', icon: Shield, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
+              { label: 'Active Cases', value: GEN_STATS.activeInvestigations, delta: '-3.8%', icon: Activity, color: 'text-emerald-300', bg: 'bg-emerald-500/8' },
+              { label: 'Arrests', value: GEN_STATS.arrests, delta: '+8.2%', icon: Users, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
+              { label: 'Repeat Offenders', value: GEN_STATS.repeatOffenders, delta: '+1.5%', icon: AlertTriangle, color: 'text-amber-400', bg: 'bg-amber-500/10' },
+              { label: 'Deep Intel Cases', value: KSP_TOTAL_CASES, delta: '', icon: Database, color: 'text-cyan-400', bg: 'bg-cyan-500/10' },
             ].map((m) => {
               const Icon = m.icon
               return (
@@ -1094,9 +1064,9 @@ export default function DashboardTab() {
             })}
           </div>
           <div className="mt-3 pt-3 border-t border-white/[0.04]">
-            <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-2">Top Districts by Case Volume</p>
+            <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-2">Top Districts by Case Volume (10K Dataset)</p>
             {(() => {
-              const top5 = Object.entries(KSP_DISTRICT_STATS)
+              const top5 = Object.entries(genDistrictStats)
                 .map(([district, stats]) => ({ district, totalCases: stats.total, activeCases: stats.open, criticalCases: stats.critical }))
                 .sort((a, b) => b.totalCases - a.totalCases)
                 .slice(0, 5)

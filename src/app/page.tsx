@@ -62,7 +62,7 @@ function LiveClock() {
 }
 
 export default function Home() {
-  const { activeTab, setActiveTab: storeSetActiveTab, setTickerItems, tickerItems, selectedFirId, dossierOpen, dossierSuspectName, dossierSourceFir, closeDossier } = useCrimeSightStore()
+  const { activeTab, setActiveTab: storeSetActiveTab, setTickerItems, tickerItems, selectedFirId, dossierOpen, dossierSuspectName, dossierSourceFir, closeDossier, incrementLivePulse } = useCrimeSightStore()
   const [authenticated, setAuthenticated] = useState(false)
   const [authUser, setAuthUser] = useState('')
   const [newAlerts, setNewAlerts] = useState(0)
@@ -124,6 +124,7 @@ export default function Home() {
 
       alertIndex++
       setNewAlerts(prev => prev + 1)
+      incrementLivePulse()
     }
 
     const initialTimeout = setTimeout(() => {

@@ -1297,3 +1297,27 @@ Stage Summary:
 - Zero browser errors, all features verified working
 - Key files created: src/lib/case-generator.ts
 - Key files modified: dashboard-tab.tsx, cases-tab.tsx, trends-tab.tsx, crime-map-tab.tsx, page.tsx, api/ticker/route.ts
+---
+Task ID: 1
+Agent: Main Agent
+Task: Phase 1 — Data Liveliness & 10K Case Engine
+
+Work Log:
+- Assessed existing codebase: 10K generator (case-generator.ts), store, all 7 tabs already existed
+- Identified remaining gaps: hardcoded dashboard data, no live pulse feedback, dashboard API using old 500-case data
+- Added 3 new helper functions to case-generator.ts: getGeneratedPriorityStats(), getGeneratedStatusPipeline(), getSPScorecard()
+- Added livePulseCount state + incrementLivePulse() to Zustand store
+- Updated page.tsx to call incrementLivePulse() when showing intelligence toast notifications
+- Updated dashboard-tab.tsx: replaced hardcoded severity/pipeline/SP scorecard/district overview with 10K computed data
+- Added KPI live pulse CSS animation (kpi-pulse-flash keyframes + .kpi-live-pulse class)
+- KPI values now flash green when new case "arrives" (every 45s)
+- Updated dashboard API route to return 10K generated stats
+- Fixed React 19 strict mode lint errors (removed useEffect setState, removed unused imports)
+- Browser verification: ALL PASS — 10,000 FIRs, real severity distribution, real pipeline, 10-district SP scorecard, NEW/1d freshness badges, zero console errors
+
+Stage Summary:
+- Phase 1 is COMPLETE
+- 10K data now flows through: KPIs, severity chart, pipeline, SP scorecard, district overview, FIR table, ticker, all trend charts
+- Live simulation: toast every 45s + KPI green flash pulse + alert counter increment
+- Freshness badges: pulsing green "NEW" for today, "1d" for yesterday
+- Files modified: case-generator.ts, store.ts, page.tsx, dashboard-tab.tsx, globals.css, api/dashboard/route.ts

@@ -609,3 +609,14 @@ input:focus-visible,
   -webkit-mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent);
   mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent);
 }
+
+/* ── KPI Live Pulse Flash ── */
+@keyframes kpi-pulse-flash {
+  0% { color: inherit; text-shadow: none; }
+  30% { text-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
+  100% { color: inherit; text-shadow: none; }
+}
+
+.kpi-live-pulse {
+  animation: kpi-pulse-flash 1s ease-out;
+}

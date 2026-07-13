@@ -45,6 +45,10 @@ interface CrimeSightState {
   lastAlertTime: string | null
   setLastAlertTime: (time: string) => void
 
+  // ── Live Pulse (incremented when a new "case" arrives) ──
+  livePulseCount: number
+  incrementLivePulse: () => void
+
   // ── Date Range Filter ──
   dateFrom: string  // ISO date string or '' for no filter
   dateTo: string    // ISO date string or '' for no filter
@@ -109,6 +113,10 @@ export const useCrimeSightStore = create<CrimeSightState>((set, get) => ({
   // ── Live Feed ──
   lastAlertTime: null,
   setLastAlertTime: (time) => set({ lastAlertTime: time }),
+
+  // ── Live Pulse ──
+  livePulseCount: 0,
+  incrementLivePulse: () => set({ livePulseCount: Math.random() }),
 
   // ── Date Range Filter ──
   dateFrom: '',
