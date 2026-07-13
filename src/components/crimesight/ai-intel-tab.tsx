@@ -906,8 +906,8 @@ export default function AIIntelTab() {
         }),
       })
       const data = await res.json()
-      if (data.answer) {
-        setBrief(data.answer)
+      if (data.reply) {
+        setBrief(data.reply)
         setBriefTimestamp(new Date().toLocaleTimeString('en-IN', {
           hour: '2-digit', minute: '2-digit', hour12: true,
         }))
@@ -941,7 +941,7 @@ export default function AIIntelTab() {
       })
       const data = await res.json()
       if (data.error) throw new Error(data.error)
-      setResponse(data.answer || 'No analysis generated.')
+      setResponse(data.reply || 'No analysis generated.')
     } catch (err: any) {
       setError(err.message || 'Analysis failed.')
     }
