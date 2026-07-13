@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge'
 import { useCrimeSightStore, type TickerItem } from '@/lib/store'
 import { DEMO_DISTRICTS, getDemoDistrictName } from '@/lib/demo-data'
 import { getDistrictMapData, getGeneratedStats, getRecentCases, getCasesByDistrict } from '@/lib/case-generator'
+import LastSynced from '@/components/crimesight/last-synced'
 import type { FeatureCollection, GeoJsonProperties, Feature } from 'geojson'
 
 /* ─── Types ─── */
@@ -414,6 +415,7 @@ export default function CrimeMapTab() {
         <span className="text-[10px] text-slate-600 ml-auto tabular-nums">
           {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
         </span>
+        <LastSynced />
       </div>
       {/* ── 1. Top Stat Cards ── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

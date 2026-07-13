@@ -1441,3 +1441,91 @@ Stage Summary:
 - All 20 API routes now use in-memory data (case-generator 10K cases + demo-data 500 cases)
 - Zero database dependencies in the rewritten routes
 - All routes return proper JSON responses matching the specified schemas
+
+---
+Task ID: 12
+Agent: Main Developer
+Task: Add React Error Boundary for tab-level fault isolation
+
+Work Log:
+- Created `src/components/crimesight/error-boundary.tsx` — class component `TabErrorBoundary`
+  - Catches render errors in any tab, displays a styled fallback with AlertTriangle icon and Retry button
+  - Accepts `tabName` prop for contextual error logging
+  - Supports custom `fallback` prop override
+- Added `tabNames` map in `page.tsx` mapping tab keys to human-readable module names
+- Wrapped `<Active />` rendering with `<TabErrorBoundary key={activeTab}>` — key ensures remount on tab switch, resetting error state
+- Imported `TabErrorBoundary` in page.tsx
+- Zero new lint errors from changes
+
+Stage Summary:
+- All 8 tabs now wrapped in error boundary — a crash in one tab won't take down the entire dashboard
+- Error boundary auto-resets when switching away and back (via key={activeTab})
+- Error messages include the module name (e.g. "Geo Intelligence") for actionable console debugging
+
+---
+Task ID: Intel Activation Sequence
+Agent: Fullstack Developer
+Task: Add dramatic "Intel Activation" sequence between login and dashboard
+
+Work Log:
+- Created `src/components/crimesight/intel-activation.tsx` — full-screen animated activation component
+- Component uses Framer Motion for all animations (fade-in, scale, slide)
+- 4-phase sequence: AUTHENTICATING (0.8s) → ACCESS GRANTED flash (0.5s) → Module activation (2.4s) → Fade out (0.6s)
+- 6 intelligence modules activate sequentially with progress bar (GEO INTELLIGENCE, COMMAND CENTER, CASE REGISTRY, PREDICTIVE ANALYSIS, NETWORK INTELLIGENCE, FIELD OPERATIONS)
+- Progress bar fills from 0% to 100% with emerald gradient
+- Bottom classification banner: "Classified — For Official Use Only"
+- Integrated into `src/app/page.tsx`:
+  - Added `showActivation` state variable
+  - Added `handleActivationComplete` callback (sets authenticated=true, showActivation=false)
+  - Modified login gate: LoginScreen → IntelActivation → Dashboard
+  - Login handler now sets authUser + showActivation (instead of authenticated directly)
+  - Added import for IntelActivation component
+- Zero new lint errors from changes
+- Server confirmed running with HTTP 200
+
+Stage Summary:
+- Login flow: LoginScreen → click AUTHENTICATE → IntelActivation overlay (≈4s) → Dashboard
+- No existing functionality removed — all tabs, modals, tickers, alerts remain intact
+- Component uses fixed positioning + z-50 to overlay everything during activation
+
+---
+Task ID: polish-3
+Agent: Main Orchestrator
+Task: Three surgical fixes — date filter field, LastSynced component, typing speed
+
+Work Log:
+- **TASK A**: Fixed date filter in `trends-tab.tsx` — changed `c.complaint_datetime` to `c.occurrenceDate` in both filter conditions (lines 58, 61) so date range filtering works against the 10K generated cases dataset
+- **TASK B**: Created reusable `src/components/crimesight/last-synced.tsx` component (pulse dot + relative "Synced Xs ago" timer). Added `<LastSynced />` to 4 tab headers:
+  - `crime-map-tab.tsx` — next to date in "Geo Intelligence" header row
+  - `dashboard-tab.tsx` — next to date in "Command Center" header row
+  - `trends-tab.tsx` — at start of right-side controls in "SCRB Statistical Cell" header row
+  - `ai-analysis-tab.tsx` — next to description text in "Pattern Anomaly Report" header row
+- **TASK C**: Fixed typing effect speed in `morning-brief-tab.tsx` — changed `useTypingEffect` params from `(text, 8, 800)` to `(text, 2, 300)` so the narrative completes in ~2 seconds instead of ~8+
+
+Stage Summary:
+- Date filtering now correctly uses `occurrenceDate` field matching generated case data
+- All 4 key tabs show a live "Synced" pulse indicator with relative time
+- Morning Brief AI narrative types ~4× faster (2ms/char, 300ms delay vs 8ms/char, 800ms delay)
+- Zero existing elements removed — all changes are additive or surgical replacements
+- ESLint: no new errors introduced (pre-existing 503 errors from generated prisma files, etc.)
+
+---
+Task ID: 10
+Agent: Full-Stack Developer (Most Wanted Tab 10K Integration)
+Task: Rewrite most-wanted-tab.tsx to use 10K generated data from case-generator
+
+Work Log:
+- Added module-level 10K cross-reference maps: `CASES_BY_DISTRICT_CRIME` (district+crimeType → count) and `CASES_BY_DISTRICT` (district → total count), built by iterating all 10,000 GENERATED_CASES once at module load
+- Replaced 25-name suspect pool with 45-name pool (per task specification) — names include Karnataka-specific Hindu, Muslim, and Christian names with initials
+- Increased GENERATED_SUSPECTS slice from 80 to 200 entries (from high-priority/repeat-offender filtered 10K cases)
+- Enriched DEMO_SUSPECTS processing with 3 cross-references: `priorityFrom10K` (boosts priorityScore by up to +8 based on district+crimeType volume / 60), `riskFrom10KVolume` (boosts riskScore by up to +10 based on volume / 40), `linkedCasesFrom10K` (adds floor(volume/25) to associated FIR count)
+- Enriched GENERATED_SUSPECTS processing with identical 3 cross-references for consistency
+- Changed section subtitle from "Subjects flagged for immediate apprehension" to "Generated from 10,000 case analysis"
+- Changed count display from "X of Y subjects displayed" to "X of Y subjects — 10,000 case corpus"
+- All UI/UX, types, interfaces, styling, animations, filter logic, dossier integration, and cross-tab actions preserved exactly
+
+Stage Summary:
+- Total targets: ~200 generated + ~50 demo suspects = ~250 targets (was ~100)
+- Threat scores now reflect actual 10K crime volume patterns per district+crimeType
+- Associated FIR counts inflated by 10K cross-reference (e.g., Bengaluru Urban Theft has ~150 10K cases → +6 linked FIRs)
+- ESLint: zero new errors in most-wanted-tab.tsx

@@ -18,6 +18,7 @@ import AIAnalysisTab from '@/components/crimesight/ai-analysis-tab'
 import MorningBriefTab from '@/components/crimesight/morning-brief-tab'
 import AIChatBar from '@/components/crimesight/ai-chat-bar'
 import LoginScreen from '@/components/crimesight/login-screen'
+import IntelActivation from '@/components/crimesight/intel-activation'
 import AlertsPanel from '@/components/crimesight/alerts-panel'
 import CommandPalette from '@/components/crimesight/command-palette'
 import VoiceFirModal from '@/components/crimesight/voice-fir-modal'
@@ -26,6 +27,7 @@ import IntelligenceBriefing from '@/components/crimesight/intelligence-briefing'
 import AiReportModal from '@/components/crimesight/ai-report-modal'
 import InvestigationTimeline from '@/components/crimesight/investigation-timeline'
 import HelpWidget from '@/components/crimesight/help-widget'
+import { TabErrorBoundary } from '@/components/crimesight/error-boundary'
 import SuspectDossier from '@/components/crimesight/suspect-dossier'
 import { toast } from 'sonner'
 import { useCrimeSightStore } from '@/lib/store'
@@ -53,6 +55,17 @@ const tabComponents: Record<string, React.FC> = {
   brief: MorningBriefTab,
 }
 
+const tabNames: Record<string, string> = {
+  map: 'Geo Intelligence',
+  dashboard: 'Command Center',
+  trends: 'Statistical Cell',
+  network: 'Link Analysis',
+  'most-wanted': 'Priority Targets',
+  cases: 'FIR Registry',
+  ai: 'Predictive Intel',
+  brief: 'Morning Intel Brief',
+}
+
 // ─── Clock ───
 function LiveClock() {
   const [t, setT] = useState('')
@@ -69,6 +82,7 @@ export default function Home() {
   const { activeTab, setActiveTab: storeSetActiveTab, setTickerItems, tickerItems, selectedFirId, dossierOpen, dossierSuspectName, dossierSourceFir, closeDossier, incrementLivePulse } = useCrimeSightStore()
   const [authenticated, setAuthenticated] = useState(false)
   const [authUser, setAuthUser] = useState('')
+  const [showActivation, setShowActivation] = useState(false)
   const [newAlerts, setNewAlerts] = useState(0)
   const [showAlerts, setShowAlerts] = useState(false)
   const [showCommandPalette, setShowCommandPalette] = useState(false)
@@ -153,9 +167,17 @@ export default function Home() {
 
   const Active = tabComponents[activeTab]
 
+  const handleActivationComplete = useCallback(() => {
+    setShowActivation(false)
+    setAuthenticated(true)
+  }, [])
+
   // Login gate
   if (!authenticated) {
-    return <LoginScreen onAuthenticated={(user) => { setAuthenticated(true); setAuthUser(user) }} />
+    if (showActivation) {
+      return <IntelActivation onComplete={handleActivationComplete} />
+    }
+    return <LoginScreen onAuthenticated={(user) => { setAuthUser(user); setShowActivation(true) }} />
   }
 
   return (
@@ -341,7 +363,9 @@ export default function Home() {
               transition={{ duration: 0.2 }}
               className="p-5 lg:p-7 max-w-[1600px] mx-auto w-full"
             >
-              <Active />
+              <TabErrorBoundary tabName={tabNames[activeTab] || activeTab} key={activeTab}>
+                <Active />
+              </TabErrorBoundary>
             </motion.div>
           </AnimatePresence>
         </main>

@@ -1,13 +1,14 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Bell, X, AlertTriangle, ShieldAlert, Clock, FileWarning,
-  ChevronRight, Loader2, MapPin, FileText, RefreshCw
+  ChevronRight, MapPin, FileText
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
+import { getRecentCases } from '@/lib/case-generator'
 
 interface Alert {
   id: string
@@ -39,20 +40,29 @@ const sevConfig: Record<string, { icon: React.ElementType; color: string; bg: st
 }
 
 export default function AlertsPanel({ open, onClose, onNavigate, alertCount }: AlertsPanelProps) {
-  const [alerts, setAlerts] = useState<Alert[]>([])
-  const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<'all' | 'critical' | 'high' | 'medium'>('all')
   const panelRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    if (!open) return
-    let cancelled = false
-    fetch('/api/alerts')
-      .then(r => r.json())
-      .then(data => { if (!cancelled) { setAlerts(data.alerts ?? []); setLoading(false) } })
-      .catch(() => { if (!cancelled) { setAlerts([]); setLoading(false) } })
-    return () => { cancelled = true }
-  }, [open])
+  const alerts = useMemo<Alert[]>(() => {
+    const prioritySev: Record<string, Alert['severity']> = {
+      Critical: 'critical',
+      High: 'high',
+    }
+    return getRecentCases(30)
+      .filter(c => c.priority === 'Critical' || c.priority === 'High')
+      .slice(0, 15)
+      .map(c => ({
+        id: c.rowid,
+        type: c.crimeType,
+        severity: prioritySev[c.priority] || 'high',
+        title: `${c.priority}: ${c.crimeType}`,
+        description: `${c.status} case in ${c.district} — ${c.complaintMode} complaint`,
+        district: c.district,
+        caseNo: c.fir,
+        timestamp: c.occurrenceDate,
+        metric: c.riskScore >= 70 ? `Risk ${c.riskScore}` : undefined,
+      }))
+  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -132,12 +142,7 @@ export default function AlertsPanel({ open, onClose, onNavigate, alertCount }: A
 
           {/* Alert List */}
           <div className="max-h-[400px] overflow-y-auto custom-scrollbar">
-            {loading ? (
-              <div className="flex flex-col items-center justify-center py-12 gap-3">
-                <Loader2 className="size-5 text-emerald-400 animate-spin" />
-                <p className="text-[12px] text-slate-500">Scanning intelligence feeds...</p>
-              </div>
-            ) : filtered.length === 0 ? (
+            {filtered.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 gap-2">
                 <ShieldAlert className="size-5 text-emerald-400/30" />
                 <p className="text-[13px] text-slate-400">No alerts</p>

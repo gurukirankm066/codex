@@ -1,13 +1,18 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Shield, Map, Network, Brain, BarChart3, FileText,
+  Shield, Map as MapIcon, Network, Brain, BarChart3, FileText,
   AlertTriangle, Activity, Users, Zap, Eye, Radio,
   ChevronRight, Clock, ArrowUpRight, TrendingUp,
-  Target, Fingerprint, RadioTower, Monitor,
+  Target, Fingerprint,
 } from 'lucide-react'
+import {
+  GENERATED_CASES, getGeneratedStats, getRecentCases,
+  getGeneratedDistrictStats, getGeneratedCrimeTypeStats,
+  getMonthlyDistribution, getGeneratedPriorityStats,
+} from '@/lib/case-generator'
 
 /* ═══════════════════════════════════════════════════════════════════════
    TYPES
@@ -148,7 +153,7 @@ function CrimeMapView({ districts }: { districts: DistrictStat[] }) {
     <div className="h-full flex flex-col gap-4 p-6">
       <div className="flex items-center gap-3 mb-2">
         <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-          <Map className="size-5 text-emerald-400" />
+          <MapIcon className="size-5 text-emerald-400" />
         </div>
         <div>
           <h2 className="text-xl font-bold text-white tracking-wide">DISTRICT CRIME OVERVIEW</h2>
@@ -576,7 +581,7 @@ function CasesSummaryView({ cases, stats }: { cases: RecentCase[]; stats: Dashbo
 const ROTATION_INTERVAL = 10_000 // 10 seconds
 
 const viewMeta = [
-  { label: 'Crime Map', icon: Map },
+  { label: 'Crime Map', icon: MapIcon },
   { label: 'Network', icon: Network },
   { label: 'AI Intel', icon: Brain },
   { label: 'Trends', icon: BarChart3 },
@@ -590,95 +595,137 @@ interface CommandCenterModeProps {
 export default function CommandCenterMode({ onExit }: CommandCenterModeProps) {
   const [activeView, setActiveView] = useState(0)
   const [countdown, setCountdown] = useState(ROTATION_INTERVAL / 1000) // initial value
-  const [stats, setStats] = useState<DashboardStats | null>(null)
-  const [districts, setDistricts] = useState<DistrictStat[]>([])
-  const [anomalies, setAnomalies] = useState<Anomaly[]>([])
-  const [riskSummary, setRiskSummary] = useState({ critical: 0, high: 0, medium: 0, low: 0 })
-  const [crimeTypes, setCrimeTypes] = useState<CrimeTypeStat[]>([])
-  const [monthly, setMonthly] = useState<MonthlyStat[]>([])
-  const [recentCases, setRecentCases] = useState<RecentCase[]>([])
-  const [network, setNetwork] = useState<NetworkSummary>({ totalNodes: 0, totalEdges: 0, repeatOffenders: 0 })
-  const [repeatOffenders, setRepeatOffenders] = useState<RepeatOffender[]>([])
 
   const countdownRef = useRef<ReturnType<typeof setInterval>>()
   const isFullscreen = useRef(false)
 
-  /* ── Fetch all data ── */
-  useEffect(() => {
-    const fetchAll = async () => {
-      try {
-        const [dashRes, districtsRes, anomaliesRes, riskRes, crimeTypesRes, monthlyRes, graphRes, repeatRes, casesRes] = await Promise.all([
-          fetch('/api/dashboard').then(r => r.json()).catch(() => null),
-          fetch('/api/map/stats').then(r => r.json()).catch(() => null),
-          fetch('/api/ai/anomalies').then(r => r.json()).catch(() => null),
-          fetch('/api/ai/risk-scores').then(r => r.json()).catch(() => null),
-          fetch('/api/trends/crime-types').then(r => r.json()).catch(() => null),
-          fetch('/api/trends/monthly').then(r => r.json()).catch(() => null),
-          fetch('/api/network/graph').then(r => r.json()).catch(() => null),
-          fetch('/api/network/repeat-offenders').then(r => r.json()).catch(() => null),
-          fetch('/api/cases').then(r => r.json()).catch(() => null),
-        ])
+  /* ── Compute all data locally from 10K case-generator ── */
+  const stats = useMemo<DashboardStats>(() => {
+    const s = getGeneratedStats()
+    return {
+      totalCases: s.totalCases,
+      activeInvestigations: s.activeInvestigations,
+      arrests: s.arrests,
+      chargesheets: s.chargesheets,
+      districts: s.districts,
+      officers: s.officers,
+    }
+  }, [])
 
-        if (dashRes) {
-          setStats(dashRes.stats ?? null)
-          setRecentCases(Array.isArray(dashRes.recentCases) ? dashRes.recentCases : [])
-        }
-        if (districtsRes && Array.isArray(districtsRes)) {
-          setDistricts(districtsRes)
-        }
-        if (anomaliesRes) {
-          setAnomalies(Array.isArray(anomaliesRes.anomalies) ? anomaliesRes.anomalies : [])
-        }
-        if (riskRes) {
-          const rs = riskRes.riskSummary || riskRes.summary || riskRes
-          setRiskSummary({
-            critical: rs.critical ?? 0,
-            high: rs.high ?? 0,
-            medium: rs.medium ?? 0,
-            low: rs.low ?? 0,
-          })
-        }
-        if (crimeTypesRes && Array.isArray(crimeTypesRes)) {
-          setCrimeTypes(crimeTypesRes)
-        }
-        if (monthlyRes && Array.isArray(monthlyRes)) {
-          setMonthly(monthlyRes)
-        }
-        if (graphRes) {
-          setNetwork({
-            totalNodes: Array.isArray(graphRes.nodes) ? graphRes.nodes.length : 0,
-            totalEdges: Array.isArray(graphRes.edges) ? graphRes.edges.length : 0,
-            repeatOffenders: 0,
-          })
-        }
-        if (repeatRes) {
-          const offenders = repeatRes.offenders || (Array.isArray(repeatRes) ? repeatRes : [])
-          setRepeatOffenders(offenders.map((o: any) => ({
-            name: o.name || 'Unknown',
-            caseCount: o.caseCount || 0,
-            crimeType: o.crimeType || '',
-          })))
-          setNetwork(prev => ({ ...prev, repeatOffenders: offenders.length }))
-        }
-        if (casesRes) {
-          const caseList = casesRes.cases || (Array.isArray(casesRes) ? casesRes : [])
-          if (caseList.length > 0 && recentCases.length === 0) {
-            setRecentCases(caseList.slice(0, 20).map((c: any) => ({
-              id: String(c.id || c.ROWID || ''),
-              fir: c.fir_number || c.fir || '',
-              district: c.district || '',
-              crimeType: c.crimeType || c.crime_type || '',
-              status: c.status || c.case_status || '',
-              priority: c.priority || c.case_priority || '',
-              date: c.date || c.complaint_datetime?.split(' ')[0] || '',
-            })))
-          }
-        }
-      } catch (e) {
-        console.error('[CommandCenter] Failed to fetch data', e)
+  const districts = useMemo<DistrictStat[]>(() => {
+    const ds = getGeneratedDistrictStats()
+    return Object.entries(ds).map(([name, s]) => ({
+      name,
+      totalCases: s.total,
+      activeCases: s.active,
+      criticalCases: s.critical,
+    }))
+  }, [])
+
+  const anomalies = useMemo<Anomaly[]>(() => {
+    // Reuse same anomaly detection logic from ai-analysis-tab
+    const result: Anomaly[] = []
+    let id = 1
+
+    const districtCounts = new Map<string, number>()
+    for (const c of GENERATED_CASES) {
+      districtCounts.set(c.district, (districtCounts.get(c.district) || 0) + 1)
+    }
+
+    const counts = Array.from(districtCounts.values())
+    const mean = counts.reduce((a, b) => a + b, 0) / counts.length
+    const variance = counts.reduce((a, b) => a + (b - mean) ** 2, 0) / counts.length
+    const std = Math.sqrt(variance)
+
+    for (const [districtName, count] of districtCounts) {
+      if (std === 0) continue
+      const zScore = (count - mean) / std
+      if (zScore > 1.5) {
+        let severity: string
+        if (zScore > 3) severity = 'critical'
+        else if (zScore > 2) severity = 'warning'
+        else severity = 'info'
+
+        result.push({
+          id: String(id++),
+          type: 'Spike',
+          severity,
+          title: `${districtName} case volume spike`,
+          description: `${districtName} shows ${zScore.toFixed(1)}σ above average with ${count} cases (mean: ${mean.toFixed(1)})`,
+          district: districtName,
+          metric: 'Case volume',
+          timestamp: 'Just now',
+        })
       }
     }
-    fetchAll()
+
+    return result.slice(0, 10)
+  }, [])
+
+  const riskSummary = useMemo(() => {
+    let critical = 0, high = 0, medium = 0, low = 0
+    for (const c of GENERATED_CASES) {
+      const s = c.riskScore || 0
+      if (s >= 70) critical++
+      else if (s >= 50) high++
+      else if (s >= 30) medium++
+      else low++
+    }
+    return { critical, high, medium, low }
+  }, [])
+
+  const crimeTypes = useMemo<CrimeTypeStat[]>(() => {
+    const cts = getGeneratedCrimeTypeStats()
+    return cts.map(c => ({ crime_type_name: c.name, count: c.count }))
+  }, [])
+
+  const monthly = useMemo<MonthlyStat[]>(() => {
+    const md = getMonthlyDistribution()
+    return md.map(m => ({ month: m.month, total: m.cases }))
+  }, [])
+
+  const recentCases = useMemo<RecentCase[]>(() => {
+    return getRecentCases(20).map(c => ({
+      id: c.rowid,
+      fir: c.fir,
+      district: c.district,
+      crimeType: c.crimeType,
+      status: c.status,
+      priority: c.priority,
+      date: c.occurrenceDate.split(' ')[0],
+    }))
+  }, [])
+
+  const network = useMemo<NetworkSummary>(() => {
+    // Simulate network stats from 10K data
+    const repeatCount = GENERATED_CASES.filter(c => c.hasRepeatOffender).length
+    const totalNodes = Math.round(repeatCount * 1.8 + 200)
+    const totalEdges = Math.round(repeatCount * 2.5 + 350)
+    return { totalNodes, totalEdges, repeatOffenders: Math.min(12, repeatCount) }
+  }, [])
+
+  const repeatOffenders = useMemo<RepeatOffender[]>(() => {
+    // Generate repeat offender data from 10K cases
+    const offenderMap = new Map<string, { count: number; crimeType: string }>()
+    const names = [
+      'Ravi Kumar S', 'Syed Iqbal', 'Manoj Reddy', 'Kiran Naidu',
+      'Pradeep G', 'Arjun Patel', 'Farhan Khan', 'Deepak Shetty',
+      'Basavarajappa M', 'Gangamma H', 'Chandru P', 'Mahesh Babu R',
+    ]
+    const repeatCases = GENERATED_CASES.filter(c => c.hasRepeatOffender)
+    for (let i = 0; i < repeatCases.length; i++) {
+      const name = names[i % names.length]
+      const existing = offenderMap.get(name)
+      if (existing) {
+        existing.count++
+      } else {
+        offenderMap.set(name, { count: 1, crimeType: repeatCases[i].crimeType })
+      }
+    }
+    return Array.from(offenderMap.entries())
+      .map(([name, v]) => ({ name, caseCount: v.count, crimeType: v.crimeType }))
+      .sort((a, b) => b.caseCount - a.caseCount)
+      .slice(0, 12)
   }, [])
 
   /* ── Fullscreen ── */

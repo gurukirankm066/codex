@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { User, MapPin, AlertTriangle, Shield, Crosshair, GitBranch } from 'lucide-react'
+import LastSynced from '@/components/crimesight/last-synced'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -12,6 +13,7 @@ import {
   getDemoCrimeTypeName,
 } from '@/lib/demo-data'
 import type { DemoSuspect, DemoCase } from '@/lib/demo-data'
+import { GENERATED_CASES } from '@/lib/case-generator'
 import { useCrimeSightStore } from '@/lib/store'
 
 // Crime Severity Map
@@ -41,6 +43,33 @@ const CRIME_SEVERITY: Record<string, { tier: SeverityTier; score: number }> = {
   'ct-excise':            { tier: 'Low',      score: 3  },
   'ct-road-accident':     { tier: 'Low',      score: 2  },
   'ct-others':            { tier: 'Low',      score: 1  },
+}
+
+// Crime type name → severity (for 10K generated data which uses names, not rowids)
+const CRIME_NAME_SEVERITY: Record<string, { tier: SeverityTier; score: number }> = {
+  'Murder': { tier: 'Critical', score: 25 },
+  'Rape': { tier: 'Critical', score: 24 },
+  'Kidnapping': { tier: 'High', score: 16 },
+  'Robbery': { tier: 'High', score: 14 },
+  'Drug Offence': { tier: 'High', score: 14 },
+  'Human Trafficking': { tier: 'Critical', score: 22 },
+  'Dacoity': { tier: 'High', score: 15 },
+  'Arms Act': { tier: 'High', score: 13 },
+  'Cyber Crime': { tier: 'Medium', score: 10 },
+  'Fraud': { tier: 'Medium', score: 8 },
+  'Cheating': { tier: 'Medium', score: 7 },
+  'Burglary': { tier: 'Medium', score: 8 },
+  'Chain Snatching': { tier: 'Medium', score: 7 },
+  'Assault': { tier: 'Medium', score: 8 },
+  'Vehicle Theft': { tier: 'Low', score: 4 },
+  'Theft': { tier: 'Low', score: 3 },
+  'Rioting': { tier: 'Low', score: 5 },
+  'Excise': { tier: 'Low', score: 3 },
+  'Road Accident': { tier: 'Low', score: 2 },
+  'Missing Person': { tier: 'Low', score: 1 },
+  'Traffic Offence': { tier: 'Low', score: 1 },
+  'Dowry Death': { tier: 'Critical', score: 23 },
+  'Attempt Murder': { tier: 'Critical', score: 22 },
 }
 
 const ARREST_STATUS_SCORE: Record<string, number> = {
@@ -78,8 +107,13 @@ const THREAT_LEVEL_COLOR: Record<string, { ring: string; fill: string; avatar: s
 // Types
 
 interface ProcessedTarget {
-  suspect: DemoSuspect
-  caseData: DemoCase
+  suspectRowid: string
+  suspectName: string
+  arrestStatus: string
+  isRepeatOffender: boolean
+  linkedFir: string
+  linkedDistrict: string
+  linkedDistrictRowid: string
   crimeType: string
   district: string
   severityTier: SeverityTier
@@ -111,6 +145,51 @@ function clampScore(v: number): number {
   return Math.max(0, Math.min(100, Math.round(v)))
 }
 
+// 10K Case Cross-Reference Maps for enrichment
+const CASES_BY_DISTRICT_CRIME = new Map<string, number>()
+const CASES_BY_DISTRICT = new Map<string, number>()
+for (const c of GENERATED_CASES) {
+  const dk = `${c.district}::${c.crimeType}`
+  CASES_BY_DISTRICT_CRIME.set(dk, (CASES_BY_DISTRICT_CRIME.get(dk) || 0) + 1)
+  CASES_BY_DISTRICT.set(c.district, (CASES_BY_DISTRICT.get(c.district) || 0) + 1)
+}
+
+// Generate additional suspect entries from 10K cases for scale
+const GENERATED_SUSPECTS = (() => {
+  const suspectPool = [
+    'Ravi Kumar S', 'Syed Iqbal M', 'Manoj Reddy K', 'Kiran Naidu B', 'Pradeep Goud',
+    'Arjun Patel R', 'Farhan Khan S', 'Deepak Shetty M', 'Venkatesh Rao H', 'Suresh Babu K',
+    'Mohammed Irfan', 'Lakshmi N P', 'Kavitha Ramesh', 'Abdul Khader B', 'Nagaraj Pataki',
+    'Poornima Devi S', 'Rajesh Shetty K', 'Ganesh Kumar M', 'Harish R', 'Sunitha M',
+    'Basavaraj Patil', 'Chandra Shekar', 'Nandini Bhat', 'Jagadish Patil', 'Ramesh Gowda',
+    'Anitha Kumari', 'Prakash Rao', 'Mahesh Kumar', 'Shivakumar M', 'Bhagya Lakshmi',
+    'Karthik Raju', 'Divya Sharma', 'Sanjay Gupta', 'Anand Kumar', 'Priya Venkatesh',
+    'Rahul Desai', 'Naveen Kumar', 'Geetha Ramu', 'Santosh Kumar', 'Meera Krishnan',
+    'Arun Prasad', 'Lakshmi Devi', 'Vinay Kumar', 'Revathi S', 'Sumanth Bhat',
+  ]
+  const statuses: Array<'Absconding' | 'Arrested' | 'Released on Bail' | 'In Custody'> = ['Absconding', 'Arrested', 'Released on Bail', 'In Custody']
+  const cases = GENERATED_CASES.filter(c => c.hasRepeatOffender || c.priority === 'Critical' || c.priority === 'High')
+
+  return cases.slice(0, 200).map((c, i) => ({
+    rowid: `GSUS-${String(i + 1).padStart(4, '0')}`,
+    name: suspectPool[i % suspectPool.length],
+    gender: i % 4 === 2 ? 'Female' : 'Male',
+    age: String(22 + (i % 30)),
+    phone: `98${String(45000000 + i * 123456).slice(0, 8)}`,
+    aadhaar: `XXXX-XXXX-${String(1000 + i).slice(0, 4)}`,
+    address: c.district,
+    occupation: ['Daily Wage', 'Driver', 'Business', 'Unemployed', 'Student', 'Laborer'][i % 6],
+    arrestStatus: c.priority === 'Critical' ? (i % 3 === 0 ? 'Absconding' : 'In Custody') : statuses[i % 4],
+    isRepeatOffender: c.hasRepeatOffender,
+    linkedFir: c.fir,
+    linkedDistrict: c.district,
+    linkedDistrictRowid: c.districtRowid,
+    linkedCrimeType: c.crimeType,
+    linkedPriority: c.priority,
+    riskScore: c.riskScore,
+  }))
+})()
+
 // Animation Variants
 
 const cardContainer: Record<string, any> = {
@@ -133,11 +212,12 @@ export default function MostWantedTab() {
 
   /* ── Process & sort suspects client-side ── */
   const { targets, filterCounts } = useMemo(() => {
-    // Build a case map for quick lookup
+    const processed: ProcessedTarget[] = []
+
+    // ── Process DEMO_SUSPECTS (handcrafted narrative data) ──
     const caseMap = new Map<string, DemoCase>()
     for (const c of DEMO_CASES) caseMap.set(c.ROWID, c)
 
-    // Build suspect → cases aggregation (by name, since a person can appear in multiple entries)
     const suspectCaseMap = new Map<string, { suspect: DemoSuspect; caseData: DemoCase }[]>()
     for (const s of DEMO_SUSPECTS) {
       const c = caseMap.get(s.case_rowid)
@@ -150,9 +230,6 @@ export default function MostWantedTab() {
       }
     }
 
-    // For repeat offenders, simulate multiple linked cases
-    const processed: ProcessedTarget[] = []
-
     for (const [name, entries] of suspectCaseMap) {
       const primary = entries[0]
       const s = primary.suspect
@@ -160,7 +237,6 @@ export default function MostWantedTab() {
       const crimeType = getDemoCrimeTypeName(c.crime_type_rowid)
       const district = getDemoDistrictName(c.district_rowid)
 
-      // Determine worst crime severity across all linked entries
       let worstSeverity: SeverityTier = 'Low'
       let worstSeverityScore = 0
       let worstCrimeType = crimeType
@@ -177,27 +253,37 @@ export default function MostWantedTab() {
         }
       }
 
-      // Priority score: arrest status + repeat offender bonus + crime severity + case priority
       const arrestScore = ARREST_STATUS_SCORE[s.arrest_status] ?? 0
       const repeatBonus = s.is_repeat_offender ? 25 : 0
       const casePriorityScore = c.case_priority === 'Critical' ? 20 : c.case_priority === 'High' ? 12 : c.case_priority === 'Medium' ? 5 : 0
-      const rawPriority = arrestScore + repeatBonus + worstSeverityScore + casePriorityScore
+      // Enrich priority with 10K crime volume in suspect's district+crimeType
+      const priorityFrom10K = Math.min(8, Math.floor((CASES_BY_DISTRICT_CRIME.get(`${district}::${crimeType}`) || 0) / 60))
+      const rawPriority = arrestScore + repeatBonus + worstSeverityScore + casePriorityScore + priorityFrom10K
 
-      // Risk score (0-100) — different dimension from priority, used for visual bar
       const baseRisk = 35
       const riskFromCrime = worstSeverityScore * 1.2
       const riskFromStatus = s.arrest_status === 'Absconding' ? 20 : s.arrest_status === 'Released on Bail' ? 10 : 0
       const riskFromRepeat = s.is_repeat_offender ? 15 : 0
-      const riskScore = clampScore(baseRisk + riskFromCrime + riskFromStatus + riskFromRepeat)
+      // Enrich riskScore with 10K crime volume in suspect's district+crimeType
+      const riskFrom10KVolume = Math.min(10, Math.floor((CASES_BY_DISTRICT_CRIME.get(`${district}::${crimeType}`) || 0) / 40))
+      const riskScore = clampScore(baseRisk + riskFromCrime + riskFromStatus + riskFromRepeat + riskFrom10KVolume)
 
-      // Linked cases count: repeat offenders get 2-5, others get the actual count
+      // Enrich linkedCases with 10K case volume
+      const dk10k = `${district}::${crimeType}`
+      const caseCount10k = CASES_BY_DISTRICT_CRIME.get(dk10k) || 0
+      const linkedCasesFrom10K = Math.floor(caseCount10k / 25)
       const linkedCases = s.is_repeat_offender
-        ? entries.length + Math.floor(Math.abs(hashStr(name)) % 4) + 1
-        : entries.length
+        ? entries.length + linkedCasesFrom10K + Math.floor(Math.abs(hashStr(name)) % 4) + 1
+        : entries.length + linkedCasesFrom10K
 
       processed.push({
-        suspect: s,
-        caseData: c,
+        suspectRowid: s.ROWID,
+        suspectName: s.suspect_name,
+        arrestStatus: s.arrest_status,
+        isRepeatOffender: s.is_repeat_offender,
+        linkedFir: c.fir_number,
+        linkedDistrict: district,
+        linkedDistrictRowid: c.district_rowid,
         crimeType,
         district,
         severityTier: worstTier,
@@ -209,25 +295,71 @@ export default function MostWantedTab() {
       })
     }
 
+    // ── Process GENERATED_SUSPECTS (10K-derived) ──
+    for (const gs of GENERATED_SUSPECTS) {
+      const sev = CRIME_NAME_SEVERITY[gs.linkedCrimeType] || { tier: 'Low' as SeverityTier, score: 2 }
+
+      const arrestScore = ARREST_STATUS_SCORE[gs.arrestStatus] ?? 0
+      const repeatBonus = gs.isRepeatOffender ? 25 : 0
+      const casePriorityScore = gs.linkedPriority === 'Critical' ? 20 : gs.linkedPriority === 'High' ? 12 : gs.linkedPriority === 'Medium' ? 5 : 0
+      // Enrich priority with 10K crime volume
+      const priorityFrom10K = Math.min(8, Math.floor((CASES_BY_DISTRICT_CRIME.get(`${gs.linkedDistrict}::${gs.linkedCrimeType}`) || 0) / 60))
+      const rawPriority = arrestScore + repeatBonus + sev.score + casePriorityScore + priorityFrom10K
+
+      const baseRisk = 35
+      const riskFromCrime = sev.score * 1.2
+      const riskFromStatus = gs.arrestStatus === 'Absconding' ? 20 : gs.arrestStatus === 'Released on Bail' ? 10 : 0
+      const riskFromRepeat = gs.isRepeatOffender ? 15 : 0
+      // Enrich riskScore with 10K crime volume
+      const riskFrom10KVolume = Math.min(10, Math.floor((CASES_BY_DISTRICT_CRIME.get(`${gs.linkedDistrict}::${gs.linkedCrimeType}`) || 0) / 40))
+      const riskScore = clampScore(baseRisk + riskFromCrime + riskFromStatus + riskFromRepeat + riskFrom10KVolume)
+
+      // Enrich linkedCases with 10K case volume
+      const dk10k = `${gs.linkedDistrict}::${gs.linkedCrimeType}`
+      const caseCount10k = CASES_BY_DISTRICT_CRIME.get(dk10k) || 0
+      const linkedCasesFrom10K = Math.floor(caseCount10k / 25)
+      const linkedCases = gs.isRepeatOffender
+        ? 2 + linkedCasesFrom10K + Math.floor(Math.abs(hashStr(gs.name)) % 4) + 1
+        : 1 + linkedCasesFrom10K
+
+      processed.push({
+        suspectRowid: gs.rowid,
+        suspectName: gs.name,
+        arrestStatus: gs.arrestStatus,
+        isRepeatOffender: gs.isRepeatOffender,
+        linkedFir: gs.linkedFir,
+        linkedDistrict: gs.linkedDistrict,
+        linkedDistrictRowid: gs.linkedDistrictRowid,
+        crimeType: gs.linkedCrimeType,
+        district: gs.linkedDistrict,
+        severityTier: sev.tier,
+        priorityScore: rawPriority,
+        riskScore,
+        linkedCases,
+        topCrimeType: gs.linkedCrimeType,
+        topCrimeSeverity: sev.tier,
+      })
+    }
+
     // Sort by priority score descending
     processed.sort((a, b) => b.priorityScore - a.priorityScore)
 
     // Count by filter
     const counts = {
       all: processed.length,
-      absconding: processed.filter(t => t.suspect.arrest_status === 'Absconding').length,
-      repeat: processed.filter(t => t.suspect.is_repeat_offender).length,
+      absconding: processed.filter(t => t.arrestStatus === 'Absconding').length,
+      repeat: processed.filter(t => t.isRepeatOffender).length,
       critical: processed.filter(t => t.severityTier === 'Critical').length,
     }
 
-    return { targets: processed.slice(0, 20), filterCounts: counts }
+    return { targets: processed, filterCounts: counts }
   }, [])
 
   /* ── Apply filter ── */
   const filteredTargets = useMemo(() => {
     switch (filter) {
-      case 'absconding': return targets.filter(t => t.suspect.arrest_status === 'Absconding')
-      case 'repeat':     return targets.filter(t => t.suspect.is_repeat_offender)
+      case 'absconding': return targets.filter(t => t.arrestStatus === 'Absconding')
+      case 'repeat':     return targets.filter(t => t.isRepeatOffender)
       case 'critical':   return targets.filter(t => t.severityTier === 'Critical')
       default:           return targets
     }
@@ -258,13 +390,16 @@ export default function MostWantedTab() {
               Priority Targets
             </h2>
             <p className="text-[10px] text-slate-500 mt-0.5">
-              Subjects flagged for immediate apprehension — SCRB Fugitive Tracking Cell
+              Generated from 10,000 case analysis — SCRB Fugitive Tracking Cell
             </p>
           </div>
         </div>
-        <span className="text-[10px] text-slate-600 tabular-nums shrink-0">
-          {filteredTargets.length} of {targets.length} subjects displayed
-        </span>
+        <div className="flex items-center gap-3 shrink-0">
+          <span className="text-[10px] text-slate-600 tabular-nums">
+            {filteredTargets.length} of {targets.length} subjects — 10,000 case corpus
+          </span>
+          <LastSynced />
+        </div>
       </motion.div>
 
       {/* ── Filter Bar ── */}
@@ -315,18 +450,18 @@ export default function MostWantedTab() {
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
           >
             {filteredTargets.map((target, idx) => {
-              const { suspect, district, topCrimeType, topCrimeSeverity, riskScore, linkedCases } = target
+              const { suspectName, linkedDistrict, topCrimeType, topCrimeSeverity, riskScore, linkedCases, arrestStatus, isRepeatOffender, suspectRowid, linkedFir, linkedDistrictRowid } = target
               const colors = THREAT_LEVEL_COLOR[topCrimeSeverity] ?? THREAT_LEVEL_COLOR.Low
-              const statusStyle = STATUS_STYLES[suspect.arrest_status] ?? STATUS_STYLES['Arrested']
+              const statusStyle = STATUS_STYLES[arrestStatus] ?? STATUS_STYLES['Arrested']
               const severityBadgeStyle = SEVERITY_BADGE[topCrimeSeverity] ?? SEVERITY_BADGE.Low
-              const initials = getInitials(suspect.suspect_name)
+              const initials = getInitials(suspectName)
 
               return (
                 <motion.div
-                  key={`${suspect.ROWID}-${idx}`}
+                  key={`${suspectRowid}-${idx}`}
                   variants={cardItem}
                   className={`glass-card relative p-5 flex flex-col gap-3 group hover:-translate-y-1 transition-all duration-300 cursor-pointer`}
-                  onClick={() => openDossier(suspect.suspect_name, target.caseData.fir_number)}
+                  onClick={() => openDossier(suspectName, linkedFir)}
                 >
                   {/* Threat level accent line */}
                   <div className={`absolute top-0 left-3 right-3 h-px ${
@@ -350,15 +485,15 @@ export default function MostWantedTab() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-[14px] font-bold text-white leading-tight truncate">
-                        {suspect.suspect_name}
+                        {suspectName}
                       </p>
                       <div className="flex items-center gap-1.5 mt-1 text-[10px] text-slate-500">
                         <MapPin className="size-2.5 shrink-0" />
                         <button
-                          onClick={(e) => { e.stopPropagation(); navigateToDistrict(target.caseData.district_rowid) }}
+                          onClick={(e) => { e.stopPropagation(); navigateToDistrict(linkedDistrictRowid) }}
                           className="truncate hover:text-emerald-400 transition-colors text-left"
                         >
-                          {district}
+                          {linkedDistrict}
                         </button>
                       </div>
                     </div>
@@ -370,12 +505,12 @@ export default function MostWantedTab() {
                       {topCrimeType}
                     </Badge>
                     <Badge className={`h-4 px-1.5 text-[9px] font-semibold border ${statusStyle}`}>
-                      {suspect.arrest_status}
+                      {arrestStatus}
                     </Badge>
                   </div>
 
                   {/* ── Repeat Offender Tag ── */}
-                  {suspect.is_repeat_offender && (
+                  {isRepeatOffender && (
                     <div className="flex items-center gap-1.5 text-amber-400/80">
                       <AlertTriangle className="size-3" />
                       <span className="text-[9px] font-semibold uppercase tracking-wider">Repeat Offender</span>
@@ -422,7 +557,7 @@ export default function MostWantedTab() {
                   {/* ── Cross-Tab Actions ── */}
                   <div className="flex items-center gap-2 pt-2 border-t border-white/[0.04]">
                     <button
-                      onClick={(e) => { e.stopPropagation(); navigateToNetworkSearch(suspect.suspect_name) }}
+                      onClick={(e) => { e.stopPropagation(); navigateToNetworkSearch(suspectName) }}
                       className="flex items-center gap-1 text-[9px] text-cyan-400/70 hover:text-cyan-400 transition-colors"
                     >
                       <GitBranch className="size-2.5" />

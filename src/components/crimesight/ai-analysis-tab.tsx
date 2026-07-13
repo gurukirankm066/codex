@@ -7,8 +7,9 @@ import { Button } from '@/components/ui/button'
 import {
   Brain, AlertTriangle, Shield, TrendingUp, MapPin, Zap, BarChart3, Activity, Clock, Users, ChevronDown
 } from 'lucide-react'
-import { DEMO_CASES, getDemoDistrictName, getDemoCrimeTypeName } from '@/lib/demo-data'
+import { GENERATED_CASES, getGeneratedStats, getRecentCases, getGeneratedPriorityStats } from '@/lib/case-generator'
 import { useCrimeSightStore } from '@/lib/store'
+import LastSynced from '@/components/crimesight/last-synced'
 
 // Types
 
@@ -123,16 +124,16 @@ export default function AIAnalysisTab() {
     let id = 1
 
     // Parse dates once
-    const casesWithDates = DEMO_CASES.map(c => ({
+    const casesWithDates = GENERATED_CASES.map(c => ({
       ...c,
-      occurrenceDate: parseDate(c.occurrence_datetime),
-      complaintDate: parseDate(c.complaint_datetime),
+      occurrenceDate: parseDate(c.occurrenceDate),
+      complaintDate: parseDate(c.complaintDate),
     }))
 
     // ── A. Z-Score Spike Detection per District ──
     const districtCounts = new Map<string, number>()
     for (const c of casesWithDates) {
-      districtCounts.set(c.district_rowid, (districtCounts.get(c.district_rowid) || 0) + 1)
+      districtCounts.set(c.district, (districtCounts.get(c.district) || 0) + 1)
     }
 
     const counts = Array.from(districtCounts.values())
@@ -140,7 +141,7 @@ export default function AIAnalysisTab() {
     const variance = counts.reduce((a, b) => a + (b - mean) ** 2, 0) / counts.length
     const std = Math.sqrt(variance)
 
-    for (const [districtId, count] of districtCounts) {
+    for (const [districtName, count] of districtCounts) {
       if (std === 0) continue
       const zScore = (count - mean) / std
       if (zScore > 1.5) {
@@ -153,9 +154,9 @@ export default function AIAnalysisTab() {
           id: id++,
           severity,
           type: 'Spike',
-          district: districtId,
+          district: districtName,
           metric: 'Case volume',
-          description: `${getDemoDistrictName(districtId)} shows ${zScore.toFixed(1)}σ above average with ${count} cases (mean: ${mean.toFixed(1)}, threshold: ${(mean + 1.5 * std).toFixed(1)})`,
+          description: `${districtName} shows ${zScore.toFixed(1)}σ above average with ${count} cases (mean: ${mean.toFixed(1)}, threshold: ${(mean + 1.5 * std).toFixed(1)})`,
           timestamp: 'Just now',
         })
       }
@@ -165,23 +166,23 @@ export default function AIAnalysisTab() {
     // State-wide crime type proportions
     const stateCrimeTypeCounts = new Map<string, number>()
     for (const c of casesWithDates) {
-      stateCrimeTypeCounts.set(c.crime_type_rowid, (stateCrimeTypeCounts.get(c.crime_type_rowid) || 0) + 1)
+      stateCrimeTypeCounts.set(c.crimeType, (stateCrimeTypeCounts.get(c.crimeType) || 0) + 1)
     }
     const totalCases = casesWithDates.length
 
     // Per-district crime type breakdown
     const districtCases = new Map<string, typeof casesWithDates>()
     for (const c of casesWithDates) {
-      if (!districtCases.has(c.district_rowid)) districtCases.set(c.district_rowid, [])
-      districtCases.get(c.district_rowid)!.push(c)
+      if (!districtCases.has(c.district)) districtCases.set(c.district, [])
+      districtCases.get(c.district)!.push(c)
     }
 
-    for (const [districtId, dCases] of districtCases) {
+    for (const [districtName, dCases] of districtCases) {
       if (dCases.length < 3) continue
 
       const crimeTypeCounts = new Map<string, number>()
       for (const c of dCases) {
-        crimeTypeCounts.set(c.crime_type_rowid, (crimeTypeCounts.get(c.crime_type_rowid) || 0) + 1)
+        crimeTypeCounts.set(c.crimeType, (crimeTypeCounts.get(c.crimeType) || 0) + 1)
       }
 
       // Find the most overrepresented crime type in this district
@@ -191,14 +192,14 @@ export default function AIAnalysisTab() {
       let bestStateProp = 0
       let bestCount = 0
 
-      for (const [crimeTypeId, count] of crimeTypeCounts) {
+      for (const [crimeTypeName, count] of crimeTypeCounts) {
         const districtProp = count / dCases.length
-        const stateProp = (stateCrimeTypeCounts.get(crimeTypeId) || 0) / totalCases
+        const stateProp = (stateCrimeTypeCounts.get(crimeTypeName) || 0) / totalCases
 
         // Must be >30% of district AND significantly above state average
         if (districtProp > 0.30 && stateProp > 0 && districtProp / stateProp > bestRatio) {
           bestRatio = districtProp / stateProp
-          bestCrimeType = crimeTypeId
+          bestCrimeType = crimeTypeName
           bestDistrictProp = districtProp
           bestStateProp = stateProp
           bestCount = count
@@ -210,9 +211,9 @@ export default function AIAnalysisTab() {
           id: id++,
           severity: bestDistrictProp > 0.50 ? 'Warning' : 'Info',
           type: 'Pattern',
-          district: districtId,
-          metric: getDemoCrimeTypeName(bestCrimeType),
-          description: `${getDemoDistrictName(districtId)}: ${Math.round(bestDistrictProp * 100)}% of cases are ${getDemoCrimeTypeName(bestCrimeType)} (${bestCount}/${dCases.length}) — ${bestRatio.toFixed(1)}× the state average of ${Math.round(bestStateProp * 100)}%`,
+          district: districtName,
+          metric: bestCrimeType,
+          description: `${districtName}: ${Math.round(bestDistrictProp * 100)}% of cases are ${bestCrimeType} (${bestCount}/${dCases.length}) — ${bestRatio.toFixed(1)}× the state average of ${Math.round(bestStateProp * 100)}%`,
           timestamp: 'Just now',
         })
       }
@@ -220,7 +221,7 @@ export default function AIAnalysisTab() {
 
     // ── C. Time-Based Anomalies ──
     // C1. Temporal clustering: districts where >50% of cases fall within any 7-day window
-    for (const [districtId, dCases] of districtCases) {
+    for (const [districtName, dCases] of districtCases) {
       if (dCases.length < 4) continue
 
       const sorted = [...dCases].sort((a, b) => a.occurrenceDate.getTime() - b.occurrenceDate.getTime())
@@ -242,9 +243,9 @@ export default function AIAnalysisTab() {
           id: id++,
           severity: clusterRatio > 0.75 ? 'Critical' : clusterRatio > 0.60 ? 'Warning' : 'Info',
           type: 'Outlier',
-          district: districtId,
+          district: districtName,
           metric: 'Temporal clustering',
-          description: `${Math.round(clusterRatio * 100)}% of ${getDemoDistrictName(districtId)}'s cases (${maxClusterSize}/${sorted.length}) cluster within a 7-day window — suggests burst criminal activity`,
+          description: `${Math.round(clusterRatio * 100)}% of ${districtName}'s cases (${maxClusterSize}/${sorted.length}) cluster within a 7-day window — suggests burst criminal activity`,
           timestamp: 'Just now',
         })
       }
@@ -253,14 +254,14 @@ export default function AIAnalysisTab() {
     // C2. Unusual time-of-day patterns per crime type
     const crimeTypeCasesMap = new Map<string, typeof casesWithDates>()
     for (const c of casesWithDates) {
-      if (!crimeTypeCasesMap.has(c.crime_type_rowid)) crimeTypeCasesMap.set(c.crime_type_rowid, [])
-      crimeTypeCasesMap.get(c.crime_type_rowid)!.push(c)
+      if (!crimeTypeCasesMap.has(c.crimeType)) crimeTypeCasesMap.set(c.crimeType, [])
+      crimeTypeCasesMap.get(c.crimeType)!.push(c)
     }
 
     // Compute overall hourly distribution for baseline comparison
     const allHours = casesWithDates.map(c => c.occurrenceDate.getHours())
 
-    for (const [crimeTypeId, cCases] of crimeTypeCasesMap) {
+    for (const [crimeTypeName, cCases] of crimeTypeCasesMap) {
       if (cCases.length < 3) continue
 
       const crimeHours = cCases.map(c => c.occurrenceDate.getHours())
@@ -302,9 +303,9 @@ export default function AIAnalysisTab() {
             id: id++,
             severity: bestWindowProp > 0.70 ? 'Warning' : 'Info',
             type: 'Pattern',
-            district: cCases[0].district_rowid,
-            metric: `${getDemoCrimeTypeName(crimeTypeId)} timing`,
-            description: `${getDemoCrimeTypeName(crimeTypeId)} shows temporal concentration: ${Math.round(bestWindowProp * 100)}% of cases occur in ${bestWindowStart.toString().padStart(2, '0')}:00–${endHour.toString().padStart(2, '0')}:00 window (${cCases.length} cases) — ${bestWindowProp > 0 ? (bestWindowProp / baselineProp).toFixed(1) : '∞'}× overall baseline`,
+            district: cCases[0].district,
+            metric: `${crimeTypeName} timing`,
+            description: `${crimeTypeName} shows temporal concentration: ${Math.round(bestWindowProp * 100)}% of cases occur in ${bestWindowStart.toString().padStart(2, '0')}:00–${endHour.toString().padStart(2, '0')}:00 window (${cCases.length} cases) — ${bestWindowProp > 0 ? (bestWindowProp / baselineProp).toFixed(1) : '∞'}× overall baseline`,
             timestamp: 'Just now',
           })
         }
@@ -323,22 +324,22 @@ export default function AIAnalysisTab() {
   }, [])
 
   // ───────────────────────────────────────────────────────────────────
-  // 2. RISK ASSESSMENT — Already computed from DEMO_CASES.ai_risk_score
+  // 2. RISK ASSESSMENT — Computed from GENERATED_CASES.riskScore
   // ───────────────────────────────────────────────────────────────────
 
   const riskDistribution = useMemo(() => {
     let high = 0, medium = 0, low = 0
-    DEMO_CASES.forEach(c => {
-      const s = c.ai_risk_score || 0
+    GENERATED_CASES.forEach(c => {
+      const s = c.riskScore || 0
       if (s >= 70) high++
       else if (s >= 40) medium++
       else low++
     })
-    return { high, medium, low, total: DEMO_CASES.length }
+    return { high, medium, low, total: GENERATED_CASES.length }
   }, [])
 
   const topRiskCases = useMemo(() =>
-    [...DEMO_CASES].sort((a, b) => (b.ai_risk_score || 0) - (a.ai_risk_score || 0)).slice(0, 5),
+    [...GENERATED_CASES].sort((a, b) => (b.riskScore || 0) - (a.riskScore || 0)).slice(0, 5),
   [])
 
   // ───────────────────────────────────────────────────────────────────
@@ -348,9 +349,9 @@ export default function AIAnalysisTab() {
   const computedPredictions = useMemo(() => {
     try {
     const now = new Date()
-    const casesWithDates = DEMO_CASES.map(c => ({
+    const casesWithDates = GENERATED_CASES.map(c => ({
       ...c,
-      occurrenceDate: parseDate(c.occurrence_datetime),
+      occurrenceDate: parseDate(c.occurrenceDate),
     }))
 
     const predictions: Array<{
@@ -406,16 +407,16 @@ export default function AIAnalysisTab() {
 
     const districtLast30 = new Map<string, number>()
     const districtPrev30 = new Map<string, number>()
-    for (const c of last30Cases) districtLast30.set(c.district_rowid, (districtLast30.get(c.district_rowid) || 0) + 1)
-    for (const c of prev30Cases) districtPrev30.set(c.district_rowid, (districtPrev30.get(c.district_rowid) || 0) + 1)
+    for (const c of last30Cases) districtLast30.set(c.district, (districtLast30.get(c.district) || 0) + 1)
+    for (const c of prev30Cases) districtPrev30.set(c.district, (districtPrev30.get(c.district) || 0) + 1)
 
     let maxPctIncrease = -Infinity
     let hotspotDistrict = ''
     let hotspotLastCount = 0
     let hotspotPrevCount = 0
 
-    for (const [districtId, count] of districtLast30) {
-      const prev = districtPrev30.get(districtId) || 0
+    for (const [districtName, count] of districtLast30) {
+      const prev = districtPrev30.get(districtName) || 0
       // Require at least some baseline to avoid noise from 0→1
       if (prev === 0 && count <= 1) continue
       const increase = prev > 0
@@ -423,24 +424,24 @@ export default function AIAnalysisTab() {
         : 100 // New activity in previously silent district
       if (increase > maxPctIncrease) {
         maxPctIncrease = increase
-        hotspotDistrict = districtId
+        hotspotDistrict = districtName
         hotspotLastCount = count
         hotspotPrevCount = prev
       }
     }
 
-    // Fallback if no district found (shouldn't happen with 150 cases)
+    // Fallback if no district found (shouldn't happen with 10K cases)
     if (!hotspotDistrict) {
-      hotspotDistrict = 'd-bengaluru-urban'
-      hotspotLastCount = districtLast30.get('d-bengaluru-urban') || 0
-      hotspotPrevCount = districtPrev30.get('d-bengaluru-urban') || 0
+      hotspotDistrict = 'Bengaluru Urban'
+      hotspotLastCount = districtLast30.get('Bengaluru Urban') || 0
+      hotspotPrevCount = districtPrev30.get('Bengaluru Urban') || 0
       maxPctIncrease = 0
     }
 
     predictions.push({
       icon: MapPin,
       title: 'Emerging Hotspot',
-      value: getDemoDistrictName(hotspotDistrict),
+      value: hotspotDistrict,
       detail: `Steepest 30-day increase: ${hotspotLastCount} cases (was ${hotspotPrevCount}). ${maxPctIncrease > 0 ? `+${maxPctIncrease.toFixed(0)}% change — monitor closely for resource deployment.` : maxPctIncrease === 0 ? 'New criminal activity detected in a previously quiet area.' : 'Declining activity — current measures effective.'}`,
       color: maxPctIncrease > 50 ? 'text-red-400' : maxPctIncrease > 0 ? 'text-amber-400' : 'text-emerald-400',
       confidence: confidenceScore(hotspotLastCount + hotspotPrevCount),
@@ -456,7 +457,7 @@ export default function AIAnalysisTab() {
       hourBuckets[hour]++
       if (!hourCrimeTypeMap.has(hour)) hourCrimeTypeMap.set(hour, new Map())
       const m = hourCrimeTypeMap.get(hour)!
-      m.set(c.crime_type_rowid, (m.get(c.crime_type_rowid) || 0) + 1)
+      m.set(c.crimeType, (m.get(c.crimeType) || 0) + 1)
     }
 
     const peakHour = hourBuckets.indexOf(Math.max(...hourBuckets))
@@ -479,7 +480,7 @@ export default function AIAnalysisTab() {
       icon: Clock,
       title: 'Peak Crime Hour',
       value: `${peakHour.toString().padStart(2, '0')}:00 – ${endHour.toString().padStart(2, '0')}:00`,
-      detail: `Most active hour across all districts: ${peakHourTotal} cases (${peakHourShare}% of total). Dominant type: ${topTypeAtPeak ? getDemoCrimeTypeName(topTypeAtPeak) : 'N/A'} (${topTypeCount} cases). Targeted patrols recommended during this window.`,
+      detail: `Most active hour across all districts: ${peakHourTotal} cases (${peakHourShare}% of total). Dominant type: ${topTypeAtPeak || 'N/A'} (${topTypeCount} cases). Targeted patrols recommended during this window.`,
       color: 'text-red-400',
       confidence: confidenceScore(peakHourTotal),
       methodology: 'Hourly distribution analysis',
@@ -488,10 +489,10 @@ export default function AIAnalysisTab() {
     // ── 4. Resource Recommendation (highest active-to-total ratio) ──
     const districtStatusMap = new Map<string, { total: number; active: number }>()
     for (const c of casesWithDates) {
-      if (!districtStatusMap.has(c.district_rowid)) districtStatusMap.set(c.district_rowid, { total: 0, active: 0 })
-      const ds = districtStatusMap.get(c.district_rowid)!
+      if (!districtStatusMap.has(c.district)) districtStatusMap.set(c.district, { total: 0, active: 0 })
+      const ds = districtStatusMap.get(c.district)!
       ds.total++
-      if (c.case_status === 'Under Investigation' || c.case_status === 'Open') {
+      if (c.status === 'Under Investigation' || c.status === 'Open') {
         ds.active++
       }
     }
@@ -501,19 +502,19 @@ export default function AIAnalysisTab() {
     let resActive = 0
     let resTotal = 0
 
-    for (const [districtId, { total, active }] of districtStatusMap) {
+    for (const [districtName, { total, active }] of districtStatusMap) {
       if (total < 3) continue // Need minimum cases for meaningful ratio
       const ratio = active / total
       if (ratio > maxRatio) {
         maxRatio = ratio
-        resDistrict = districtId
+        resDistrict = districtName
         resActive = active
         resTotal = total
       }
     }
 
     if (!resDistrict) {
-      resDistrict = 'd-bengaluru-urban'
+      resDistrict = 'Bengaluru Urban'
       resActive = 0
       resTotal = 1
       maxRatio = 0
@@ -525,7 +526,7 @@ export default function AIAnalysisTab() {
       icon: Users,
       title: 'Resource Recommendation',
       value: `Deploy ${recommendedUnits} units`,
-      detail: `${getDemoDistrictName(resDistrict)} has ${resActive}/${resTotal} active cases (${Math.round(maxRatio * 100)}% active ratio) — highest unresolved caseload. Prioritize investigative resources here.`,
+      detail: `${resDistrict} has ${resActive}/${resTotal} active cases (${Math.round(maxRatio * 100)}% active ratio) — highest unresolved caseload. Prioritize investigative resources here.`,
       color: 'text-cyan-400',
       confidence: confidenceScore(resTotal),
       methodology: 'Active-to-total case ratio analysis',
@@ -540,7 +541,7 @@ export default function AIAnalysisTab() {
         { icon: Users, title: 'Resource Recommendation', value: 'Analyzing', detail: 'Workload distribution analysis computing.', color: 'text-cyan-400', confidence: 35, methodology: 'Initializing' },
       ]
     }
-  }, [DEMO_CASES])
+  }, [GENERATED_CASES])
 
   // ───────────────────────────────────────────────────────────────────
   // Scan handler
@@ -579,8 +580,9 @@ export default function AIAnalysisTab() {
           </Badge>
         </div>
         <span className="text-[10px] text-slate-500 normal-case tracking-normal font-normal">
-          {DEMO_CASES.length} cases · AI-powered scan for statistical anomalies in crime patterns, timing &amp; spatial distribution
+          {GENERATED_CASES.length} cases · AI-powered scan for statistical anomalies in crime patterns, timing &amp; spatial distribution
         </span>
+        <LastSynced />
       </div>
 
       <div className="flex items-center gap-4 mb-6">
@@ -602,7 +604,7 @@ export default function AIAnalysisTab() {
                 transition={{ duration: 0.3 }}
               />
             </div>
-            <p className="text-[10px] text-cyan-400/60 mt-1 font-mono">Assessing {DEMO_CASES.length} FIRs across 31 districts...</p>
+            <p className="text-[10px] text-cyan-400/60 mt-1 font-mono">Assessing {GENERATED_CASES.length} FIRs across 31 districts...</p>
           </div>
         )}
         {anomaliesVisible && (
@@ -642,7 +644,7 @@ export default function AIAnalysisTab() {
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed mb-2">{a.description}</p>
                   <div className="flex items-center gap-3 text-[10px] text-slate-500">
-                    <span className="flex items-center gap-1"><MapPin className="size-2.5" />{getDemoDistrictName(a.district)}</span>
+                    <span className="flex items-center gap-1"><MapPin className="size-2.5" />{a.district}</span>
                     <span>•</span>
                     <span>{a.metric}</span>
                   </div>
@@ -662,7 +664,7 @@ export default function AIAnalysisTab() {
             Score Distribution
           </Badge>
         </div>
-        <span className="text-[10px] text-slate-500 normal-case tracking-normal font-normal">Data: {DEMO_CASES.length} cases analyzed</span>
+        <span className="text-[10px] text-slate-500 normal-case tracking-normal font-normal">Data: {GENERATED_CASES.length} cases analyzed</span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
@@ -690,27 +692,27 @@ export default function AIAnalysisTab() {
         <p className="text-[10px] text-slate-500 uppercase tracking-wider font-medium mb-3">Top 5 Highest Risk FIRs</p>
         {topRiskCases.map((c, i) => (
           <motion.div
-            key={c.ROWID}
+            key={c.rowid}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: i * 0.05 }}
             className="glass-card p-3 flex items-center gap-4"
           >
             <span className="text-[10px] text-slate-600 font-mono w-4">#{i + 1}</span>
-            <span className="font-mono text-xs text-emerald-400 w-36 shrink-0">{c.fir_number}</span>
-            <span className="text-xs text-slate-300 flex-1">{getDemoCrimeTypeName(c.crime_type_rowid)}</span>
-            <span className="text-xs text-slate-500 hidden md:block">{getDemoDistrictName(c.district_rowid)}</span>
+            <span className="font-mono text-xs text-emerald-400 w-36 shrink-0">{c.fir}</span>
+            <span className="text-xs text-slate-300 flex-1">{c.crimeType}</span>
+            <span className="text-xs text-slate-500 hidden md:block">{c.district}</span>
             <div className="flex items-center gap-2 w-32 shrink-0">
               <div className="threat-bar flex-1">
                 <div
                   className="threat-bar-fill"
                   style={{
-                    width: `${c.ai_risk_score || 0}%`,
-                    background: (c.ai_risk_score || 0) >= 70 ? '#ef4444' : (c.ai_risk_score || 0) >= 40 ? '#f59e0b' : '#10b981'
+                    width: `${c.riskScore || 0}%`,
+                    background: (c.riskScore || 0) >= 70 ? '#ef4444' : (c.riskScore || 0) >= 40 ? '#f59e0b' : '#10b981'
                   }}
                 />
               </div>
-              <span className="text-[10px] font-mono text-slate-400 w-6 text-right">{c.ai_risk_score}</span>
+              <span className="text-[10px] font-mono text-slate-400 w-6 text-right">{c.riskScore}</span>
             </div>
           </motion.div>
         ))}
@@ -725,7 +727,7 @@ export default function AIAnalysisTab() {
             Statistical Computing
           </Badge>
         </div>
-        <span className="text-[10px] text-slate-500 normal-case tracking-normal font-normal">Data: {DEMO_CASES.length} cases analyzed</span>
+        <span className="text-[10px] text-slate-500 normal-case tracking-normal font-normal">Data: {GENERATED_CASES.length} cases analyzed</span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

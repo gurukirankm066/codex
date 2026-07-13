@@ -13,6 +13,7 @@ import {
 } from '@/lib/demo-data'
 import { GENERATED_CASES, getGeneratedCrimeTypeStats, getHourlyDistribution, getMonthlyDistribution, getGeneratedDistrictStats } from '@/lib/case-generator'
 import { useCrimeSightStore } from '@/lib/store'
+import LastSynced from '@/components/crimesight/last-synced'
 
 const SUBTABS = ['IPC Classification', 'District Analysis', 'Temporal Pattern (24h)', 'Monthly FIR Trend'] as const
 
@@ -55,10 +56,10 @@ export default function TrendsTab() {
   const filteredCases = useMemo(() => {
     let cases = GENERATED_CASES as any[]
     if (dateFrom) {
-      cases = cases.filter(c => (c.complaint_datetime || '').split(' ')[0] >= dateFrom)
+      cases = cases.filter(c => (c.occurrenceDate || '').split(' ')[0] >= dateFrom)
     }
     if (dateTo) {
-      cases = cases.filter(c => (c.complaint_datetime || '').split(' ')[0] <= dateTo)
+      cases = cases.filter(c => (c.occurrenceDate || '').split(' ')[0] <= dateTo)
     }
     return cases
   }, [dateFrom, dateTo])
@@ -100,6 +101,7 @@ export default function TrendsTab() {
           </h2>
         </div>
         <div className="flex items-center gap-2">
+          <LastSynced />
           {hasDateFilter && (
             <span className="text-xs text-emerald-400 font-medium">{filteredCases.length} cases in range</span>
           )}

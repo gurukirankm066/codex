@@ -23,6 +23,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useCrimeSightStore } from '@/lib/store'
 import { DEMO_DISTRICTS as ALL_DISTRICTS, DEMO_NARRATIVE_ARCS } from '@/lib/demo-data'
 import { getGeneratedStats, getRecentCases, getGeneratedPriorityStats, getGeneratedStatusPipeline, getSPScorecard, getGeneratedDistrictStats } from '@/lib/case-generator'
+import LastSynced from '@/components/crimesight/last-synced'
 import { KSP_TOTAL_CASES } from '@/lib/ksp-data'
 
 // Types
@@ -475,6 +476,7 @@ export default function DashboardTab() {
             year: 'numeric',
           })}
         </span>
+        <LastSynced />
       </motion.div>
 
       {/* ── Threat Assessment + Intelligence Brief ── */}

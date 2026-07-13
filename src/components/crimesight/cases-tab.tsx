@@ -12,6 +12,7 @@ import {
   Car, Fingerprint, AlertTriangle, RotateCcw, ClipboardEdit, Eye, Clock
 } from 'lucide-react'
 import { toast } from 'sonner'
+import LastSynced from '@/components/crimesight/last-synced'
 import {
   KSP_CASES, KSP_DISTRICT_STATS, type KSPCase,
   getRepeatOffendersForCase, getLinkedCases, getCaseIntelligenceBrief,
@@ -136,9 +137,12 @@ export default function CasesTab() {
             </Badge>
           )}
         </div>
-        <span className="text-[10px] text-slate-500 tabular-nums">
-          {showFieldFirsOnly ? fieldFirReports.length : filtered.length} {showFieldFirsOnly ? 'field' : ''} cases
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="text-[10px] text-slate-500 tabular-nums">
+            {showFieldFirsOnly ? fieldFirReports.length : filtered.length} {showFieldFirsOnly ? 'field' : ''} cases
+          </span>
+          <LastSynced />
+        </div>
       </div>
 
       {/* Filters */}

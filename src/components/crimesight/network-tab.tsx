@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { useCrimeSightStore } from '@/lib/store'
+import LastSynced from '@/components/crimesight/last-synced'
 import {
   Search, Users, Link2, MapPin, AlertTriangle, Network,
   X, User, FileText, Shield, ChevronRight, Clock, Activity,
@@ -2302,9 +2303,8 @@ export default function NetworkTab() {
             <span className="text-amber-400 font-bold">{kspIntelligence.forensicCases}</span> Forensic Cases
           </span>
         </div>
-        <span className="text-[10px] text-slate-600 ml-auto tabular-nums">
-          {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
-        </span>
+        <span className="text-[10px] text-slate-600 tabular-nums hidden sm:inline">{new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+        <LastSynced />
       </div>
       {/* Summary strip — hidden when graph is full height */}
       {activeTab !== 'graph' && (
