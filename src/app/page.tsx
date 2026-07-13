@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Shield, BarChart3, TrendingUp, GitBranch, Target, FileText, Brain, Map,
-  Search, Bell, Mic
+  Search, Bell, Mic, ClipboardEdit
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { getRecentCases } from '@/lib/case-generator'
@@ -20,6 +20,7 @@ import LoginScreen from '@/components/crimesight/login-screen'
 import AlertsPanel from '@/components/crimesight/alerts-panel'
 import CommandPalette from '@/components/crimesight/command-palette'
 import VoiceFirModal from '@/components/crimesight/voice-fir-modal'
+import FieldFirModal from '@/components/crimesight/field-fir-modal'
 import IntelligenceBriefing from '@/components/crimesight/intelligence-briefing'
 import AiReportModal from '@/components/crimesight/ai-report-modal'
 import InvestigationTimeline from '@/components/crimesight/investigation-timeline'
@@ -69,6 +70,7 @@ export default function Home() {
   const [showAlerts, setShowAlerts] = useState(false)
   const [showCommandPalette, setShowCommandPalette] = useState(false)
   const [showVoiceFir, setShowVoiceFir] = useState(false)
+  const [showFieldFir, setShowFieldFir] = useState(false)
   const [showBriefing, setShowBriefing] = useState(false)
   const [showAiReport, setShowAiReport] = useState(false)
   const [showTimeline, setShowTimeline] = useState(false)
@@ -222,6 +224,16 @@ export default function Home() {
                 <Mic className="size-3" />
               </button>
 
+              {/* Field FIR Submission */}
+              <button
+                onClick={() => setShowFieldFir(true)}
+                className="hidden lg:flex items-center gap-1.5 h-7 px-2 rounded-md text-[10px] text-cyan-400/80 hover:text-cyan-300 hover:bg-cyan-500/5 transition-colors font-medium"
+                aria-label="Submit Field FIR"
+              >
+                <ClipboardEdit className="size-3" />
+                <span className="hidden xl:inline">Field FIR</span>
+              </button>
+
               {/* Intelligence Briefing */}
               <button
                 onClick={() => setShowBriefing(true)}
@@ -353,6 +365,7 @@ export default function Home() {
         />
 
         <VoiceFirModal open={showVoiceFir} onClose={() => setShowVoiceFir(false)} />
+        <FieldFirModal open={showFieldFir} onClose={() => setShowFieldFir(false)} />
         <IntelligenceBriefing open={showBriefing} onClose={() => setShowBriefing(false)} />
 
         {showAiReport && selectedFirId && (

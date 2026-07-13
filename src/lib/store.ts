@@ -2,6 +2,37 @@ import { create } from 'zustand'
 
 export type TabValue = 'map' | 'dashboard' | 'trends' | 'network' | 'most-wanted' | 'cases' | 'ai'
 
+// ── Field FIR Types ──
+export type FieldFirStatus = 'Submitted' | 'Under Review' | 'Assigned' | 'Under Investigation' | 'Charge Sheet Filed' | 'Closed'
+
+export interface FieldFirPhoto {
+  id: string
+  name: string
+  size: number
+  type: string
+  dataUrl: string // base64
+  timestamp: string
+}
+
+export interface FieldFirReport {
+  id: string
+  fir: string
+  officerName: string
+  badgeNumber: string
+  district: string
+  policeStation: string
+  crimeType: string
+  place: string
+  description: string
+  priority: 'Critical' | 'High' | 'Medium' | 'Low'
+  status: FieldFirStatus
+  photos: FieldFirPhoto[]
+  submittedAt: string
+  assignedTo?: string
+  lastStatusUpdate?: string
+  isSample?: boolean
+}
+
 interface CrimeSightState {
   // ── Navigation ──
   activeTab: TabValue
@@ -61,6 +92,14 @@ interface CrimeSightState {
   dossierSourceFir: string
   openDossier: (name: string, sourceFir?: string) => void
   closeDossier: () => void
+
+  // ── Field FIR Reports ──
+  fieldFirReports: FieldFirReport[]
+  addFieldFir: (report: Omit<FieldFirReport, 'id' | 'fir' | 'submittedAt' | 'status' | 'lastStatusUpdate'>) => void
+  updateFieldFirStatus: (id: string, status: FieldFirStatus, assignedTo?: string) => void
+  showFieldFirsOnly: boolean
+  setShowFieldFirsOnly: (v: boolean) => void
+  fieldFirBadgeCount: number
 }
 
 export interface TickerItem {
@@ -72,6 +111,121 @@ export interface TickerItem {
   status: string
   date: string
 }
+
+// ── Sample Field FIR Reports (pre-populated for demo) ──
+
+const hoursAgo = (h: number) => {
+  const d = new Date()
+  d.setHours(d.getHours() - h)
+  return d.toISOString().replace('T', ' ').slice(0, 19)
+}
+
+const SAMPLE_FIELD_FIRS: FieldFirReport[] = [
+  {
+    id: 'FIELD-SAMPLE-1',
+    fir: 'FIR/2026/KSP/FIELD-00001',
+    officerName: 'PSI Ravi Kumar',
+    badgeNumber: 'KA-PSI-2847',
+    district: 'Bengaluru Urban',
+    policeStation: 'Koramangala PS',
+    crimeType: 'Chain Snatching',
+    place: '80 Feet Road, Koramangala 4th Block, Near Forum Mall',
+    description: 'Victim Smt. Lakshmi Devi (62F) reported that an unidentified male pillion rider snatched her gold chain (approx 20g, worth ₹1.2L) while she was walking on the footpath. CCTV footage available from nearby ATM. Rider was on a black Honda Activa, KA-01-EM-4521.',
+    priority: 'High',
+    status: 'Under Investigation',
+    photos: [],
+    submittedAt: hoursAgo(2),
+    assignedTo: 'CI Priya Sharma',
+    lastStatusUpdate: hoursAgo(1),
+    isSample: true,
+  },
+  {
+    id: 'FIELD-SAMPLE-2',
+    fir: 'FIR/2026/KSP/FIELD-00002',
+    officerName: 'PSI Mohan Das',
+    badgeNumber: 'KA-PSI-1923',
+    district: 'Mysuru',
+    policeStation: 'Nazarbad PS',
+    crimeType: 'Vehicle Theft',
+    place: 'KSRTC Bus Stand Parking, Mysuru',
+    description: 'Complainant Shri. Arun Prasad reported his Maruti Swift (KA-09-M-7823, white, reg 2022) stolen from KSRTC bus stand parking between 22:00-06:00 hrs. CCTV from 3 cameras being collected. Possible repeat offender — similar MO in 2 previous cases.',
+    priority: 'Medium',
+    status: 'Assigned',
+    photos: [],
+    submittedAt: hoursAgo(5),
+    assignedTo: 'CI Suresh Babu',
+    lastStatusUpdate: hoursAgo(3),
+    isSample: true,
+  },
+  {
+    id: 'FIELD-SAMPLE-3',
+    fir: 'FIR/2026/KSP/FIELD-00003',
+    officerName: 'PSI Kavitha R',
+    badgeNumber: 'KA-PSI-3301',
+    district: 'Mangaluru',
+    policeStation: 'Pandeshwar PS',
+    crimeType: 'Cyber Crime',
+    place: 'Flat 302, Sapphire Residency, Kadri Hills, Mangaluru',
+    description: 'Victim Dr. Rajesh Shetty (45M) fell prey to online investment fraud. Lost ₹4.8L through a fake stock trading app "QuickReturns Pro". Multiple UPI transactions to 3 different accounts traced. Bank freezing request initiated.',
+    priority: 'High',
+    status: 'Submitted',
+    photos: [],
+    submittedAt: hoursAgo(1),
+    isSample: true,
+  },
+  {
+    id: 'FIELD-SAMPLE-4',
+    fir: 'FIR/2026/KSP/FIELD-00004',
+    officerName: 'PSI Venkatesh G',
+    badgeNumber: 'KA-PSI-2156',
+    district: 'Hubballi-Dharwad',
+    policeStation: 'Vidyanagar PS',
+    crimeType: 'Assault',
+    place: 'Old Hubli Market Area, near Dajiba Pit',
+    description: 'Two groups clashed over shop ownership dispute. 3 persons injured — one with head injury admitted to KIMS Hospital. Situation controlled by patrol party. 5 persons detained. Mobile phones seized as evidence.',
+    priority: 'Critical',
+    status: 'Under Review',
+    photos: [],
+    submittedAt: hoursAgo(8),
+    assignedTo: 'CI Ramesh Gowda',
+    lastStatusUpdate: hoursAgo(4),
+    isSample: true,
+  },
+  {
+    id: 'FIELD-SAMPLE-5',
+    fir: 'FIR/2026/KSP/FIELD-00005',
+    officerName: 'PSI Lakshmi N',
+    badgeNumber: 'KA-PSI-4012',
+    district: 'Tumakuru',
+    policeStation: 'Kyathsandra PS',
+    crimeType: 'Burglary',
+    place: 'No. 42, 2nd Cross, GVK Layout, Tumakuru',
+    description: 'House broken into during daytime (owner at work). Gold ornaments worth ₹85,000, one laptop (Dell Inspiron), and ₹12,000 cash stolen. Entry through rear window — lock broken with iron rod. Fingerprints lifted from window frame and almirah.',
+    priority: 'Medium',
+    status: 'Under Investigation',
+    photos: [],
+    submittedAt: hoursAgo(12),
+    assignedTo: 'CI Mahesh Kumar',
+    lastStatusUpdate: hoursAgo(6),
+    isSample: true,
+  },
+  {
+    id: 'FIELD-SAMPLE-6',
+    fir: 'FIR/2026/KSP/FIELD-00006',
+    officerName: 'PSI Abdul Khader',
+    badgeNumber: 'KA-PSI-1789',
+    district: 'Belagavi',
+    policeStation: 'Camp PS',
+    crimeType: 'Rioting',
+    place: 'Raviwar Peth, Belagavi — near Maruti Galli Junction',
+    description: 'Communal tension erupted following a social media post. Stone pelting reported from both groups. 2 shops damaged. Police deployed in strength. Section 144 CrPC imposed in the area. 8 persons taken into preventive custody. Situation being monitored.',
+    priority: 'Critical',
+    status: 'Submitted',
+    photos: [],
+    submittedAt: hoursAgo(3),
+    isSample: true,
+  },
+]
 
 export const useCrimeSightStore = create<CrimeSightState>((set, get) => ({
   // ── Navigation ──
@@ -130,4 +284,29 @@ export const useCrimeSightStore = create<CrimeSightState>((set, get) => ({
   dossierSourceFir: '',
   openDossier: (name, sourceFir) => set({ dossierOpen: true, dossierSuspectName: name, dossierSourceFir: sourceFir ?? '' }),
   closeDossier: () => set({ dossierOpen: false, dossierSuspectName: '', dossierSourceFir: '' }),
+
+  // ── Field FIR Reports ──
+  fieldFirReports: SAMPLE_FIELD_FIRS,
+  addFieldFir: (report) => set((s) => {
+    const id = `FIELD-${Date.now()}`
+    const seq = String(s.fieldFirReports.length + 1).padStart(5, '0')
+    const now = new Date().toISOString().replace('T', ' ').slice(0, 19)
+    const newReport: FieldFirReport = {
+      ...report,
+      id,
+      fir: `FIR/2026/KSP/FIELD-${seq}`,
+      submittedAt: now,
+      status: 'Submitted',
+      lastStatusUpdate: now,
+    }
+    return { fieldFirReports: [newReport, ...s.fieldFirReports] }
+  }),
+  updateFieldFirStatus: (id, status, assignedTo) => set((s) => ({
+    fieldFirReports: s.fieldFirReports.map(r =>
+      r.id === id ? { ...r, status, assignedTo: assignedTo ?? r.assignedTo, lastStatusUpdate: new Date().toISOString().replace('T', ' ').slice(0, 19) } : r
+    ),
+  })),
+  showFieldFirsOnly: false,
+  setShowFieldFirsOnly: (v) => set({ showFieldFirsOnly: v }),
+  fieldFirBadgeCount: 3, // Sample count with 'Submitted' status
 }))

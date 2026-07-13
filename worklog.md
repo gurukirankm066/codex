@@ -1321,3 +1321,29 @@ Stage Summary:
 - Live simulation: toast every 45s + KPI green flash pulse + alert counter increment
 - Freshness badges: pulsing green "NEW" for today, "1d" for yesterday
 - Files modified: case-generator.ts, store.ts, page.tsx, dashboard-tab.tsx, globals.css, api/dashboard/route.ts
+
+---
+Task ID: 2
+Agent: Main Agent
+Task: Phase 2 — Field FIR Submission Feature
+
+Work Log:
+- Extended Zustand store with FieldFirReport/FieldFirPhoto types, 6 sample pre-populated reports
+- Created store actions: addFieldFir, updateFieldFirStatus, showFieldFirsOnly
+- Built FieldFirModal component (field-fir-modal.tsx) — dark-themed dialog with officer details, incident details, photo upload with canvas compression (max 800px), validation
+- Added "Field FIR" button (cyan ClipboardEdit icon) to header between Voice FIR and Briefing
+- Added "Field Reports" toggle button (cyan themed) to FIR Registry filter bar
+- When toggle active: table switches to Field FIR Reports view with 8 columns including status workflow
+- Status workflow: Submitted → Under Review → Assigned → Under Investigation → Charge Sheet Filed → Closed
+- "Advance" button progresses status + shows toast
+- Added `/api/field-fir/route.ts` (POST for validation, GET for health check)
+- Fixed heading to dynamically show "Field FIR Reports" with cyan badge when toggle is active
+- Fixed unterminated string in sample data (Hubballi-Dharwad place field)
+
+Stage Summary:
+- Phase 2 is COMPLETE
+- 6 pre-populated field reports with realistic Karnataka data
+- Full submission modal with form validation and photo upload
+- Status workflow with one-click advancement
+- Files created: field-fir-modal.tsx, api/field-fir/route.ts
+- Files modified: store.ts, page.tsx, cases-tab.tsx, globals.css

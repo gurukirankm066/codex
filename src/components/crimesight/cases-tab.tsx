@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import {
   Search, Filter, ChevronDown, ChevronUp, FileText, MapPin,
   ChevronLeft, ChevronRight, Check, Shield, Network, X, Users, Search as SearchIcon,
-  Car, Fingerprint, AlertTriangle, RotateCcw
+  Car, Fingerprint, AlertTriangle, RotateCcw, ClipboardEdit, Eye, Clock
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -19,7 +19,7 @@ import {
 import { GENERATED_CASES, getGeneratedDistrictStats, type GeneratedCase } from '@/lib/case-generator'
 import CaseCrackerModal from '@/components/crimesight/case-cracker-modal'
 import AiReportModal from '@/components/crimesight/ai-report-modal'
-import { useCrimeSightStore } from '@/lib/store'
+import { useCrimeSightStore, type FieldFirReport } from '@/lib/store'
 
 const ITEMS_PER_PAGE = 50
 
@@ -82,6 +82,7 @@ export default function CasesTab() {
   const {
     selectedFirId, navigateToDistrict,
     openDossier, setActiveTab,
+    fieldFirReports, showFieldFirsOnly, setShowFieldFirsOnly, updateFieldFirStatus,
   } = useCrimeSightStore()
 
   // When navigated from another tab, selectedFirId takes precedence for expansion
@@ -127,11 +128,16 @@ export default function CasesTab() {
         <div className="flex items-center gap-2.5">
           <FileText className="size-4 text-emerald-400" />
           <h2 className="text-[13px] font-semibold text-slate-300 tracking-[0.12em] uppercase">
-            FIR Registry
+            {showFieldFirsOnly ? 'Field FIR Reports' : 'FIR Registry'}
           </h2>
+          {showFieldFirsOnly && (
+            <Badge className="h-4 px-1.5 text-[9px] font-bold bg-cyan-500/10 text-cyan-400 border-cyan-500/20">
+              {fieldFirReports.length} field reports
+            </Badge>
+          )}
         </div>
         <span className="text-[10px] text-slate-500 tabular-nums">
-          {filtered.length} cases
+          {showFieldFirsOnly ? fieldFirReports.length : filtered.length} {showFieldFirsOnly ? 'field' : ''} cases
         </span>
       </div>
 
@@ -265,7 +271,137 @@ export default function CasesTab() {
             Clear
           </Button>
         )}
+
+        {/* Field Reports Toggle */}
+        <button
+          onClick={() => { setShowFieldFirsOnly(!showFieldFirsOnly); setPage(1) }}
+          className={`flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[11px] font-medium transition-all ${
+            showFieldFirsOnly
+              ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/25'
+              : 'text-slate-500 hover:text-cyan-400/80 hover:bg-cyan-500/5 border border-transparent'
+          }`}
+        >
+          <ClipboardEdit className="size-3" />
+          <span className="hidden sm:inline">Field Reports</span>
+          {fieldFirReports.length > 0 && (
+            <span className="text-[9px] font-bold tabular-nums">{fieldFirReports.length}</span>
+          )}
+        </button>
       </div>
+
+      {/* Table — Field FIR Reports View */}
+      {showFieldFirsOnly ? (
+        <div className="glass-card overflow-hidden border-t border-cyan-500/15">
+          <div className="px-4 py-2.5 border-b border-white/[0.04] flex items-center gap-2">
+            <ClipboardEdit className="size-3.5 text-cyan-400" />
+            <span className="text-[12px] font-semibold text-slate-300">Field FIR Reports</span>
+            <Badge className="h-4 px-1.5 text-[9px] font-bold bg-cyan-500/10 text-cyan-400 border-cyan-500/20">{fieldFirReports.length}</Badge>
+            <span className="text-[10px] text-slate-600 ml-auto">Submitted by field officers</span>
+          </div>
+          <div className="max-h-[60vh] overflow-y-auto custom-scrollbar">
+            {fieldFirReports.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-16 text-slate-600">
+                <ClipboardEdit className="size-6 mb-2 opacity-40" />
+                <p className="text-[12px]">No field reports yet</p>
+                <p className="text-[10px] mt-1">Use "Field FIR" button in header to submit</p>
+              </div>
+            ) : (
+              <table className="table-dossier w-full">
+                <thead>
+                  <tr>
+                    <th className="text-left text-[10px] text-slate-400 font-medium uppercase tracking-wider pb-2 pr-3">FIR</th>
+                    <th className="text-left text-[10px] text-slate-400 font-medium uppercase tracking-wider pb-2 pr-3">Crime</th>
+                    <th className="text-left text-[10px] text-slate-400 font-medium uppercase tracking-wider pb-2 pr-3 hidden md:table-cell">District</th>
+                    <th className="text-left text-[10px] text-slate-400 font-medium uppercase tracking-wider pb-2 pr-3">Officer</th>
+                    <th className="text-left text-[10px] text-slate-400 font-medium uppercase tracking-wider pb-2 pr-3">Status</th>
+                    <th className="text-left text-[10px] text-slate-400 font-medium uppercase tracking-wider pb-2 pr-3 hidden lg:table-cell">Priority</th>
+                    <th className="text-left text-[10px] text-slate-400 font-medium uppercase tracking-wider pb-2 hidden lg:table-cell">Submitted</th>
+                    <th className="text-right text-[10px] text-slate-400 font-medium uppercase tracking-wider pb-2 pl-2">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {fieldFirReports.map((r) => {
+                    const FIELD_STATUS_STYLES: Record<string, string> = {
+                      'Submitted': 'text-amber-400 bg-amber-500/10 border-amber-500/20',
+                      'Under Review': 'text-blue-400 bg-blue-500/10 border-blue-500/20',
+                      'Assigned': 'text-purple-400 bg-purple-500/10 border-purple-500/20',
+                      'Under Investigation': 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20',
+                      'Charge Sheet Filed': 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+                      'Closed': 'text-slate-400 bg-slate-500/10 border-slate-500/20',
+                    }
+                    const nextStatusMap: Record<string, string> = {
+                      'Submitted': 'Under Review',
+                      'Under Review': 'Assigned',
+                      'Assigned': 'Under Investigation',
+                      'Under Investigation': 'Charge Sheet Filed',
+                      'Charge Sheet Filed': 'Closed',
+                    }
+                    const timeAgoStr = (() => {
+                      const diffMs = Date.now() - new Date(r.submittedAt).getTime()
+                      const mins = Math.floor(diffMs / 60000)
+                      if (mins < 1) return 'just now'
+                      if (mins < 60) return `${mins}m ago`
+                      const hrs = Math.floor(mins / 60)
+                      if (hrs < 24) return `${hrs}h ago`
+                      return `${Math.floor(hrs / 24)}d ago`
+                    })()
+                    return (
+                      <tr key={r.id} className="hover:bg-white/[0.02] transition-colors">
+                        <td className="py-2.5 pr-3">
+                          <span className="font-mono text-[11px] text-cyan-400">{r.fir}</span>
+                          {r.photos.length > 0 && (
+                            <span className="ml-1.5 text-[9px] text-slate-500 bg-white/5 px-1 rounded">{r.photos.length}📷</span>
+                          )}
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <span className="text-[11px] text-slate-200">{r.crimeType}</span>
+                          <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1 max-w-[200px]">{r.place}</p>
+                        </td>
+                        <td className="py-2.5 pr-3 text-[11px] text-slate-400 hidden md:table-cell">{r.district}</td>
+                        <td className="py-2.5 pr-3">
+                          <p className="text-[11px] text-slate-300">{r.officerName}</p>
+                          <p className="text-[9px] text-slate-600">{r.policeStation}</p>
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <Badge variant="outline" className={`text-[9px] px-1.5 ${FIELD_STATUS_STYLES[r.status] || ''}`}>
+                            {r.status}
+                          </Badge>
+                          {r.assignedTo && r.status !== 'Submitted' && (
+                            <p className="text-[9px] text-slate-600 mt-0.5">→ {r.assignedTo}</p>
+                          )}
+                        </td>
+                        <td className="py-2.5 pr-3 hidden lg:table-cell">
+                          <Badge variant="outline" className={`text-[9px] px-1.5 ${PRIORITY_STYLES[r.priority] || ''}`}>
+                            {r.priority}
+                          </Badge>
+                        </td>
+                        <td className="py-2.5 pr-3 hidden lg:table-cell">
+                          <span className="text-[10px] text-slate-500">{timeAgoStr}</span>
+                        </td>
+                        <td className="py-2.5 pl-2 text-right">
+                          {nextStatusMap[r.status] && r.status !== 'Closed' && (
+                            <button
+                              onClick={() => { updateFieldFirStatus(r.id, nextStatusMap[r.status] as any); toast(`Status → ${nextStatusMap[r.status]}`, { duration: 2000 }) }}
+                              className="text-[10px] text-emerald-400 hover:text-emerald-300 bg-emerald-500/5 hover:bg-emerald-500/10 border border-emerald-500/15 px-2 py-0.5 rounded transition-colors"
+                            >
+                              Advance
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+          <div className="px-4 py-2 border-t border-white/[0.04] flex items-center justify-between">
+            <span className="text-[9px] text-slate-600">Field Officer Submissions — Real-time</span>
+            <span className="text-[9px] text-slate-600">{fieldFirReports.filter(r => r.status === 'Submitted').length} pending review</span>
+          </div>
+        </div>
+      ) : (
+      <>
 
       {/* Table */}
       <div className="glass-card overflow-hidden border-t border-emerald-500/10 relative">
@@ -688,6 +824,8 @@ export default function CasesTab() {
         <span className="text-[9px] text-slate-600">Data sourced from CCTNS / SCRB Crime Database</span>
         <span className="text-[9px] text-slate-600 tabular-nums">Last sync: {new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })} hrs</span>
       </div>
+      </>
+      )}
 
       {crackCase && (
         <CaseCrackerModal
