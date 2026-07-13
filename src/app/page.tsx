@@ -4,10 +4,10 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Shield, BarChart3, TrendingUp, GitBranch, Target, FileText, Brain, Map,
-  Search, Bell, Mic, ClipboardEdit
+  Search, Bell, Mic, ClipboardEdit, Sun
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { getRecentCases } from '@/lib/case-generator'
+import { getRecentCases, getTickerItems } from '@/lib/case-generator'
 import CrimeMapTab from '@/components/crimesight/crime-map-tab'
 import DashboardTab from '@/components/crimesight/dashboard-tab'
 import TrendsTab from '@/components/crimesight/trends-tab'
@@ -15,6 +15,7 @@ import NetworkTab from '@/components/crimesight/network-tab'
 import MostWantedTab from '@/components/crimesight/most-wanted-tab'
 import CasesTab from '@/components/crimesight/cases-tab'
 import AIAnalysisTab from '@/components/crimesight/ai-analysis-tab'
+import MorningBriefTab from '@/components/crimesight/morning-brief-tab'
 import AIChatBar from '@/components/crimesight/ai-chat-bar'
 import LoginScreen from '@/components/crimesight/login-screen'
 import AlertsPanel from '@/components/crimesight/alerts-panel'
@@ -38,6 +39,7 @@ const tabs = [
   { value: 'most-wanted', label: 'Targets', icon: Target, shortLabel: 'TGT' },
   { value: 'cases', label: 'FIRs', icon: FileText, shortLabel: 'FIR' },
   { value: 'ai', label: 'Predict', icon: Brain, shortLabel: 'AI' },
+  { value: 'brief', label: 'Morning Brief', icon: Sun, shortLabel: 'BRIEF' },
 ] as const
 
 const tabComponents: Record<string, React.FC> = {
@@ -48,6 +50,7 @@ const tabComponents: Record<string, React.FC> = {
   'most-wanted': MostWantedTab,
   cases: CasesTab,
   ai: AIAnalysisTab,
+  brief: MorningBriefTab,
 }
 
 // ─── Clock ───
@@ -88,14 +91,10 @@ export default function Home() {
     return () => document.removeEventListener('keydown', handler)
   }, [])
 
-  // Fetch ticker data
+  // Populate ticker from 10K generated data
   useEffect(() => {
-    fetch('/api/ticker')
-      .then(r => r.json())
-      .then(d => {
-        if (d.incidents?.length) setTickerItems(d.incidents)
-      })
-      .catch(() => {})
+    const items = getTickerItems()
+    if (items.length) setTickerItems(items)
   }, [setTickerItems])
 
   // Live intelligence toasts — pulls from 10K generated data

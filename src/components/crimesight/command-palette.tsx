@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/command'
 import {
   FileWarning, Map, BarChart3, TrendingUp, GitBranch,
-  Target, FileText, Brain, MessageSquare, X
+  Target, FileText, Brain, MessageSquare, X, Sun
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
@@ -27,7 +27,7 @@ interface CommandPaletteProps {
 }
 
 const navItems = [
-  { value: 'brief', label: 'Morning Brief', icon: FileWarning, shortcut: '1', desc: 'Daily executive intelligence summary' },
+  { value: 'brief', label: 'Morning Brief', icon: Sun, shortcut: '1', desc: 'Daily executive intelligence summary' },
   { value: 'map', label: 'Geo Intelligence', icon: Map, shortcut: '2', desc: 'District-wise crime mapping' },
   { value: 'dashboard', label: 'Command Center', icon: BarChart3, shortcut: '3', desc: 'KPI dashboard and priority alerts' },
   { value: 'trends', label: 'Crime Analytics', icon: TrendingUp, shortcut: '4', desc: 'Time-based pattern analysis' },
@@ -40,7 +40,7 @@ const navItems = [
 const quickActions = [
   { label: 'Focus Query Interface', icon: MessageSquare, action: 'chat' as const },
   { label: 'Clear District Filter', icon: X, action: 'clearFilter' as const },
-  { label: 'View Morning Brief', icon: FileWarning, action: 'nav' as const, value: 'brief' },
+  { label: 'View Morning Brief', icon: Sun, action: 'nav' as const, value: 'brief' },
 ]
 
 export default function CommandPalette({

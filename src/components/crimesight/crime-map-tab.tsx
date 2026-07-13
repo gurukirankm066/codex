@@ -10,7 +10,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { useCrimeSightStore, type TickerItem } from '@/lib/store'
 import { DEMO_DISTRICTS, getDemoDistrictName } from '@/lib/demo-data'
-import { getDistrictMapData, getGeneratedStats } from '@/lib/case-generator'
+import { getDistrictMapData, getGeneratedStats, getRecentCases, getCasesByDistrict } from '@/lib/case-generator'
 import type { FeatureCollection, GeoJsonProperties, Feature } from 'geojson'
 
 /* ─── Types ─── */
@@ -259,6 +259,33 @@ export default function CrimeMapTab() {
       longitude: String(d.longitude),
     }))
     setMapStats(genDistricts)
+
+    // Wire dashboard stats from 10K generator
+    const stats = getGeneratedStats()
+    setDashboardStats({
+      totalCases: stats.totalCases,
+      activeInvestigations: stats.activeInvestigations,
+      arrests: stats.arrests,
+      chargesheets: stats.chargesheets,
+      districts: stats.districts,
+      officers: stats.officers,
+    })
+
+    // Wire alerts from recent high-priority cases
+    const recentAlerts = getRecentCases(30)
+      .filter(c => c.priority === 'Critical' || c.priority === 'High')
+      .slice(0, 15)
+      .map(c => ({
+        id: c.rowid,
+        fir: c.fir,
+        district: c.district,
+        crimeType: c.crimeType,
+        priority: c.priority,
+        status: c.status,
+        date: c.occurrenceDate,
+      }))
+    setAlerts(recentAlerts)
+
     // Pre-populate with highest-crime district
     const top = [...genDistricts].sort((a, b) => b.totalCases - a.totalCases)[0]
     if (top) setSelectedDistrict(top)
@@ -298,8 +325,61 @@ export default function CrimeMapTab() {
     setActiveCluster(null)
     setDrillLoading(true)
     try {
-      const res = await fetch(`/api/map/district-detail?district=${encodeURIComponent(dbName)}`)
-      if (res.ok) setDrillDown(await res.json())
+      // Use local 10K data instead of missing API
+      const districtCases = getCasesByDistrict(dbName)
+      if (districtCases.length === 0) { setDrillDown(null); return }
+
+      // Build location clusters from cases (group by area name)
+      const areaMap: Record<string, CaseLocation[]> = {}
+      for (const c of districtCases) {
+        const area = c.place.split(',')[1]?.trim() || c.place
+        if (!areaMap[area]) areaMap[area] = []
+        areaMap[area].push({
+          fir: c.fir, place: c.place,
+          latitude: String(c.latitude), longitude: String(c.longitude),
+          crimeType: c.crimeType, priority: c.priority, status: c.status, date: c.occurrenceDate,
+        })
+      }
+      const locationClusters: LocationCluster[] = Object.entries(areaMap)
+        .map(([area, cases]) => ({
+          area,
+          caseCount: cases.length,
+          lat: String(cases[0].latitude),
+          lng: String(cases[0].longitude),
+          cases: cases.map(c => c.fir),
+        }))
+        .sort((a, b) => b.caseCount - a.caseCount)
+        .slice(0, 12)
+
+      // Build police stations from the district data in case-generator
+      const DISTRICT_PS: Record<string, { name: string; address: string; lat: number; lng: number }[]> = {
+        'Bengaluru Urban': [
+          { name: 'MG Road PS', address: 'MG Road, Bengaluru', lat: 12.9757, lng: 77.6063 },
+          { name: 'Whitefield PS', address: 'Whitefield, Bengaluru', lat: 12.9698, lng: 77.7500 },
+          { name: 'Koramangala PS', address: 'Koramangala, Bengaluru', lat: 12.9352, lng: 77.6245 },
+          { name: 'Jayanagar PS', address: 'Jayanagar, Bengaluru', lat: 12.9250, lng: 77.5838 },
+          { name: 'Rajajinagar PS', address: 'Rajajinagar, Bengaluru', lat: 12.9870, lng: 77.5533 },
+        ],
+      }
+      const psList = DISTRICT_PS[dbName] || [{ name: `${dbName} City PS`, address: `${dbName}, Karnataka`, lat: data?.latitude ? parseFloat(data.latitude) : 12.97, lng: data?.longitude ? parseFloat(data.longitude) : 77.59 }]
+      const policeStations: PoliceStation[] = psList.map(ps => ({
+        name: ps.name, type: 'City', address: ps.address,
+        latitude: String(ps.lat), longitude: String(ps.lng),
+      }))
+
+      const caseLocations: CaseLocation[] = districtCases.slice(0, 200).map(c => ({
+        fir: c.fir, place: c.place,
+        latitude: String(c.latitude), longitude: String(c.longitude),
+        crimeType: c.crimeType, priority: c.priority, status: c.status, date: c.occurrenceDate,
+      }))
+
+      setDrillDown({
+        district: dbName,
+        totalCases: districtCases.length,
+        cases: caseLocations,
+        policeStations,
+        locationClusters,
+      })
     } catch { setDrillDown(null) } finally { setDrillLoading(false) }
   }, [districtDataMap])
 

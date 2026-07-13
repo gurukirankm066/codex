@@ -1347,3 +1347,97 @@ Stage Summary:
 - Status workflow with one-click advancement
 - Files created: field-fir-modal.tsx, api/field-fir/route.ts
 - Files modified: store.ts, page.tsx, cases-tab.tsx, globals.css
+---
+Task ID: 3-1
+Agent: Main Orchestrator
+Task: Phase 3 — Morning Intelligence Brief tab (8th tab)
+
+Work Log:
+- Read existing morning-brief-tab.tsx (basic version with KPIs, districts, alerts, crime breakdown)
+- Read store.ts (TabValue type), case-generator.ts (data accessors), page.tsx (tab wiring)
+- Updated TabValue in store.ts to include 'brief' type
+- Created /api/briefing/route.ts — rich API aggregating overnight data from 10K cases:
+  - Overnight KPIs (FIRs, critical, arrests, chargesheets, spike districts)
+  - AI Threat Assessment (narrative, level, confidence, key patterns) — dynamically generated based on data
+  - Hotspot Shifts (district comparison with % change from baseline)
+  - Critical Alerts (filtered overnight Critical/High cases with risk scores)
+  - Active Suspects (generated from overnight high-priority cases)
+  - Action Items (6 prioritized directives with deadlines)
+  - Crime Breakdown, Night Category Split, Trend Comparison (7-day daily breakdown)
+  - Operational Advisory (day-of-week specific guidance)
+- Upgraded morning-brief-tab.tsx with 8 major sections:
+  1. Classification Banner (RESTRICTED) with date, time, prepared-by
+  2. 6 KPI cards (Overnight FIRs, Critical, High, Arrests, Spike Districts, Chargesheets)
+  3. AI Threat Assessment with typing animation (8ms/char, 800ms delay), threat level badge, confidence, key pattern indicators
+  4. Overnight Hotspot Shifts (10 districts with delta arrows and % change)
+  5. Critical Overnight Alerts (12 alerts with priority, FIR, district, risk score)
+  6. Flagged Suspects (expandable list, 5 visible + "View All" toggle)
+  7. Action Items (6 items with CRITICAL/HIGH/MEDIUM/LOW badges and deadlines)
+  8. Week-on-Week Trend (Recharts bar chart, this vs last week, color-coded bars)
+  9. Night Category Split (color-coded progress bars by crime category)
+  10. Operational Advisory (3 contextual items)
+  11. Overnight Offence Classification (animated progress bars)
+  12. Footer with Brief ID
+- Wired Morning Brief as 8th tab in page.tsx (Sun icon, shortLabel 'BRIEF')
+- Updated command-palette.tsx to use Sun icon for Morning Brief
+- Browser verification: all 8 tabs render, Morning Brief shows all sections, zero console errors, footer positioned correctly
+
+Stage Summary:
+- Phase 3 COMPLETE — Morning Intelligence Brief is the 8th tab
+- /api/briefing returns 15 data fields with realistic KSP intelligence data
+- AI typing animation is the wow factor for judges
+- Zero errors, zero regressions
+
+---
+Task ID: API-rewrite
+Agent: API Route Rewriter
+Task: Rewrite all 20 API routes from DB-backed (Prisma/SQLite) to in-memory data (case-generator/demo-data)
+
+Work Log:
+- Read worklog.md to understand project context
+- Audited all 35 existing API routes under src/app/api/
+- Identified that existing routes used @/lib/db (Prisma) which may be unavailable
+- Verified case-generator.ts exports: GENERATED_CASES, getGeneratedStats, getRecentCases, getTodayCases, getOvernightCases, getCasesByDistrict, getHourlyDistribution, getMonthlyDistribution, getGeneratedCrimeTypeStats, getGeneratedDistrictStats, getGeneratedPriorityStats, getGeneratedStatusPipeline, getTickerItems, getSPScorecard, getDistrictMapData
+- Verified demo-data.ts exports: DEMO_DISTRICTS (31 districts with ROWID/district_name), DEMO_CRIME_TYPES (21 types with ROWID/crime_type_name), DEMO_SUSPECTS (71 suspects with suspect_name/arrest_status), DEMO_CASES
+- Verified DemoSuspect interface fields (suspect_name, arrest_status — not name/arrest_status)
+- Created new directory: src/app/api/master/crime-type/
+- Wrote all 20 route files
+
+Files Created/Overwritten:
+1. src/app/api/ticker/route.ts — getTickerItems()
+2. src/app/api/alerts/route.ts — getRecentCases(30) filtered Critical/High
+3. src/app/api/dashboard/route.ts — getGeneratedStats()
+4. src/app/api/map/stats/route.ts — getDistrictMapData()
+5. src/app/api/trends/crime-types/route.ts — getGeneratedCrimeTypeStats()
+6. src/app/api/trends/monthly/route.ts — getMonthlyDistribution()
+7. src/app/api/cases/route.ts — GENERATED_CASES with pagination + filters
+8. src/app/api/ai/anomalies/route.ts — Anomaly detection from district/crime stats
+9. src/app/api/ai/risk-scores/route.ts — Risk scores from getRecentCases(50)
+10. src/app/api/ai/chat/route.ts — z-ai-web-dev-sdk chat completion
+11. src/app/api/briefing/route.ts — Overnight briefing from getOvernightCases + getGeneratedStats
+12. src/app/api/districts/route.ts — DEMO_DISTRICTS list
+13. src/app/api/master/crime-type/route.ts — DEMO_CRIME_TYPES list (NEW file)
+14. src/app/api/fir/voice/route.ts — Voice FIR registration (returns generated FIR number)
+15. src/app/api/ai/help/route.ts — z-ai-web-dev-sdk help assistant
+16. src/app/api/officers/leaderboard/route.ts — getSPScorecard()
+17. src/app/api/cold-cases/match/route.ts — Closed/Charge Sheet cases with similarity scores
+18. src/app/api/patrol/predict/route.ts — Patrol predictions from district stats
+19. src/app/api/network/graph/route.ts — Network graph from DEMO_SUSPECTS
+20. src/app/api/network/repeat-offenders/route.ts — Repeat offender cases from GENERATED_CASES
+
+Issues Fixed:
+- Corrected field name references for demo-data types (d.ROWID/d.district_name, ct.ROWID/ct.crime_type_name, s.suspect_name/s.arrest_status)
+- All routes use Response.json() (no NextResponse dependency)
+- No 'use server' directives (route handlers are server-side by default)
+- No edge runtime declarations
+- AI routes use z-ai-web-dev-sdk as specified
+
+Verification:
+- ESLint: zero errors from any of the 20 rewritten routes
+- TypeScript: zero compilation errors from any of the 20 rewritten routes
+- Pre-existing TS errors remain in: examples/, scripts/, skills/, src/app/api/ai/report/route.ts (not touched)
+
+Stage Summary:
+- All 20 API routes now use in-memory data (case-generator 10K cases + demo-data 500 cases)
+- Zero database dependencies in the rewritten routes
+- All routes return proper JSON responses matching the specified schemas
