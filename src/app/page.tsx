@@ -7,6 +7,7 @@ import {
   Search, Bell, Mic
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { getRecentCases } from '@/lib/case-generator'
 import CrimeMapTab from '@/components/crimesight/crime-map-tab'
 import DashboardTab from '@/components/crimesight/dashboard-tab'
 import TrendsTab from '@/components/crimesight/trends-tab'
@@ -95,31 +96,28 @@ export default function Home() {
       .catch(() => {})
   }, [setTickerItems])
 
-  // Simulated live intelligence toasts
+  // Live intelligence toasts — pulls from 10K generated data
   useEffect(() => {
     if (!authenticated) return
 
-    const LIVE_ALERTS = [
-      { title: 'Chain Snatching', district: 'Bengaluru Urban', fir: 'FIR-2026-00347', priority: 'High' },
-      { title: 'Vehicle Theft', district: 'Mysuru', fir: 'FIR-2026-00348', priority: 'Medium' },
-      { title: 'Robbery', district: 'Kalaburagi', fir: 'FIR-2026-00349', priority: 'Critical' },
-      { title: 'Burglary', district: 'Davanagere', fir: 'FIR-2026-00350', priority: 'High' },
-    ]
+    const recentCases = getRecentCases(20)
 
     let alertIndex = 0
     const intervalRef: { current: ReturnType<typeof setInterval> | null } = { current: null }
 
     const showNextAlert = () => {
-      const alert = LIVE_ALERTS[alertIndex % LIVE_ALERTS.length]
-      const priorityColor = alert.priority === 'Critical' ? 'text-red-400' : alert.priority === 'High' ? 'text-amber-400' : 'text-slate-300'
+      const c = recentCases[alertIndex % recentCases.length]
+      const priorityColor = c.priority === 'Critical' ? 'text-red-400' : c.priority === 'High' ? 'text-amber-400' : 'text-slate-300'
 
       toast.custom(() => (
         <div className="flex items-start gap-3 bg-[#111827] border border-white/[0.08] rounded-lg px-4 py-3 shadow-xl shadow-black/40 min-w-[300px]">
-          <div className={`size-2 rounded-full mt-1.5 shrink-0 ${alert.priority === 'Critical' ? 'bg-red-500 animate-pulse' : alert.priority === 'High' ? 'bg-amber-500' : 'bg-slate-500'}`} />
+          <div className={`size-2 rounded-full mt-1.5 shrink-0 ${c.priority === 'Critical' ? 'bg-red-500 animate-pulse' : c.priority === 'High' ? 'bg-amber-500' : 'bg-slate-500'}`} />
           <div className="flex-1 min-w-0">
-            <p className="text-[10px] text-slate-500 uppercase tracking-wider font-medium">Intelligence Alert</p>
-            <p className={`text-[12px] font-semibold ${priorityColor} mt-0.5`}>{alert.title} — {alert.district}</p>
-            <p className="text-[10px] text-slate-500 mt-0.5 font-mono">{alert.fir}</p>
+            <p className="text-[10px] text-slate-500 uppercase tracking-wider font-medium">
+              {c.daysAgo === 0 ? 'New Intelligence' : 'Intelligence Alert'}
+            </p>
+            <p className={`text-[12px] font-semibold ${priorityColor} mt-0.5`}>{c.crimeType} — {c.district}</p>
+            <p className="text-[10px] text-slate-500 mt-0.5 font-mono">{c.fir}</p>
           </div>
         </div>
       ), { duration: 4000, position: 'top-right' })
@@ -132,8 +130,8 @@ export default function Home() {
       showNextAlert()
       intervalRef.current = setInterval(() => {
         showNextAlert()
-      }, 35000 + Math.random() * 15000)
-    }, 15000)
+      }, 45000)
+    }, 12000)
 
     return () => {
       clearTimeout(initialTimeout)
@@ -257,8 +255,15 @@ export default function Home() {
               {/* Divider */}
               <div className="w-px h-4 bg-white/[0.06] mx-0.5" />
 
-              {/* Clock — subtle */}
-              <span className="hidden md:inline text-[10px] font-mono tabular-nums text-slate-500"><LiveClock /></span>
+              {/* LIVE Indicator + Clock */}
+              <div className="hidden md:flex items-center gap-1.5">
+                <span className="relative flex size-1.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
+                  <span className="relative inline-flex rounded-full size-1.5 bg-emerald-500" />
+                </span>
+                <span className="text-[9px] font-bold text-emerald-400/80 uppercase tracking-wider">Live</span>
+                <span className="text-[10px] font-mono tabular-nums text-slate-500"><LiveClock /></span>
+              </div>
               {authUser && (
                 <Badge className="h-5 px-1.5 text-[9px] font-bold tracking-wider text-emerald-400/80 border-emerald-500/15 bg-emerald-500/5">
                   {authUser}

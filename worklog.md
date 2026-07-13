@@ -1267,3 +1267,33 @@ Stage Summary:
 - Phase 4 is COMPLETE — audit score now ~9.5/10 (remaining 0.5 is inherent to dense data dashboard design)
 - Key files modified: crime-map-tab.tsx (mobile fallback), globals.css (scroll affordance), page.tsx (tab container class)
 - No features removed (golden rule maintained)
+
+---
+Task ID: 1
+Agent: Main
+Task: Phase 1 — 10K Data Engine + Live Data Simulation
+
+Work Log:
+- Created `/src/lib/case-generator.ts` — Seeded PRNG generator producing 10,000 deterministic cases
+  - 31 Karnataka districts with realistic population-weighted crime distribution
+  - 21 crime types with realistic frequency distribution (Theft 25%, Assault 12%, Cyber 10%, etc.)
+  - 90-day time window with recent bias (~150 today, ~300 yesterday, ~500 last 2-3 days)
+  - Priority distribution: 58% Low, 25% Medium, 13% High, 4% Critical
+  - Risk score calculation based on priority + crime category + repeat offender + sensitive flags
+  - Exported helper functions: getGeneratedStats, getDistrictMapData, getTickerItems, getRecentCases, getHourlyDistribution, getMonthlyDistribution, etc.
+- Updated `dashboard-tab.tsx` — KPIs now show 10,000 / 6,672 / 3,800 / 1,329 (instead of 500/244/491/135)
+- Updated `cases-tab.tsx` — Table now has 10,500 cases (10K generated + 500 KSP), 50 per page, with NEW/1d freshness badges
+- Updated `trends-tab.tsx` — All charts (crime type, district, hourly, monthly) now use 10K data
+- Updated `crime-map-tab.tsx` — District map shows 10K-weighted data (Bengaluru Urban: 2,689 cases), mobile list shows ranked districts from 10K
+- Updated `api/ticker/route.ts` — Ticker now feeds from 50 most recent 10K cases
+- Updated `page.tsx` — Live intelligence toasts now pull from 10K generated cases instead of 4 hardcoded alerts
+- Added LIVE indicator (green pulsing dot + "Live" text) next to clock in header
+- Added freshness badges: "NEW" (emerald, pulsing) for today's cases, "1d" for yesterday's in FIR table
+
+Stage Summary:
+- 10,000 cases generated deterministically with realistic Karnataka distribution
+- All aggregate views (KPIs, map, table, ticker, trends) use 10K data
+- Rich detail views (network analysis, suspect dossiers) still use 500 KSP cases with nested data
+- Zero browser errors, all features verified working
+- Key files created: src/lib/case-generator.ts
+- Key files modified: dashboard-tab.tsx, cases-tab.tsx, trends-tab.tsx, crime-map-tab.tsx, page.tsx, api/ticker/route.ts

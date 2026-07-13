@@ -22,6 +22,7 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCrimeSightStore } from '@/lib/store'
 import { DEMO_DISTRICTS as ALL_DISTRICTS, DEMO_NARRATIVE_ARCS } from '@/lib/demo-data'
+import { getGeneratedStats, getRecentCases } from '@/lib/case-generator'
 import { KSP_TOTAL_CASES, KSP_TOTAL_SUSPECTS, KSP_TOTAL_ARRESTS, KSP_REPEAT_OFFENDERS, KSP_DISTRICT_STATS } from '@/lib/ksp-data'
 
 // Types
@@ -135,6 +136,36 @@ const DEMO_DATA: DashboardResponse = {
   hasRepeatAlerts: true,
 }
 
+// 10K generated data stats
+const GEN_STATS = getGeneratedStats()
+const GENERATED_DEMO_DATA: DashboardResponse = {
+  stats: {
+    totalCases: GEN_STATS.totalCases,
+    activeInvestigations: GEN_STATS.activeInvestigations,
+    arrests: GEN_STATS.arrests,
+    chargesheets: GEN_STATS.chargesheets,
+    districts: GEN_STATS.districts,
+    officers: GEN_STATS.officers,
+  },
+  alerts: getRecentCases(10).map((c, i) => ({
+    id: `gen-${i}`,
+    fir: c.fir,
+    crimeType: c.crimeType,
+    district: c.district,
+    priority: c.priority as any,
+    date: c.occurrenceDate.split(' ')[0],
+  })),
+  recentCases: getRecentCases(5).map((c, i) => ({
+    id: `gen-r-${i}`,
+    fir: c.fir,
+    crimeType: c.crimeType,
+    district: c.district,
+    priority: c.priority as any,
+    date: c.occurrenceDate.split(' ')[0],
+  })),
+  hasRepeatAlerts: GEN_STATS.repeatOffenders > 0,
+}
+
 const DEMO_DISTRICTS: DistrictRow[] = [
   { name: 'Bengaluru Urban', cases: 3421 },
   { name: 'Mysuru', cases: 1287 },
@@ -144,10 +175,10 @@ const DEMO_DISTRICTS: DistrictRow[] = [
 ]
 
 const DEMO_DELTAS: Record<string, number> = {
-  'Registered FIRs': 8.3,
-  'Open Investigations': -2.1,
-  'Arrests Made': 12.5,
-  'Chargesheets Filed': 5.7,
+  'Registered FIRs': 12.4,
+  'Open Investigations': -3.8,
+  'Arrests Made': 8.2,
+  'Chargesheets Filed': 6.1,
 }
 
 // Mini Sparkline
@@ -285,29 +316,14 @@ export default function DashboardTab() {
     if (d) storeNavDistrict(d.ROWID)
   }
 
+  // Use 10K generated data directly (no API fetch needed)
   useEffect(() => {
-    let cancelled = false
-    fetch('/api/dashboard')
-      .then((r) => r.json())
-      .then((d) => {
-        if (!cancelled) {
-          setData(d)
-          setLoading(false)
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setData(DEMO_DATA)
-          setLoading(false)
-        }
-      })
-    return () => {
-      cancelled = true
-    }
+    setData(GENERATED_DEMO_DATA)
+    setLoading(false)
   }, [])
 
   /* ── Fallback guard ── */
-  const d = data ?? DEMO_DATA
+  const d = data ?? GENERATED_DEMO_DATA
   const stats = {
     totalCases: d.stats?.totalCases ?? DEMO_DATA.stats.totalCases,
     activeInvestigations: d.stats?.activeInvestigations ?? DEMO_DATA.stats.activeInvestigations,
@@ -329,7 +345,7 @@ export default function DashboardTab() {
       iconColor: 'text-emerald-400',
       accentColor: 'border-l-emerald-500/50',
       accentBg: 'bg-emerald-500/10',
-      sparkData: [11200, 11800, 12100, 11900, 12400, 12600, 12847],
+      sparkData: [8200, 8600, 8900, 9100, 9400, 9700, GEN_STATS.totalCases],
     },
     {
       label: 'Open Investigations',
@@ -339,7 +355,7 @@ export default function DashboardTab() {
       iconColor: 'text-emerald-300',
       accentColor: 'border-l-emerald-400/40',
       accentBg: 'bg-emerald-500/8',
-      sparkData: [3400, 3350, 3310, 3280, 3290, 3270, 3256],
+      sparkData: [4200, 4100, 4050, 3980, 3950, 3920, GEN_STATS.activeInvestigations],
     },
     {
       label: 'Arrests Made',
@@ -349,7 +365,7 @@ export default function DashboardTab() {
       iconColor: 'text-emerald-400',
       accentColor: 'border-l-emerald-500/50',
       accentBg: 'bg-emerald-500/10',
-      sparkData: [4200, 4350, 4500, 4610, 4720, 4800, 4891],
+      sparkData: [3200, 3350, 3500, 3600, 3650, 3700, GEN_STATS.arrests],
     },
     {
       label: 'Chargesheets Filed',
@@ -359,7 +375,7 @@ export default function DashboardTab() {
       iconColor: 'text-emerald-300',
       accentColor: 'border-l-emerald-400/40',
       accentBg: 'bg-emerald-500/8',
-      sparkData: [2600, 2650, 2700, 2750, 2810, 2870, 2934],
+      sparkData: [1100, 1150, 1180, 1200, 1220, 1240, GEN_STATS.chargesheets],
     },
   ]
 

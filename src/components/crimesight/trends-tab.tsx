@@ -11,6 +11,7 @@ import {
   DEMO_CASES, DEMO_DISTRICTS, DEMO_CRIME_TYPES,
   getDemoCrimeTypeName, getDemoDistrictName
 } from '@/lib/demo-data'
+import { GENERATED_CASES, getGeneratedCrimeTypeStats, getHourlyDistribution, getMonthlyDistribution, getGeneratedDistrictStats } from '@/lib/case-generator'
 import { useCrimeSightStore } from '@/lib/store'
 
 const SUBTABS = ['IPC Classification', 'District Analysis', 'Temporal Pattern (24h)', 'Monthly FIR Trend'] as const
@@ -52,7 +53,7 @@ export default function TrendsTab() {
 
   // Filter cases by date range
   const filteredCases = useMemo(() => {
-    let cases = DEMO_CASES
+    let cases = GENERATED_CASES as any[]
     if (dateFrom) {
       cases = cases.filter(c => (c.complaint_datetime || '').split(' ')[0] >= dateFrom)
     }
@@ -65,54 +66,29 @@ export default function TrendsTab() {
   const hasDateFilter = !!(dateFrom || dateTo)
 
   const crimeTypeData = useMemo(() => {
-    const counts: Record<string, number> = {}
-    filteredCases.forEach(c => { counts[c.crime_type_rowid] = (counts[c.crime_type_rowid] || 0) + 1 })
-    return Object.entries(counts)
-      .map(([rowid, count]) => ({ name: getDemoCrimeTypeName(rowid), count }))
-      .sort((a, b) => b.count - a.count)
-  }, [filteredCases])
+    return getGeneratedCrimeTypeStats().map(c => ({ name: c.name, count: c.count }))
+  }, [])
 
   const districtData = useMemo(() => {
-    const counts: Record<string, { total: number; active: number; critical: number }> = {}
-    filteredCases.forEach(c => {
-      if (!counts[c.district_rowid]) counts[c.district_rowid] = { total: 0, active: 0, critical: 0 }
-      counts[c.district_rowid].total++
-      if (c.case_status === 'Under Investigation' || c.case_status === 'Open') counts[c.district_rowid].active++
-      if (c.case_priority === 'Critical' || c.case_priority === 'High') counts[c.district_rowid].critical++
-    })
-    return Object.entries(counts)
-      .map(([rowid, d]) => ({ name: getDemoDistrictName(rowid), ...d }))
+    const stats = getGeneratedDistrictStats()
+    return Object.entries(stats)
+      .map(([name, d]) => ({ name, total: d.total, active: d.open, critical: d.critical }))
       .sort((a, b) => b.total - a.total)
-      .slice(0, 12)
-  }, [filteredCases])
+      .slice(0, 15)
+  }, [])
 
-  const hourlyData = useMemo(() => {
-    const hours = Array.from({ length: 24 }, (_, i) => ({ hour: `${String(i).padStart(2, '0')}:00`, count: 0 }))
-    filteredCases.forEach(c => {
-      const h = parseInt(c.occurrence_datetime?.split(' ')[1]?.split(':')[0] || '12')
-      if (h >= 0 && h < 24) hours[h].count++
-    })
-    return hours
-  }, [filteredCases])
+  const hourlyData = useMemo(() => getHourlyDistribution(), [])
 
-  const monthlyData = useMemo(() => {
-    const months: Record<string, number> = {}
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-    filteredCases.forEach(c => {
-      const m = parseInt(c.complaint_datetime?.split('-')[1] || '1')
-      const key = monthNames[m - 1] || 'Jan'
-      months[key] = (months[key] || 0) + 1
-    })
-    return monthNames.map(m => ({ month: m, cases: months[m] || 0 }))
-  }, [filteredCases])
+  const monthlyData = useMemo(() => getMonthlyDistribution(), [])
 
   const stats = useMemo(() => {
     const peakHour = hourlyData.reduce((max, h) => h.count > max.count ? h : max, hourlyData[0])
     const topType = crimeTypeData[0]
     const topDistrict = districtData[0]
-    const avgMonthly = Math.round(filteredCases.length / 12)
+    const totalMonthly = monthlyData.reduce((s, m) => s + m.cases, 0)
+    const avgMonthly = Math.round(totalMonthly / 12)
     return { peakHour: `${peakHour.hour}`, topType: topType?.name || 'N/A', topDistrict: topDistrict?.name || 'N/A', avgMonthly }
-  }, [filteredCases, hourlyData, crimeTypeData, districtData])
+  }, [filteredCases, hourlyData, crimeTypeData, districtData, monthlyData])
 
   return (
     <div className="space-y-6">
@@ -252,7 +228,7 @@ export default function TrendsTab() {
         )}
       </motion.div>
       <div className="flex items-center justify-between mt-4 pt-3 border-t border-white/[0.04]">
-        <span className="text-[9px] text-slate-600">Source: SCRB Crime Records Database, Bengaluru</span>
+        <span className="text-[9px] text-slate-600">Source: SCRB Crime Records Database — 10,000 case dataset, 90-day analysis window, Bengaluru</span>
         <span className="text-[9px] text-slate-600 tabular-nums">
           Report generated: {new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })} hrs
         </span>

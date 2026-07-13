@@ -10,6 +10,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { useCrimeSightStore, type TickerItem } from '@/lib/store'
 import { DEMO_DISTRICTS, getDemoDistrictName } from '@/lib/demo-data'
+import { getDistrictMapData, getGeneratedStats } from '@/lib/case-generator'
 import type { FeatureCollection, GeoJsonProperties, Feature } from 'geojson'
 
 /* ─── Types ─── */
@@ -174,16 +175,11 @@ export default function CrimeMapTab() {
   const [mapStats, setMapStats] = useState<DistrictData[]>([])
   const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(null)
   const [alerts, setAlerts] = useState<AlertData[]>([])
-  // Pre-populate with Bengaluru Urban so sidebar is never empty
-  const [selectedDistrict, setSelectedDistrict] = useState<DistrictData | null>({
-    id: 'bangalore-urban',
-    name: 'Bengaluru Urban',
-    totalCases: 3421,
-    activeCases: 847,
-    criticalCases: 12,
-    byType: { 'Theft': 892, 'Robbery': 341, 'Assault': 278, 'Cheating': 456, 'Cyber Crime': 389, 'Murder': 47 },
-    latitude: '12.9716',
-    longitude: '77.5946',
+  // Pre-populate with Bengaluru Urban so sidebar is never empty (data from 10K generator)
+  const [selectedDistrict, setSelectedDistrict] = useState<DistrictData | null>(() => {
+    const districts = getDistrictMapData()
+    const blr = districts.find(d => d.name === 'Bengaluru Urban')
+    return blr ? { id: 'bangalore-urban', name: blr.name, totalCases: blr.totalCases, activeCases: blr.activeCases, criticalCases: blr.criticalCases, byType: blr.byType, latitude: String(blr.latitude), longitude: String(blr.longitude) } : null
   })
   const [hoveredDistrict, setHoveredDistrict] = useState<string | null>(null)
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number; name: string; cases: number; activeCases: number } | null>(null)
@@ -250,22 +246,22 @@ export default function CrimeMapTab() {
     fetch('/karnataka.geojson').then(res => res.json()).then(data => setGeojson(data)).catch(() => {})
   }, [])
 
-  /* ─── Fetch API data ─── */
+  /* ─── Use 10K generated data directly ─── */
   useEffect(() => {
-    Promise.all([
-      fetch('/api/map/stats').then(r => r.json()),
-      fetch('/api/dashboard').then(r => r.json()),
-    ]).then(([statsRes, dashRes]) => {
-      const stats = Array.isArray(statsRes) ? statsRes : []
-      setMapStats(stats)
-      if (dashRes?.stats) setDashboardStats(dashRes.stats)
-      if (dashRes?.alerts) setAlerts(dashRes.alerts)
-      // Pre-populate with highest-crime district
-      if (stats.length > 0 && !selectedDistrict) {
-        const top = [...stats].sort((a, b) => b.totalCases - a.totalCases)[0]
-        if (top) setSelectedDistrict(top)
-      }
-    }).catch(() => {})
+    const genDistricts = getDistrictMapData().map(d => ({
+      id: d.name.toLowerCase().replace(/\s+/g, '-'),
+      name: d.name,
+      totalCases: d.totalCases,
+      activeCases: d.activeCases,
+      criticalCases: d.criticalCases,
+      byType: d.byType,
+      latitude: String(d.latitude),
+      longitude: String(d.longitude),
+    }))
+    setMapStats(genDistricts)
+    // Pre-populate with highest-crime district
+    const top = [...genDistricts].sort((a, b) => b.totalCases - a.totalCases)[0]
+    if (top) setSelectedDistrict(top)
   }, [])
 
   /* ─── Resize observer ─── */

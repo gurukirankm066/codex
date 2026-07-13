@@ -13,14 +13,15 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
-  KSP_CASES, KSP_DISTRICT_STATS,
+  KSP_CASES, KSP_DISTRICT_STATS, type KSPCase,
   getRepeatOffendersForCase, getLinkedCases, getCaseIntelligenceBrief,
 } from '@/lib/ksp-data'
+import { GENERATED_CASES, getGeneratedDistrictStats, type GeneratedCase } from '@/lib/case-generator'
 import CaseCrackerModal from '@/components/crimesight/case-cracker-modal'
 import AiReportModal from '@/components/crimesight/ai-report-modal'
 import { useCrimeSightStore } from '@/lib/store'
 
-const ITEMS_PER_PAGE = 15
+const ITEMS_PER_PAGE = 50
 
 const PRIORITY_STYLES: Record<string, string> = {
   Critical: 'text-red-400 bg-red-500/10 border-red-500/20',
@@ -46,6 +47,16 @@ const ARREST_STYLES: Record<string, string> = {
   'Released on Bail': 'text-amber-400 bg-amber-500/10 border-amber-500/20',
   'Not Arrested': 'text-slate-400 bg-slate-500/10 border-slate-500/20',
 }
+
+// Merge KSP cases (for rich detail) + Generated cases (for 10K scale)
+type DisplayCase = KSPCase | GeneratedCase
+function isGenerated(c: DisplayCase): c is GeneratedCase {
+  return 'daysAgo' in c
+}
+const ALL_CASES: DisplayCase[] = [
+  ...GENERATED_CASES,
+  ...KSP_CASES as any[],
+]
 
 function getRiskColor(score: number) {
   if (score >= 70) return 'high'
@@ -77,7 +88,7 @@ export default function CasesTab() {
   const effectiveExpandedRow = selectedFirId || expandedRow
 
   const filtered = useMemo(() => {
-    let data = [...KSP_CASES]
+    let data = [...ALL_CASES]
     if (search) {
       const q = search.toLowerCase()
       data = data.filter(c =>
@@ -95,12 +106,13 @@ export default function CasesTab() {
   const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE)
   const paged = filtered.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE)
 
+  const genStats = useMemo(() => getGeneratedDistrictStats(), [])
   const uniqueDistricts = useMemo(() =>
-    Object.keys(KSP_DISTRICT_STATS).sort((a, b) => a.localeCompare(b)),
-  [])
+    [...new Set([...Object.keys(genStats), ...Object.keys(KSP_DISTRICT_STATS)])].sort((a, b) => a.localeCompare(b)),
+  [genStats])
 
   const uniqueStatuses = useMemo(() =>
-    [...new Set(KSP_CASES.map(c => c.status))].sort(),
+    [...new Set(ALL_CASES.map(c => c.status))].sort(),
   [])
 
   const uniquePriorities = ['Critical', 'High', 'Medium', 'Low']
@@ -290,7 +302,15 @@ export default function CasesTab() {
                         {expanded ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
                       </td>
                       <td>
-                        <span className="font-mono text-xs text-emerald-400">{kase.fir}</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-xs text-emerald-400">{kase.fir}</span>
+                          {'daysAgo' in kase && kase.daysAgo === 0 && (
+                            <span className="inline-flex items-center px-1.5 py-0 rounded text-[8px] font-bold tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 animate-pulse">NEW</span>
+                          )}
+                          {'daysAgo' in kase && kase.daysAgo === 1 && (
+                            <span className="inline-flex items-center px-1.5 py-0 rounded text-[8px] font-bold tracking-wider bg-slate-500/10 text-slate-400 border border-slate-500/20">1d</span>
+                          )}
+                        </div>
                       </td>
                       <td>
                         <div className="flex items-center gap-1.5">
