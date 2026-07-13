@@ -233,8 +233,17 @@ export default function MorningBriefTab() {
 
   if (!data) return null
 
-  const { overnight, threatAssessment, hotspotShifts, criticalAlerts, activeSuspects,
-    actionItems, crimeBreakdown, nightCategories, trendComparison, advisory } = data
+  // Defensive: ensure all arrays exist (API might return partial data)
+  const overnight = data.overnight || { totalFIRs: 0, criticalCases: 0, highCases: 0, arrests: 0, chargesheets: 0, districtsActive: 0, spikeDistricts: 0 }
+  const threatAssessment = data.threatAssessment || { level: 'MODERATE', narrative: '', confidence: 0, keyPatterns: [] }
+  const hotspotShifts = data.hotspotShifts || []
+  const criticalAlerts = data.criticalAlerts || []
+  const activeSuspects = data.activeSuspects || []
+  const actionItems = data.actionItems || []
+  const crimeBreakdown = data.crimeBreakdown || []
+  const nightCategories = data.nightCategories || []
+  const trendComparison = data.trendComparison || { thisWeek: 0, lastWeek: 0, change: 0, dailyBreakdown: [] }
+  const advisory = data.advisory || []
 
   const maxCrime = Math.max(...crimeBreakdown.map(c => c.count), 1)
   const threatStyle = THREAT_STYLES[threatAssessment.level] || THREAT_STYLES.MODERATE
