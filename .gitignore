@@ -1,13 +1,31 @@
+# Dependencies
 node_modules/
+
+# Build cache
 .next/
+
+# Database files
 db/*.db
 db/*.db-journal
 prisma/schema.sqlite.prisma
+
+# Dev artifacts
 upload/
 skills/
-*.log
 tool-results/
+audit/
+agent-ctx/
+examples/
+*.log
+verify-*.png
+
+# Generated code (auto-regenerated on install)
+src/generated/
+
+# OS files
 .DS_Store
+
+# Env & scripts
+.env
 start-server.sh
 keepalive.sh
-.env
