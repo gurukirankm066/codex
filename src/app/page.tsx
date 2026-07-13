@@ -393,7 +393,7 @@ export default function Home() {
             </div>
 
             {/* Center: AI Chat — the star of the footer */}
-            <div className="flex-1 max-w-3xl mx-auto">
+            <div className="flex-1 max-w-4xl mx-auto">
               <AIChatBar />
             </div>
 

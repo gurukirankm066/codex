@@ -364,7 +364,7 @@ export default function CrimeMapTab() {
                   <div className={`${card.color} opacity-80`}><Icon className="w-5 h-5" /></div>
                   <div>
                     <p className="text-[10px] text-slate-500 uppercase tracking-wider font-medium">{card.label}</p>
-                    <p className="text-2xl font-bold text-white tabular-nums">{card.value?.toLocaleString('en-IN')}</p>
+                    <p className="text-[24px] font-bold text-white tabular-nums leading-none">{card.value?.toLocaleString('en-IN')}</p>
                   </div>
                 </motion.div>
               )
@@ -564,7 +564,7 @@ export default function CrimeMapTab() {
 
           {/* Panel 1: District Overview / District Intelligence */}
           <div className="glass-card p-5">
-            <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+            <h3 className="text-[13px] font-semibold text-white mb-3 flex items-center gap-2 uppercase tracking-wider">
               <MapPin className="w-4 h-4 text-emerald-500" />
               {drillDown ? 'District Intelligence' : 'District Overview'}
             </h3>
@@ -572,24 +572,24 @@ export default function CrimeMapTab() {
             <AnimatePresence mode="wait">
               {selectedDistrict ? (
                 <motion.div key={selectedDistrict.name} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
-                  <h4 className="text-lg font-bold text-white">{selectedDistrict.name}</h4>
+                  <h4 className="text-xl font-bold text-white">{selectedDistrict.name}</h4>
 
                   <div className="grid grid-cols-2 gap-4 mt-3">
                     <div className="bg-white/[0.03] rounded-lg p-3">
                       <p className="text-[10px] text-slate-500 uppercase tracking-wider">Registered FIRs</p>
-                      <p className="text-2xl font-bold text-white">{selectedDistrict.totalCases}</p>
+                      <p className="text-[24px] font-bold text-white leading-none">{selectedDistrict.totalCases}</p>
                     </div>
                     <div className="bg-white/[0.03] rounded-lg p-3">
                       <p className="text-[10px] text-slate-500 uppercase tracking-wider">Open Investigations</p>
-                      <p className="text-2xl font-bold text-amber-400">{selectedDistrict.activeCases}</p>
+                      <p className="text-[24px] font-bold text-amber-400 leading-none">{selectedDistrict.activeCases}</p>
                     </div>
                     <div className="bg-white/[0.03] rounded-lg p-3">
                       <p className="text-[10px] text-slate-500 uppercase tracking-wider">High-Priority FIRs</p>
-                      <p className="text-2xl font-bold text-red-400">{selectedDistrict.criticalCases}</p>
+                      <p className="text-[24px] font-bold text-red-400 leading-none">{selectedDistrict.criticalCases}</p>
                     </div>
                     <div className="bg-white/[0.03] rounded-lg p-3">
                       <p className="text-[10px] text-slate-500 uppercase tracking-wider">Resolved</p>
-                      <p className="text-2xl font-bold text-emerald-400">{selectedDistrict.totalCases - selectedDistrict.activeCases}</p>
+                      <p className="text-[24px] font-bold text-emerald-400 leading-none">{selectedDistrict.totalCases - selectedDistrict.activeCases}</p>
                     </div>
                   </div>
 
