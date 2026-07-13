@@ -376,7 +376,7 @@ export default function CrimeMapTab() {
       <div className="flex flex-col lg:flex-row gap-6 flex-1 min-h-0">
 
         {/* ── MAP ── */}
-        <div className="glass-card flex-1 min-h-[300px] lg:min-h-[500px] relative overflow-hidden">
+        <div className="glass-card flex-1 min-h-[300px] lg:min-h-[500px] relative overflow-hidden hidden md:block">
           {/* Header bar inside map */}
           <div className="absolute top-0 left-0 right-0 z-10 flex items-center justify-between px-4 py-2.5 bg-gradient-to-b from-[#111118] via-[#111118]/90 to-transparent pointer-events-none">
             <div className="flex items-center gap-2 pointer-events-auto">
@@ -557,6 +557,53 @@ export default function CrimeMapTab() {
               </div>
             </div>
           )}
+        </div>
+
+        {/* Mobile-only: Ranked District List */}
+        <div className="md:hidden glass-card p-4 max-h-[400px] overflow-y-auto custom-scrollbar">
+          <h3 className="text-[13px] font-semibold text-slate-300 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <MapPin className="size-3.5 text-emerald-400" />
+            Districts by Crime Volume
+          </h3>
+          <div className="space-y-1.5">
+            {mapStats
+              .filter(d => d.totalCases > 0)
+              .sort((a, b) => b.totalCases - a.totalCases)
+              .map((d, i) => {
+                const maxCases = Math.max(...mapStats.filter(x => x.totalCases > 0).map(x => x.totalCases), 1)
+                const pct = (d.totalCases / maxCases) * 100
+                const barColor = pct > 66 ? '#ef4444' : pct > 33 ? '#eab308' : '#22c55e'
+                return (
+                  <button
+                    key={d.id}
+                    onClick={() => {
+                      setSelectedDistrict(d)
+                      setHoveredDistrict(null)
+                    }}
+                    className={`w-full text-left px-3 py-2.5 rounded-lg border transition-all ${
+                      selectedDistrict?.name === d.name
+                        ? 'bg-emerald-500/10 border-emerald-500/25'
+                        : 'bg-white/[0.02] border-white/[0.06] hover:bg-white/[0.04] hover:border-white/[0.1]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-[10px] font-bold text-slate-600 tabular-nums w-5">{i + 1}</span>
+                        <span className="text-[12px] font-medium text-slate-200 truncate">{d.name}</span>
+                      </div>
+                      <span className="text-[12px] font-bold text-white tabular-nums shrink-0 ml-2">{d.totalCases.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="h-1.5 bg-white/[0.04] rounded-full overflow-hidden">
+                      <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: barColor }} />
+                    </div>
+                    <div className="flex items-center gap-3 mt-1">
+                      <span className="text-[9px] text-amber-400">{d.activeCases} active</span>
+                      <span className="text-[9px] text-red-400">{d.criticalCases} critical</span>
+                    </div>
+                  </button>
+                )
+              })}
+          </div>
         </div>
 
         {/* ── RIGHT SIDEBAR ── */}

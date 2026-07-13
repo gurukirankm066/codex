@@ -602,3 +602,10 @@ input:focus-visible,
 .table-dossier tbody tr {
   transition: background-color 0.15s ease;
 }
+
+/* Tab scroll affordance */
+.tab-scroll-container {
+  position: relative;
+  -webkit-mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent);
+}

@@ -186,7 +186,7 @@ export default function Home() {
             </div>
 
             {/* Center: Tab Navigation */}
-            <nav className="flex items-center gap-0.5 mx-4 overflow-x-auto" aria-label="Main navigation">
+            <nav className="tab-scroll-container flex items-center gap-0.5 mx-4 overflow-x-auto" aria-label="Main navigation">
               {tabs.map(tab => {
                 const active = activeTab === tab.value
                 return (
