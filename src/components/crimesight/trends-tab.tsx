@@ -11,7 +11,7 @@ import {
   DEMO_CASES, DEMO_DISTRICTS, DEMO_CRIME_TYPES,
   getDemoCrimeTypeName, getDemoDistrictName
 } from '@/lib/demo-data'
-import { GENERATED_CASES, getGeneratedCrimeTypeStats, getHourlyDistribution, getMonthlyDistribution, getGeneratedDistrictStats } from '@/lib/case-generator'
+import { GENERATED_CASES } from '@/lib/case-generator'
 import { useCrimeSightStore } from '@/lib/store'
 import LastSynced from '@/components/crimesight/last-synced'
 
@@ -67,20 +67,48 @@ export default function TrendsTab() {
   const hasDateFilter = !!(dateFrom || dateTo)
 
   const crimeTypeData = useMemo(() => {
-    return getGeneratedCrimeTypeStats().map(c => ({ name: c.name, count: c.count }))
-  }, [])
+    const map: Record<string, number> = {}
+    for (const c of filteredCases) {
+      map[c.crimeType] = (map[c.crimeType] || 0) + 1
+    }
+    return Object.entries(map)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+  }, [filteredCases])
 
   const districtData = useMemo(() => {
-    const stats = getGeneratedDistrictStats()
+    const stats: Record<string, { total: number; open: number; critical: number }> = {}
+    for (const c of filteredCases) {
+      if (!stats[c.district]) stats[c.district] = { total: 0, open: 0, critical: 0 }
+      stats[c.district].total++
+      if (c.status === 'Open' || c.status === 'Under Investigation') stats[c.district].open++
+      if (c.priority === 'Critical' || c.priority === 'High') stats[c.district].critical++
+    }
     return Object.entries(stats)
       .map(([name, d]) => ({ name, total: d.total, active: d.open, critical: d.critical }))
       .sort((a, b) => b.total - a.total)
       .slice(0, 15)
-  }, [])
+  }, [filteredCases])
 
-  const hourlyData = useMemo(() => getHourlyDistribution(), [])
+  const hourlyData = useMemo(() => {
+    const hours = Array.from({ length: 24 }, (_, i) => ({ hour: `${String(i).padStart(2, '0')}:00`, count: 0 }))
+    for (const c of filteredCases) {
+      const h = parseInt(c.occurrenceDate.split(' ')[1]?.split(':')[0] || '12')
+      if (h >= 0 && h < 24) hours[h].count++
+    }
+    return hours
+  }, [filteredCases])
 
-  const monthlyData = useMemo(() => getMonthlyDistribution(), [])
+  const monthlyData = useMemo(() => {
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    const months: Record<string, number> = {}
+    for (const c of filteredCases) {
+      const m = parseInt(c.occurrenceDate.split('-')[1] || '1')
+      const key = monthNames[m - 1] || 'Jan'
+      months[key] = (months[key] || 0) + 1
+    }
+    return monthNames.map(m => ({ month: m, cases: months[m] || 0 }))
+  }, [filteredCases])
 
   const stats = useMemo(() => {
     const peakHour = hourlyData.reduce((max, h) => h.count > max.count ? h : max, hourlyData[0])
@@ -89,7 +117,7 @@ export default function TrendsTab() {
     const totalMonthly = monthlyData.reduce((s, m) => s + m.cases, 0)
     const avgMonthly = Math.round(totalMonthly / 12)
     return { peakHour: `${peakHour.hour}`, topType: topType?.name || 'N/A', topDistrict: topDistrict?.name || 'N/A', avgMonthly }
-  }, [filteredCases, hourlyData, crimeTypeData, districtData, monthlyData])
+  }, [hourlyData, crimeTypeData, districtData, monthlyData])
 
   return (
     <div className="space-y-6">

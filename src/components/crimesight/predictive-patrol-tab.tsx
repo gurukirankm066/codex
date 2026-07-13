@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useMemo } from 'react'
 import { Slider } from '@/components/ui/slider'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
@@ -16,6 +16,8 @@ import {
   Activity,
   TrendingUp,
 } from 'lucide-react'
+
+import { GENERATED_CASES } from '@/lib/case-generator'
 
 /* ═══════════════════════════════════════════════════════════════
    TYPES
@@ -154,18 +156,77 @@ function LoadingSkeleton() {
    ═══════════════════════════════════════════════════════════════ */
 
 export default function PredictivePatrolTab() {
-  const [data, setData] = useState<PatrolData | null>(null)
   const [selectedHour, setSelectedHour] = useState(() => new Date().getHours())
-  const [loading, setLoading] = useState(true)
+  const [loading] = useState(false)
 
-  useEffect(() => {
-    fetch('/api/patrol/predict')
-      .then(r => r.json())
-      .then(d => {
-        setData(d)
-        setLoading(false)
+  // Compute patrol predictions from local 10K cases
+  const data = useMemo<PatrolData>(() => {
+    const recentCases = GENERATED_CASES.filter(c => c.daysAgo <= 30)
+
+    // Group by district & compute hourly distribution
+    const districtMap = new Map<string, { hourly: number[]; totalRisk: number }>()
+
+    for (const c of recentCases) {
+      if (!districtMap.has(c.district)) {
+        districtMap.set(c.district, { hourly: new Array(24).fill(0), totalRisk: 0 })
+      }
+      const entry = districtMap.get(c.district)!
+      const hour = parseInt(c.occurrenceDate.split(' ')[1]?.split(':')[0] || '12')
+      if (hour >= 0 && hour < 24) {
+        entry.hourly[hour]++
+      }
+      entry.totalRisk += c.riskScore
+    }
+
+    const districts: DistrictPrediction[] = []
+
+    for (const [name, { hourly, totalRisk }] of districtMap) {
+      const totalCrimes = hourly.reduce((s, v) => s + v, 0)
+      const avgRisk = totalCrimes > 0 ? totalRisk / totalCrimes : 50
+      const maxH = Math.max(...hourly, 1)
+
+      // Per-hour risk levels: blend relative hour intensity with district avg risk
+      const riskLevels = hourly.map(count => {
+        if (count === 0) return 'Low'
+        const ratio = count / maxH
+        const riskBoost = avgRisk > 60 ? 0.12 : avgRisk > 40 ? 0.05 : -0.05
+        const adjusted = Math.min(1, ratio + riskBoost)
+        if (adjusted >= 0.8) return 'Critical'
+        if (adjusted >= 0.55) return 'High'
+        if (adjusted >= 0.25) return 'Medium'
+        return 'Low'
       })
-      .catch(() => setLoading(false))
+
+      districts.push({
+        id: `district-${name.replace(/\s+/g, '-').toLowerCase()}`,
+        name,
+        hourlyCounts: hourly,
+        totalCrimes,
+        riskLevels,
+      })
+    }
+
+    districts.sort((a, b) => b.totalCrimes - a.totalCrimes)
+
+    // Global hourly aggregation
+    const globalHourly = new Array(24).fill(0) as number[]
+    for (const d of districts) {
+      for (let h = 0; h < 24; h++) {
+        globalHourly[h] += d.hourlyCounts[h]
+      }
+    }
+
+    const maxHourlyCount = Math.max(...globalHourly, 0)
+
+    // Peak hours: top 3 globally busiest hours
+    const peakHours = globalHourly
+      .map((count, hour) => ({ count, hour }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 3)
+      .map(e => e.hour)
+      .sort((a, b) => a - b)
+
+    return { districts, peakHours, globalHourly, maxHourlyCount }
   }, [])
 
   // Compute sorted districts for selected hour

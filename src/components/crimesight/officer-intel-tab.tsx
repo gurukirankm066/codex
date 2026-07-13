@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -28,7 +28,6 @@ import {
   Building2,
   ChevronDown,
   ChevronUp,
-  Loader2,
   Medal,
   TrendingUp,
   ShieldCheck,
@@ -37,6 +36,8 @@ import {
   Link2,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
+
+import { GENERATED_CASES } from '@/lib/case-generator'
 
 /* ═══════════════════════════════════════════════════════════════
    TYPES
@@ -287,8 +288,6 @@ function SortIcon({ field, sortField, sortDir }: { field: string; sortField: str
    ═══════════════════════════════════════════════════════════════ */
 
 export default function OfficerIntelTab() {
-  const [data, setData] = useState<LeaderboardData | null>(null)
-  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [districtFilter, setDistrictFilter] = useState<string>('all')
   const [sortField, setSortField] = useState<string>('totalCases')
@@ -297,26 +296,111 @@ export default function OfficerIntelTab() {
   const [unitSort, setUnitSort] = useState<string>('totalCases')
   const [unitSortDir, setUnitSortDir] = useState<'asc' | 'desc'>('desc')
 
-  // Fetch data
-  useEffect(() => {
-    let cancelled = false
-    fetch('/api/officers/leaderboard')
-      .then(r => r.json())
-      .then(d => {
-        if (!cancelled) {
-          setData(d)
-          setLoading(false)
-        }
+  // Compute officer leaderboard from local 10K cases
+  const data = useMemo<LeaderboardData>(() => {
+    const firstNames = ['Rajesh', 'Suresh', 'Mahesh', 'Ramesh', 'Ganesh', 'Venkatesh', 'Prakash', 'Vijay', 'Sanjay', 'Anil', 'Sunil', 'Manoj', 'Deepak', 'Pradeep', 'Mohan', 'Krishna', 'Naveen', 'Pavan', 'Arun', 'Kiran']
+    const lastNames = ['Kumar', 'Singh', 'Patil', 'Gowda', 'Rao', 'Shetty', 'Naik', 'Reddy', 'Hegde', 'Kulkarni', 'Joshi', 'Desai', 'Bhat', 'Acharya', 'Menon']
+    const ranks = ['Inspector', 'Sub-Inspector', 'Asst. Sub-Inspector', 'Head Constable']
+    const designations = ['Station House Officer', 'Investigation Officer', 'Beat Officer', 'Crime Branch Officer']
+
+    // Group cases by officer (PS name)
+    const officerMap = new Map<string, typeof GENERATED_CASES>()
+    for (const c of GENERATED_CASES) {
+      if (!officerMap.has(c.officerRowid)) officerMap.set(c.officerRowid, [])
+      officerMap.get(c.officerRowid)!.push(c)
+    }
+
+    const officers: OfficerRow[] = []
+    const unitMap = new Map<string, { district: string; cases: typeof GENERATED_CASES }>()
+
+    let idx = 0
+    for (const [psName, cases] of officerMap) {
+      const totalCases = cases.length
+      const openCases = cases.filter(c => c.status === 'Open' || c.status === 'Under Investigation').length
+      const closedCases = cases.filter(c => c.status === 'Closed').length
+      const chargesheeted = cases.filter(c => c.status === 'Charge Sheet Filed').length
+      const arrests = Math.round(totalCases * (0.25 + (idx % 5) * 0.03))
+      const resolutionRate = totalCases > 0 ? Math.round(((closedCases + chargesheeted) / totalCases) * 100) : 0
+      const avgRisk = totalCases > 0 ? Math.round(cases.reduce((s, c) => s + c.riskScore, 0) / totalCases) : 50
+      const efficiencyScore = Math.min(99, Math.max(5, Math.round(resolutionRate * 0.7 + (100 - avgRisk) * 0.3)))
+
+      const statusBreakdown: Record<string, number> = {}
+      for (const c of cases) {
+        statusBreakdown[c.status] = (statusBreakdown[c.status] || 0) + 1
+      }
+
+      officers.push({
+        ROWID: psName,
+        full_name: `${firstNames[idx % firstNames.length]} ${lastNames[idx % lastNames.length]}`,
+        badge_number: `KSP-${String(idx + 1001).padStart(5, '0')}`,
+        rank_name: ranks[idx % ranks.length],
+        designation_name: designations[idx % designations.length],
+        unit_name: psName,
+        unit_type: 'Police Station',
+        district_name: cases[0].district,
+        district_rowid: cases[0].districtRowid,
+        unit_rowid: `UNIT-${psName}`,
+        totalCases,
+        arrestsMade: arrests,
+        chargesheetsFiled: chargesheeted,
+        closedCases,
+        activeCases: openCases,
+        openCases,
+        chargeSheetFiled: chargesheeted,
+        resolutionRate,
+        efficiencyScore,
+        caseStatusBreakdown: statusBreakdown,
       })
-      .catch(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => { cancelled = true }
+
+      if (!unitMap.has(psName)) {
+        unitMap.set(psName, { district: cases[0].district, cases: [] })
+      }
+      unitMap.get(psName)!.cases.push(...cases)
+
+      idx++
+    }
+
+    officers.sort((a, b) => b.totalCases - a.totalCases)
+
+    const units: UnitRow[] = Array.from(unitMap.entries()).map(([unitName, { district, cases: unitCases }]) => {
+      const total = unitCases.length
+      const closed = unitCases.filter(c => c.status === 'Closed').length
+      const chargesheeted = unitCases.filter(c => c.status === 'Charge Sheet Filed').length
+      const arrests = Math.round(total * 0.3)
+      const resolutionRate = total > 0 ? Math.round(((closed + chargesheeted) / total) * 100) : 0
+      return {
+        unit_name: unitName,
+        district_name: district,
+        unit_type: 'Police Station',
+        district_rowid: `DST-${district}`,
+        totalCases: total,
+        arrests,
+        chargesheets: chargesheeted,
+        closedCases: closed,
+        resolutionRate,
+      }
+    })
+    units.sort((a, b) => b.totalCases - a.totalCases)
+
+    const totalOfficers = officers.length
+    const avgResolutionRate = totalOfficers > 0
+      ? Math.round(officers.reduce((s, o) => s + o.resolutionRate, 0) / totalOfficers)
+      : 0
+
+    return {
+      officers,
+      units,
+      summary: {
+        totalOfficers,
+        avgResolutionRate,
+        topPerformer: officers[0]?.full_name || 'N/A',
+        mostActiveUnit: units[0]?.unit_name || 'N/A',
+      },
+    }
   }, [])
 
   // Extract unique districts
   const districts = useMemo(() => {
-    if (!data) return []
     const set = new Set(data.officers.map(o => o.district_name).filter(Boolean))
     return Array.from(set).sort()
   }, [data])
@@ -386,24 +470,6 @@ export default function OfficerIntelTab() {
       setUnitSortDir('desc')
     }
   }, [unitSort])
-
-  /* ── Loading State ── */
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center h-64 gap-3">
-        <Loader2 className="size-6 text-emerald-500 animate-spin" />
-        <p className="text-xs text-slate-500 tracking-wider">Loading officer intelligence…</p>
-      </div>
-    )
-  }
-
-  if (!data) {
-    return (
-      <div className="flex flex-col items-center justify-center h-64 gap-3">
-        <p className="text-xs text-slate-500">Failed to load officer data.</p>
-      </div>
-    )
-  }
 
   return (
     <motion.div

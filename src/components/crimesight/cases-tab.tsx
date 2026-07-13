@@ -1,6 +1,15 @@
 'use client'
 
 import { useState, useMemo, useEffect } from 'react'
+
+function useDebounce<T>(value: T, delay: number): T {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delay)
+    return () => clearTimeout(timer)
+  }, [value, delay])
+  return debounced
+}
 import { motion, AnimatePresence } from 'framer-motion'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -77,6 +86,7 @@ export default function CasesTab() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [priorityFilter, setPriorityFilter] = useState('all')
   const [page, setPage] = useState(1)
+  const debouncedSearch = useDebounce(search, 300)
   const [expandedRow, setExpandedRow] = useState<string | null>(null)
   const [crackCase, setCrackCase] = useState<{ caseId: string; fir: string; crimeType: string; district: string } | null>(null)
   const [reportCaseRowid, setReportCaseRowid] = useState<string | null>(null)
@@ -91,8 +101,8 @@ export default function CasesTab() {
 
   const filtered = useMemo(() => {
     let data = [...ALL_CASES]
-    if (search) {
-      const q = search.toLowerCase()
+    if (debouncedSearch) {
+      const q = debouncedSearch.toLowerCase()
       data = data.filter(c =>
         c.fir.toLowerCase().includes(q) ||
         c.crimeType.toLowerCase().includes(q) ||
@@ -103,7 +113,7 @@ export default function CasesTab() {
     if (statusFilter !== 'all') data = data.filter(c => c.status === statusFilter)
     if (priorityFilter !== 'all') data = data.filter(c => c.priority === priorityFilter)
     return data
-  }, [search, districtFilter, statusFilter, priorityFilter])
+  }, [debouncedSearch, districtFilter, statusFilter, priorityFilter])
 
   const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE)
   const paged = filtered.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE)
@@ -121,7 +131,7 @@ export default function CasesTab() {
 
   // Reset page when filters change
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { setPage(1) }, [search, districtFilter, statusFilter, priorityFilter])
+  useEffect(() => { setPage(1) }, [debouncedSearch, districtFilter, statusFilter, priorityFilter])
 
   return (
     <div>
@@ -152,7 +162,7 @@ export default function CasesTab() {
           <Input
             placeholder="Search FIR, crime type, place…"
             value={search}
-            onChange={e => { setSearch(e.target.value); setPage(1) }}
+            onChange={e => setSearch(e.target.value)}
             onKeyDown={e => {
               if (e.key === 'Enter' && search.trim()) {
                 toast(`Searching: "${search.trim()}"`, { duration: 2000 })

@@ -45,31 +45,26 @@ const CRIME_SEVERITY: Record<string, { tier: SeverityTier; score: number }> = {
   'ct-others':            { tier: 'Low',      score: 1  },
 }
 
-// Crime type name → severity (for 10K generated data which uses names, not rowids)
-const CRIME_NAME_SEVERITY: Record<string, { tier: SeverityTier; score: number }> = {
-  'Murder': { tier: 'Critical', score: 25 },
-  'Rape': { tier: 'Critical', score: 24 },
-  'Kidnapping': { tier: 'High', score: 16 },
-  'Robbery': { tier: 'High', score: 14 },
-  'Drug Offence': { tier: 'High', score: 14 },
-  'Human Trafficking': { tier: 'Critical', score: 22 },
-  'Dacoity': { tier: 'High', score: 15 },
-  'Arms Act': { tier: 'High', score: 13 },
-  'Cyber Crime': { tier: 'Medium', score: 10 },
-  'Fraud': { tier: 'Medium', score: 8 },
-  'Cheating': { tier: 'Medium', score: 7 },
-  'Burglary': { tier: 'Medium', score: 8 },
-  'Chain Snatching': { tier: 'Medium', score: 7 },
-  'Assault': { tier: 'Medium', score: 8 },
-  'Vehicle Theft': { tier: 'Low', score: 4 },
-  'Theft': { tier: 'Low', score: 3 },
-  'Rioting': { tier: 'Low', score: 5 },
-  'Excise': { tier: 'Low', score: 3 },
-  'Road Accident': { tier: 'Low', score: 2 },
-  'Missing Person': { tier: 'Low', score: 1 },
-  'Traffic Offence': { tier: 'Low', score: 1 },
-  'Dowry Death': { tier: 'Critical', score: 23 },
-  'Attempt Murder': { tier: 'Critical', score: 22 },
+// Crime type name → severity (for 10K generated data which uses names with IPC sections)
+function getCrimeSeverity(name: string): { tier: SeverityTier; score: number } {
+  const n = name.toLowerCase()
+  if (n.includes('murder') || n.includes('dowry death') || n.includes('attempt murder')) return { tier: 'Critical', score: 25 }
+  if (n.includes('rape')) return { tier: 'Critical', score: 24 }
+  if (n.includes('human trafficking')) return { tier: 'Critical', score: 22 }
+  if (n.includes('kidnapping')) return { tier: 'High', score: 16 }
+  if (n.includes('robbery')) return { tier: 'High', score: 14 }
+  if (n.includes('ndps') || n.includes('drug')) return { tier: 'High', score: 14 }
+  if (n.includes('dacoity')) return { tier: 'High', score: 15 }
+  if (n.includes('arms act')) return { tier: 'High', score: 13 }
+  if (n.includes('cyber crime')) return { tier: 'Medium', score: 10 }
+  if (n.includes('fraud') || n.includes('cheating')) return { tier: 'Medium', score: 8 }
+  if (n.includes('burglary')) return { tier: 'Medium', score: 8 }
+  if (n.includes('chain snatch')) return { tier: 'Medium', score: 7 }
+  if (n.includes('assault')) return { tier: 'Medium', score: 8 }
+  if (n.includes('rioting')) return { tier: 'Low', score: 5 }
+  if (n.includes('vehicle theft') || n.includes('theft')) return { tier: 'Low', score: 4 }
+  if (n.includes('excise') || n.includes('road accident') || n.includes('traffic') || n.includes('missing person')) return { tier: 'Low', score: 2 }
+  return { tier: 'Low', score: 2 }
 }
 
 const ARREST_STATUS_SCORE: Record<string, number> = {
@@ -297,7 +292,7 @@ export default function MostWantedTab() {
 
     // ── Process GENERATED_SUSPECTS (10K-derived) ──
     for (const gs of GENERATED_SUSPECTS) {
-      const sev = CRIME_NAME_SEVERITY[gs.linkedCrimeType] || { tier: 'Low' as SeverityTier, score: 2 }
+      const sev = getCrimeSeverity(gs.linkedCrimeType)
 
       const arrestScore = ARREST_STATUS_SCORE[gs.arrestStatus] ?? 0
       const repeatBonus = gs.isRepeatOffender ? 25 : 0

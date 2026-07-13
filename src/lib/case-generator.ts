@@ -86,27 +86,27 @@ const DISTRICTS: DistrictInfo[] = [
 
 // ─── Crime Types ───
 const CRIME_TYPES = [
-  { name: 'Theft', w: 2500, category: 'Property' },
-  { name: 'Assault', w: 1200, category: 'Violent' },
-  { name: 'Cyber Crime', w: 1100, category: 'Cyber' },
-  { name: 'Cheating', w: 900, category: 'Fraud' },
-  { name: 'Fraud', w: 700, category: 'Fraud' },
-  { name: 'Vehicle Theft', w: 680, category: 'Property' },
-  { name: 'Burglary', w: 650, category: 'Property' },
-  { name: 'Robbery', w: 500, category: 'Violent' },
-  { name: 'Chain Snatching', w: 480, category: 'Property' },
-  { name: 'Murder', w: 200, category: 'Violent' },
-  { name: 'Drug Offence', w: 350, category: 'Narcotics' },
-  { name: 'Missing Person', w: 300, category: 'Others' },
-  { name: 'Traffic Offence', w: 280, category: 'Others' },
-  { name: 'Rape', w: 120, category: 'Violent' },
-  { name: 'Kidnapping', w: 100, category: 'Violent' },
-  { name: 'Human Trafficking', w: 60, category: 'Organized' },
-  { name: 'Dacoity', w: 50, category: 'Organized' },
-  { name: 'Arms Act', w: 40, category: 'Organized' },
-  { name: 'Excise', w: 90, category: 'Others' },
-  { name: 'Rioting', w: 70, category: 'Public Order' },
-  { name: 'Road Accident', w: 100, category: 'Others' },
+  { name: 'Theft (IPC 379)', w: 2500, category: 'Property', ipc: '379' },
+  { name: 'Assault (IPC 354)', w: 1200, category: 'Violent', ipc: '354' },
+  { name: 'Cyber Crime (IT Act 66)', w: 1100, category: 'Cyber', ipc: '66' },
+  { name: 'Cheating (IPC 420)', w: 900, category: 'Fraud', ipc: '420' },
+  { name: 'Fraud (IPC 420)', w: 700, category: 'Fraud', ipc: '420' },
+  { name: 'Vehicle Theft (IPC 379)', w: 680, category: 'Property', ipc: '379' },
+  { name: 'Burglary (IPC 457)', w: 650, category: 'Property', ipc: '457' },
+  { name: 'Robbery (IPC 392)', w: 500, category: 'Violent', ipc: '392' },
+  { name: 'Chain Snatching (IPC 356)', w: 480, category: 'Property', ipc: '356' },
+  { name: 'Murder (IPC 302)', w: 200, category: 'Violent', ipc: '302' },
+  { name: 'NDPS Act', w: 350, category: 'Narcotics', ipc: 'NDPS' },
+  { name: 'Missing Person (IPC 363)', w: 300, category: 'Others', ipc: '363' },
+  { name: 'Traffic Offence (MVA)', w: 280, category: 'Others', ipc: 'MVA' },
+  { name: 'Rape (IPC 376)', w: 120, category: 'Violent', ipc: '376' },
+  { name: 'Kidnapping (IPC 363)', w: 100, category: 'Violent', ipc: '363' },
+  { name: 'Human Trafficking (IPC 370)', w: 60, category: 'Organized', ipc: '370' },
+  { name: 'Dacoity (IPC 395)', w: 50, category: 'Organized', ipc: '395' },
+  { name: 'Arms Act (Sec 25)', w: 40, category: 'Organized', ipc: '25' },
+  { name: 'Excise Act', w: 90, category: 'Others', ipc: 'Excise' },
+  { name: 'Rioting (IPC 147)', w: 70, category: 'Public Order', ipc: '147' },
+  { name: 'Road Accident (MVA 184)', w: 100, category: 'Others', ipc: '184' },
 ]
 
 const PRIORITIES: Array<{ name: string; w: number }> = [
@@ -160,23 +160,41 @@ export interface GeneratedCase {
   daysAgo: number
 }
 
-// ─── Date Generation (relative to "today") ───
+// ─── Date Generation — FY 2024-25 (Apr 2024 – Mar 2025) ───
+// Anchor: today is treated as late March 2025 for FY context.
+// Recent 30 days still get heavier weighting for "live" feel.
+const FY_START = new Date(2024, 3, 1)  // Apr 1, 2024
+const FY_END   = new Date(2025, 2, 31) // Mar 31, 2025
+const FY_TOTAL_DAYS = Math.round((FY_END.getTime() - FY_START.getTime()) / 86400000) // ~365
+
 function generateDate(daysAgo: number, hour?: number): string {
-  const d = new Date()
+  const d = new Date(FY_END)
   d.setDate(d.getDate() - daysAgo)
   d.setHours(hour ?? randInt(0, 23), randInt(0, 59), randInt(0, 59))
-  return d.toISOString().replace('T', ' ').slice(0, 19)
+  // Clamp to FY range
+  if (d < FY_START) d.setTime(FY_START.getTime())
+  if (d > FY_END) d.setTime(FY_END.getTime())
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  const h = String(d.getHours()).padStart(2, '0')
+  const min = String(d.getMinutes()).padStart(2, '0')
+  const s = String(d.getSeconds()).padStart(2, '0')
+  return `${y}-${m}-${day} ${h}:${min}:${s}`
 }
 
 function getDaysAgo(): number {
   const r = rng()
-  // Weighted distribution: more recent = more cases
-  if (r < 0.015) return 0        // ~150 today
-  if (r < 0.045) return 1        // ~300 yesterday
-  if (r < 0.095) return 2        // ~500 day before yesterday
-  if (r < 0.145) return randInt(3, 5)  // ~500 last 3-5 days
-  if (r < 0.25) return randInt(6, 14)   // ~1050 last 2 weeks
-  return randInt(15, 90)                // ~7500 spread across 90 days
+  // Weighted: recent 30 days ~25%, rest spread across full FY
+  if (r < 0.015) return 0           // ~150 today (Mar 31)
+  if (r < 0.040) return 1           // ~250 yesterday
+  if (r < 0.065) return 2           // ~250 two days ago
+  if (r < 0.100) return randInt(3, 7)   // ~350 last week
+  if (r < 0.150) return randInt(8, 30)  // ~500 last month
+  if (r < 0.250) return randInt(31, 90) // ~1000 last quarter
+  if (r < 0.450) return randInt(91, 180) // ~2000 first half
+  if (r < 0.700) return randInt(181, 273) // ~2500 second half
+  return randInt(274, 364)              // ~3000 earliest quarter (Apr–Jun)
 }
 
 // ─── Generate All 10K Cases ───

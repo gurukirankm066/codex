@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -14,7 +14,6 @@ import {
 } from '@/components/ui/select'
 import {
   Snowflake,
-  Loader2,
   Filter,
   MapPin,
   FileText,
@@ -32,6 +31,8 @@ import {
   Target,
   Sparkles,
 } from 'lucide-react'
+
+import { GENERATED_CASES, type GeneratedCase, getGeneratedDistrictStats, getGeneratedCrimeTypeStats } from '@/lib/case-generator'
 
 // ─── Types ────────────────────────────────────────────────────────────────
 
@@ -387,52 +388,180 @@ function SummaryStat({
 // ─── Main Component ──────────────────────────────────────────────────────
 
 export default function ColdCaseTab() {
-  const [data, setData] = useState<{ summary: Summary; matches: MatchPair[] } | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [districts, setDistricts] = useState<DistrictOption[]>([])
-  const [crimeTypes, setCrimeTypes] = useState<CrimeTypeOption[]>([])
-
-  // Filters
   const [districtFilter, setDistrictFilter] = useState<string>('all')
   const [crimeTypeFilter, setCrimeTypeFilter] = useState<string>('all')
   const [minScore, setMinScore] = useState<number>(0)
 
-  // Load lookups
-  useEffect(() => {
-    Promise.all([
-      fetch('/api/districts').then((r) => r.json()),
-      fetch('/api/master/crime-type').then((r) => r.json()),
-    ])
-      .then(([d, c]) => {
-        setDistricts(Array.isArray(d) ? d : Array.isArray(d?.districts) ? d.districts : [])
-        setCrimeTypes(Array.isArray(c) ? c : Array.isArray(c?.crimeTypes) ? c.crimeTypes : [])
-      })
-      .catch(() => {})
+  // Local district lookup
+  const districts = useMemo<DistrictOption[]>(() => {
+    const stats = getGeneratedDistrictStats()
+    return Object.keys(stats).map(name => ({
+      ROWID: name,
+      district_name: name,
+    }))
   }, [])
 
-  // Load matches
-  const fetchMatches = useCallback(async () => {
-    setLoading(true)
-    try {
-      const params = new URLSearchParams()
-      if (districtFilter && districtFilter !== 'all') params.set('district', districtFilter)
-      if (crimeTypeFilter && crimeTypeFilter !== 'all') params.set('crimeType', crimeTypeFilter)
-      if (minScore > 0) params.set('minScore', String(minScore))
-      params.set('limit', '30')
+  // Local crime type lookup
+  const crimeTypes = useMemo<CrimeTypeOption[]>(() => {
+    const stats = getGeneratedCrimeTypeStats()
+    return stats.map(s => ({
+      id: s.name,
+      crime_type_name: s.name,
+    }))
+  }, [])
 
-      const res = await fetch(`/api/cold-cases/match?${params}`)
-      const json = await res.json()
-      setData(json)
-    } catch {
-      setData({ summary: { totalColdCases: 0, totalMatches: 0, highConfidenceMatches: 0, avgMatchScore: 0 }, matches: [] })
-    } finally {
-      setLoading(false)
+  // Local cold case matching
+  const data = useMemo<{ summary: Summary; matches: MatchPair[] }>(() => {
+    let coldCases = GENERATED_CASES.filter(c =>
+      c.daysAgo > 120 && (c.status === 'Open' || c.status === 'Under Investigation')
+    )
+    let recentCases = GENERATED_CASES.filter(c => c.daysAgo <= 30)
+
+    if (districtFilter !== 'all') {
+      coldCases = coldCases.filter(c => c.district === districtFilter)
+      recentCases = recentCases.filter(c => c.district === districtFilter)
+    }
+    if (crimeTypeFilter !== 'all') {
+      coldCases = coldCases.filter(c => c.crimeType === crimeTypeFilter)
+      recentCases = recentCases.filter(c => c.crimeType === crimeTypeFilter)
+    }
+
+    // Index cold cases for efficient matching
+    const coldMap = new Map<string, GeneratedCase>()
+    const coldByType = new Map<string, string[]>()
+    const coldByDistrict = new Map<string, string[]>()
+    for (const c of coldCases) {
+      coldMap.set(c.rowid, c)
+      if (!coldByType.has(c.crimeType)) coldByType.set(c.crimeType, [])
+      coldByType.get(c.crimeType)!.push(c.rowid)
+      if (!coldByDistrict.has(c.district)) coldByDistrict.set(c.district, [])
+      coldByDistrict.get(c.district)!.push(c.rowid)
+    }
+
+    const matches: MatchPair[] = []
+    const recentSlice = recentCases.slice(0, 300)
+
+    for (const recent of recentSlice) {
+      const candidateIds = new Set<string>()
+      const sameType = coldByType.get(recent.crimeType) || []
+      const sameDistrict = coldByDistrict.get(recent.district) || []
+      for (const id of sameType) candidateIds.add(id)
+      for (const id of sameDistrict) candidateIds.add(id)
+      if (candidateIds.size === 0) continue
+
+      let bestMatch: { cold: GeneratedCase; score: number; reasons: string[] } | null = null
+
+      for (const id of candidateIds) {
+        const cold = coldMap.get(id)
+        if (!cold) continue
+
+        let score = 0
+        const reasons: string[] = []
+
+        if (cold.crimeType === recent.crimeType) {
+          score += 35
+          reasons.push('Same crime type')
+        } else if (cold.crimeCategory === recent.crimeCategory) {
+          score += 15
+          reasons.push('Similar crime category')
+        }
+
+        if (cold.district === recent.district) {
+          score += 25
+          reasons.push('Same district location')
+        }
+
+        if (cold.complaintMode === recent.complaintMode) {
+          score += 10
+          reasons.push('Similar complaint mode (MO)')
+        }
+
+        if (cold.priority === recent.priority) {
+          score += 10
+          reasons.push('Same priority level')
+        }
+
+        if (cold.hasRepeatOffender && recent.hasRepeatOffender) {
+          score += 10
+          reasons.push('Both involve repeat offenders')
+        }
+
+        if (cold.suspectCount === recent.suspectCount && cold.suspectCount > 1) {
+          score += 5
+          reasons.push('Similar suspect profile')
+        }
+
+        if (cold.vehicleCount > 0 && recent.vehicleCount > 0) {
+          score += 5
+          reasons.push('Vehicle involved in both')
+        }
+
+        if (score >= minScore && (!bestMatch || score > bestMatch.score)) {
+          bestMatch = { cold, score, reasons }
+        }
+      }
+
+      if (bestMatch && bestMatch.score >= minScore) {
+        const cold = bestMatch.cold
+        const matchScorePercent = Math.min(100, Math.round(bestMatch.score))
+        const ageMonths = Math.round(cold.daysAgo / 30)
+
+        let recommendation = ''
+        if (matchScorePercent >= 75) {
+          recommendation = `Strong pattern match (${matchScorePercent}%). Recommend merging investigation teams and sharing forensic evidence between ${cold.fir} and ${recent.fir}.`
+        } else if (matchScorePercent >= 50) {
+          recommendation = `Moderate similarity detected. Consider cross-referencing witness statements and checking for shared suspects.`
+        } else {
+          recommendation = `Weak pattern link. May be worth a brief review if other leads are exhausted.`
+        }
+
+        matches.push({
+          coldCase: {
+            fir: cold.fir,
+            crimeType: cold.crimeType,
+            district: cold.district,
+            date: cold.occurrenceDate,
+            status: cold.status,
+            place: cold.place,
+            rowid: cold.rowid,
+            priority: cold.priority,
+            ageMonths,
+          },
+          newCase: {
+            fir: recent.fir,
+            crimeType: recent.crimeType,
+            district: recent.district,
+            date: recent.occurrenceDate,
+            status: recent.status,
+            place: recent.place,
+            rowid: recent.rowid,
+            priority: recent.priority,
+          },
+          matchScore: bestMatch.score / 100,
+          matchScorePercent,
+          reasons: bestMatch.reasons,
+          recommendation,
+        })
+      }
+    }
+
+    matches.sort((a, b) => b.matchScorePercent - a.matchScorePercent)
+    const top30 = matches.slice(0, 30)
+    const highConfidence = top30.filter(m => m.matchScorePercent >= 75).length
+    const avgScore = top30.length > 0
+      ? Math.round(top30.reduce((s, m) => s + m.matchScorePercent, 0) / top30.length)
+      : 0
+
+    return {
+      summary: {
+        totalColdCases: coldCases.length,
+        totalMatches: top30.length,
+        highConfidenceMatches: highConfidence,
+        avgMatchScore: avgScore,
+      },
+      matches: top30,
     }
   }, [districtFilter, crimeTypeFilter, minScore])
-
-  useEffect(() => {
-    fetchMatches()
-  }, [fetchMatches])
 
   return (
     <div className="space-y-4">
@@ -451,10 +580,9 @@ export default function ColdCaseTab() {
           variant="outline"
           size="sm"
           className="h-8 gap-1.5 text-emerald-400 border-emerald-500/25 hover:bg-emerald-500/10"
-          onClick={fetchMatches}
-          disabled={loading}
+          onClick={() => {}}
         >
-          {loading ? <Loader2 className="size-3.5 animate-spin" /> : <Search className="size-3.5" />}
+          <Search className="size-3.5" />
           Refresh Matches
         </Button>
       </div>
@@ -571,13 +699,7 @@ export default function ColdCaseTab() {
       </div>
 
       {/* Match List */}
-      {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 gap-3">
-          <Loader2 className="size-8 text-emerald-500 animate-spin" />
-          <p className="text-sm text-slate-500">Analyzing cold case patterns…</p>
-          <p className="text-[11px] text-slate-600">Cross-referencing suspects, vehicles, locations &amp; crime types</p>
-        </div>
-      ) : data && data.matches.length > 0 ? (
+      {data && data.matches.length > 0 ? (
         <div className="space-y-4 max-h-[calc(100vh-420px)] overflow-y-auto pr-1 custom-scrollbar">
           <AnimatePresence>
             {data.matches.map((match, i) => (

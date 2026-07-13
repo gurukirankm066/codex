@@ -76,6 +76,8 @@ interface HelpMessage {
   content: string
 }
 
+const HELP_ERROR_MESSAGE = 'Connection issue. Please check your network and try again.'
+
 interface QuickAction {
   label: string
   color: string
@@ -196,8 +198,8 @@ export default function HelpWidget() {
   }, [])
 
   // Handle custom question → AI API
-  const handleSend = useCallback(async () => {
-    const trimmed = input.trim()
+  const handleSend = useCallback(async (overrideText?: string) => {
+    const trimmed = (overrideText ?? input).trim()
     if (!trimmed || isTyping) return
 
     const userMsg: HelpMessage = {
@@ -222,17 +224,18 @@ export default function HelpWidget() {
       })
 
       const data = await res.json()
+      const reply = data.reply || data.answer || 'Unable to process that question. Please try rephrasing.'
       const aiMsg: HelpMessage = {
         id: `a-${Date.now()}`,
         role: 'assistant',
-        content: data.answer || 'Unable to process that question. Please try rephrasing.',
+        content: reply,
       }
       setMessages(prev => [...prev, aiMsg])
     } catch {
       const aiMsg: HelpMessage = {
         id: `a-${Date.now()}`,
         role: 'assistant',
-        content: 'Connection issue. Please check your network and try again.',
+        content: HELP_ERROR_MESSAGE,
       }
       setMessages(prev => [...prev, aiMsg])
     }
@@ -401,6 +404,23 @@ export default function HelpWidget() {
                         <div className="text-[12px] leading-relaxed space-y-0.5">
                           {msg.role === 'assistant' ? renderMarkdown(msg.content) : msg.content}
                         </div>
+                        {msg.role === 'assistant' && msg.content === HELP_ERROR_MESSAGE && (
+                          <button
+                            onClick={() => {
+                              // Find the last user message and resend
+                              const lastUserMsg = [...messages].reverse().find(m => m.role === 'user')
+                              if (lastUserMsg) {
+                                setMessages(prev => prev.filter(m => m.id !== msg.id))
+                                setTimeout(() => handleSend(lastUserMsg.content), 50)
+                              }
+                            }}
+                            disabled={isTyping}
+                            className="flex items-center gap-1 mt-1.5 ml-1 text-[10px] text-emerald-400/70 hover:text-emerald-400 transition-colors disabled:opacity-40"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            Retry
+                          </button>
+                        )}
                       </div>
                     </div>
                   </motion.div>

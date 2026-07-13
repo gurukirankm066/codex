@@ -5,7 +5,7 @@ import { geoMercator, geoPath, geoCentroid } from 'd3-geo'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   MapPin, AlertTriangle, ChevronLeft, Building2, Navigation, MapPinned, Flame,
-  Gavel, Radio, Users, Shield, TrendingUp
+  Gavel, Radio, Users, Shield, TrendingUp, X
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { useCrimeSightStore, type TickerItem } from '@/lib/store'
@@ -183,7 +183,7 @@ export default function CrimeMapTab() {
     return blr ? { id: 'bangalore-urban', name: blr.name, totalCases: blr.totalCases, activeCases: blr.activeCases, criticalCases: blr.criticalCases, byType: blr.byType, latitude: String(blr.latitude), longitude: String(blr.longitude) } : null
   })
   const [hoveredDistrict, setHoveredDistrict] = useState<string | null>(null)
-  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number; name: string; cases: number; activeCases: number } | null>(null)
+  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number; name: string; cases: number; activeCases: number; criticalCases: number; topCrime: string } | null>(null)
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 })
   const [svgDimensions, setSvgDimensions] = useState({ width: 800, height: 600 })
 
@@ -195,6 +195,7 @@ export default function CrimeMapTab() {
 
   const svgRef = useRef<SVGSVGElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const tooltipRef = useRef<HTMLDivElement>(null)
   const { selectedDistrict: storeSelectedDistrict, setSelectedDistrict: storeSetSelectedDistrict } = useCrimeSightStore()
 
   // Respond to cross-tab district navigation
@@ -388,11 +389,11 @@ export default function CrimeMapTab() {
     setDrillDown(null); setSelectedFeature(null); setActiveCluster(null)
   }, [])
 
-  const handleMouseMove = useCallback((e: React.MouseEvent<SVGPathElement>, name: string, cases: number, activeCases: number) => {
+  const handleMouseMove = useCallback((e: React.MouseEvent<SVGPathElement>, name: string, cases: number, activeCases: number, criticalCases: number, topCrime: string) => {
     const svg = svgRef.current
     if (!svg) return
     const rect = svg.getBoundingClientRect()
-    setTooltipPos({ x: e.clientX - rect.left, y: e.clientY - rect.top, name, cases, activeCases })
+    setTooltipPos({ x: e.clientX - rect.left, y: e.clientY - rect.top, name, cases, activeCases, criticalCases, topCrime })
   }, [])
 
   const handleMouseLeave = useCallback(() => { setTooltipPos(null); setHoveredDistrict(null) }, [])
@@ -501,9 +502,10 @@ export default function CrimeMapTab() {
                 const isHovered = hoveredDistrict === geoName
                 const isSelected = selectedDistrict?.name === dbName
                 const isDimmed = drillDown && selectedFeature && !isSelected
+                const topCrime = data?.byType ? Object.entries(data.byType).sort(([, a], [, b]) => b - a)[0]?.[0] ?? '—' : '—'
                 const fill = isDimmed ? 'rgba(17,17,24,0.85)' : isHovered ? getCaseColorHover(cases, p33, p66) : getCaseColor(cases, p33, p66)
-                const strokeColor = isSelected ? 'rgba(52,211,153,0.8)' : drillDown && !isDimmed ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.15)'
-                const strokeWidth = isSelected ? 2 : drillDown && !isDimmed ? 1 : 0.5
+                const strokeColor = isSelected ? 'rgba(52,211,153,0.8)' : isHovered ? 'rgba(255,255,255,0.55)' : drillDown && !isDimmed ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.15)'
+                const strokeWidth = isSelected ? 2.5 : isHovered ? 1.5 : drillDown && !isDimmed ? 1 : 0.5
                 const centroid = geoCentroid(feature)
                 const [cx, cy] = projection(centroid) ?? [0, 0]
                 return (
@@ -513,7 +515,7 @@ export default function CrimeMapTab() {
                       tabIndex={0}
                       aria-label={`${dbName}: ${cases} cases`}
                       onMouseEnter={() => !drillDown && setHoveredDistrict(geoName)}
-                      onMouseMove={(e) => !drillDown && handleMouseMove(e, dbName, cases, data?.activeCases ?? 0)}
+                      onMouseMove={(e) => !drillDown && handleMouseMove(e, dbName, cases, data?.activeCases ?? 0, data?.criticalCases ?? 0, topCrime)}
                       onMouseLeave={handleMouseLeave}
                       onClick={() => !drillDown && handleDistrictClick(geoName, feature)}
                       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleDistrictClick(geoName, feature) } }}
@@ -578,15 +580,7 @@ export default function CrimeMapTab() {
                 </>
               )}
 
-              {/* Tooltip */}
-              {tooltipPos && !drillDown && (
-                <g className="pointer-events-none">
-                  <rect x={tooltipPos.x + 12} y={tooltipPos.y - 14} width={Math.max(tooltipPos.name.length * 7 + 90, 160)} height={50} rx={6} fill="rgba(17,17,24,0.95)" stroke="rgba(255,255,255,0.1)" strokeWidth={0.5} />
-                  <text x={tooltipPos.x + 20} y={tooltipPos.y + 2} fill="white" fontSize={11} fontWeight={600}>{tooltipPos.name}</text>
-                  <text x={tooltipPos.x + 20} y={tooltipPos.y + 16} fill="rgba(255,255,255,0.5)" fontSize={9}>{tooltipPos.cases} total FIRs · {tooltipPos.activeCases} active</text>
-                  <text x={tooltipPos.x + 20} y={tooltipPos.y + 30} fill="rgba(16,185,129,0.6)" fontSize={8}>Click to drill down →</text>
-                </g>
-              )}
+              {/* SVG Tooltip removed — replaced by DOM tooltip below */}
             </svg>
           </div>
 
@@ -599,6 +593,97 @@ export default function CrimeMapTab() {
               </div>
             </div>
           )}
+
+          {/* ── Drill-Down Panel Overlay ── */}
+          <AnimatePresence>
+            {drillDown && selectedDistrict && (
+              <motion.div
+                initial={{ x: '100%', opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                exit={{ x: '100%', opacity: 0 }}
+                transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+                className="absolute top-14 right-3 bottom-3 w-80 z-30 bg-[#0c1120]/95 backdrop-blur-xl rounded-xl border border-white/10 shadow-2xl flex flex-col overflow-hidden"
+              >
+                {/* Panel Header */}
+                <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06] shrink-0">
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-white truncate">{selectedDistrict.name}</h3>
+                    <p className="text-[10px] text-slate-500 mt-0.5">{drillDown.totalCases} total cases in district</p>
+                  </div>
+                  <button onClick={handleBackToMap} className="p-1.5 rounded-lg hover:bg-white/[0.08] transition-colors text-slate-400 hover:text-white shrink-0 ml-2" aria-label="Close drill-down panel">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* KPI Cards */}
+                <div className="grid grid-cols-2 gap-2 p-3 shrink-0">
+                  <div className="bg-white/[0.03] rounded-lg p-2.5">
+                    <p className="text-[9px] text-slate-500 uppercase tracking-wider">Total FIRs</p>
+                    <p className="text-lg font-bold text-white leading-tight mt-0.5">{selectedDistrict.totalCases.toLocaleString('en-IN')}</p>
+                  </div>
+                  <div className="bg-white/[0.03] rounded-lg p-2.5">
+                    <p className="text-[9px] text-slate-500 uppercase tracking-wider">Active</p>
+                    <p className="text-lg font-bold text-amber-400 leading-tight mt-0.5">{selectedDistrict.activeCases.toLocaleString('en-IN')}</p>
+                  </div>
+                  <div className="bg-white/[0.03] rounded-lg p-2.5">
+                    <p className="text-[9px] text-slate-500 uppercase tracking-wider">Critical</p>
+                    <p className="text-lg font-bold text-red-400 leading-tight mt-0.5">{selectedDistrict.criticalCases.toLocaleString('en-IN')}</p>
+                  </div>
+                  <div className="bg-white/[0.03] rounded-lg p-2.5">
+                    <p className="text-[9px] text-slate-500 uppercase tracking-wider">Closed</p>
+                    <p className="text-lg font-bold text-emerald-400 leading-tight mt-0.5">{(selectedDistrict.totalCases - selectedDistrict.activeCases).toLocaleString('en-IN')}</p>
+                  </div>
+                </div>
+
+                {/* Top 5 Crime Types — Mini Bar Chart */}
+                {selectedDistrict.byType && Object.keys(selectedDistrict.byType).length > 0 && (
+                  <div className="px-3 pb-2 shrink-0">
+                    <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-2">Top Crime Types</p>
+                    <div className="space-y-1.5">
+                      {Object.entries(selectedDistrict.byType)
+                        .sort(([, a], [, b]) => b - a)
+                        .slice(0, 5)
+                        .map(([type, count]) => {
+                          const maxCount = Math.max(...Object.values(selectedDistrict.byType)) || 1
+                          const pct = (count / maxCount) * 100
+                          return (
+                            <div key={type}>
+                              <div className="flex justify-between text-[11px] mb-0.5">
+                                <span className="text-slate-300 truncate mr-2">{type}</span>
+                                <span className="text-slate-400 shrink-0 tabular-nums">{count}</span>
+                              </div>
+                              <div className="h-1.5 bg-white/[0.05] rounded-full overflow-hidden">
+                                <motion.div className="h-full rounded-full" style={{ background: pct > 60 ? '#ef4444' : pct > 30 ? '#eab308' : '#22c55e' }}
+                                  initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.4, ease: 'easeOut' }} />
+                              </div>
+                            </div>
+                          )
+                        })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Recent 5 Cases */}
+                <div className="flex-1 min-h-0 border-t border-white/[0.06] px-3 pt-2 pb-3 flex flex-col">
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-2 shrink-0">Recent Cases</p>
+                  <div className="flex-1 overflow-y-auto custom-scrollbar space-y-1.5 min-h-0">
+                    {drillDown.cases.slice(0, 5).map(c => (
+                      <div key={c.fir} className="bg-white/[0.02] rounded-lg px-2.5 py-2 border border-white/[0.04] hover:bg-white/[0.04] transition-colors">
+                        <div className="flex items-center gap-2 mb-0.5">
+                          <span className="text-[10px] font-mono text-slate-200 truncate">{c.fir}</span>
+                          <Badge className={`h-3.5 px-1 text-[8px] border shrink-0 ${PRIORITY_DOT[c.priority] === 'bg-red-500' ? 'bg-red-500/15 text-red-400 border-red-500/30' : PRIORITY_DOT[c.priority] === 'bg-amber-500' ? 'bg-amber-500/15 text-amber-400 border-amber-500/30' : 'bg-slate-500/15 text-slate-400 border-slate-500/30'}`}>
+                            {c.priority}
+                          </Badge>
+                        </div>
+                        <div className="text-[10px] text-slate-400 truncate">{c.crimeType} · {c.place}</div>
+                        <div className="text-[9px] text-slate-600 mt-0.5">{timeAgo(c.date)}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Drill-down: Crime Hotspots (bottom-left overlay) */}
           {drillDown && (
@@ -795,6 +880,32 @@ export default function CrimeMapTab() {
             </div>
           </div>
         </div>
+
+      {/* ── DOM Hover Tooltip ── */}
+      {tooltipPos && !drillDown && (
+        <div
+          ref={tooltipRef}
+          className="fixed z-50 pointer-events-none rounded-lg shadow-xl border border-white/10 px-4 py-3 text-sm max-w-[260px]"
+          style={{
+            left: mousePos.x + 16,
+            top: mousePos.y - 10,
+            background: 'rgba(12, 17, 32, 0.96)',
+            backdropFilter: 'blur(16px)',
+          }}
+        >
+          <p className="text-white font-semibold text-[13px] leading-tight">{tooltipPos.name}</p>
+          <div className="flex items-center gap-3 mt-1.5 text-[11px] text-slate-300">
+            <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-white/40 inline-block" />{tooltipPos.cases} total</span>
+            <span className="text-amber-400">{tooltipPos.activeCases} active</span>
+            <span className="text-red-400">{tooltipPos.criticalCases} critical</span>
+          </div>
+          <div className="mt-1.5 pt-1.5 border-t border-white/[0.06]">
+            <span className="text-[10px] text-slate-500">Top crime: </span>
+            <span className="text-[10px] text-emerald-400 font-medium">{tooltipPos.topCrime}</span>
+          </div>
+          <p className="text-[9px] text-slate-600 mt-1.5">Click to drill down →</p>
+        </div>
+      )}
 
       {/* Data Source Footer */}
       <div className="flex items-center justify-between pt-3 border-t border-white/[0.04]">

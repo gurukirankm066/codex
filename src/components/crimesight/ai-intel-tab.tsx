@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import {
   Brain, RefreshCw, Send, Terminal, ShieldAlert, Zap, AlertTriangle,
   Activity, TrendingUp, Users, Radar, GitBranch, Fingerprint, Crosshair,
@@ -10,6 +10,7 @@ import { motion } from 'framer-motion'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { GENERATED_CASES } from '@/lib/case-generator'
 
 /* ═══════════════════════════════════════════════════════════════════════
    TYPES
@@ -423,25 +424,105 @@ function BriefTerminal({ brief, loading, onRefresh, briefTimestamp }: {
    ═══════════════════════════════════════════════════════════════════════ */
 
 function AnomalyPanel() {
-  const [data, setData] = useState<AnomalyResponse | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
 
-  useEffect(() => {
-    let cancelled = false
-    fetch('/api/ai/anomalies')
-      .then(r => r.json())
-      .then(d => { if (!cancelled) { setData(d); setLoading(false) } })
-      .catch(() => { if (!cancelled) { setData({ anomalies: [], totalAnomalies: 0, criticalCount: 0 }); setLoading(false) } })
-    return () => { cancelled = true }
+  const data = useMemo<AnomalyResponse>(() => {
+    const anomalies: Anomaly[] = []
+
+    // Group cases by district
+    const districtCases: Record<string, typeof GENERATED_CASES[number][]> = {}
+    for (const c of GENERATED_CASES) {
+      if (!districtCases[c.district]) districtCases[c.district] = []
+      districtCases[c.district].push(c)
+    }
+
+    // ─── 1. District crime spikes: compare each district's recent concentration vs expected ───
+    const totalRecent7 = GENERATED_CASES.filter(c => c.daysAgo <= 7).length
+
+    const spikeEntries: Array<{ district: string; ratio: number; recent: number; total: number }> = []
+    for (const [district, cases] of Object.entries(districtCases)) {
+      const recent = cases.filter(c => c.daysAgo <= 7).length
+      if (recent < 3) continue
+      const districtShare = cases.length / GENERATED_CASES.length
+      const recentShare = recent / totalRecent7
+      const ratio = districtShare > 0 ? recentShare / districtShare : 1
+      spikeEntries.push({ district, ratio, recent, total: cases.length })
+    }
+    spikeEntries.sort((a, b) => b.ratio - a.ratio)
+
+    for (let i = 0; i < Math.min(4, spikeEntries.length); i++) {
+      const s = spikeEntries[i]
+      const pct = ((s.ratio - 1) * 100).toFixed(0)
+      anomalies.push({
+        id: `anom-spike-${s.district}`,
+        type: 'spike',
+        severity: i === 0 ? 'critical' : i <= 1 ? 'warning' : 'info',
+        title: `Crime Spike: ${s.district}`,
+        description: `${s.district} shows ${Number(pct) >= 0 ? '+' : ''}${pct}% deviation in recent crime concentration — ${s.recent} cases in last 7 days out of ${s.total} total, exceeding the expected baseline distribution.`,
+        district: s.district,
+        metric: `${Number(pct) >= 0 ? '+' : ''}${pct}% vs baseline`,
+        timestamp: new Date().toISOString(),
+      })
+    }
+
+    // ─── 2. Unusual hour patterns (midnight–4 AM) ───
+    const midnightEntries: Array<{ district: string; count: number; total: number; pct: number }> = []
+    for (const [district, cases] of Object.entries(districtCases)) {
+      let midnight = 0
+      for (const c of cases) {
+        const hour = parseInt(c.occurrenceDate.slice(11, 13), 10)
+        if (hour >= 0 && hour < 4) midnight++
+      }
+      midnightEntries.push({ district, count: midnight, total: cases.length, pct: (midnight / cases.length) * 100 })
+    }
+    midnightEntries.sort((a, b) => b.pct - a.pct)
+
+    for (let i = 0; i < Math.min(3, midnightEntries.length); i++) {
+      const m = midnightEntries[i]
+      anomalies.push({
+        id: `anom-pattern-${m.district}`,
+        type: 'pattern',
+        severity: i === 0 && m.pct > 19 ? 'critical' : i === 0 ? 'warning' : 'info',
+        title: `Unusual Hour Pattern: ${m.district}`,
+        description: `${m.count} crimes occurred between midnight and 4 AM in ${m.district} (${m.pct.toFixed(1)}% of district total), suggesting organized nocturnal activity.`,
+        district: m.district,
+        metric: `${m.pct.toFixed(1)}% midnight crimes`,
+        timestamp: new Date().toISOString(),
+      })
+    }
+
+    // ─── 3. Repeat offender clusters ───
+    const repeatEntries: Array<{ district: string; count: number; total: number; pct: number }> = []
+    for (const [district, cases] of Object.entries(districtCases)) {
+      const repeatCount = cases.filter(c => c.hasRepeatOffender).length
+      repeatEntries.push({ district, count: repeatCount, total: cases.length, pct: (repeatCount / cases.length) * 100 })
+    }
+    repeatEntries.sort((a, b) => b.pct - a.pct)
+
+    for (let i = 0; i < Math.min(3, repeatEntries.length); i++) {
+      const r = repeatEntries[i]
+      anomalies.push({
+        id: `anom-outlier-${r.district}`,
+        type: 'outlier',
+        severity: i === 0 && r.pct > 17 ? 'critical' : i === 0 ? 'warning' : 'info',
+        title: `Repeat Offender Cluster: ${r.district}`,
+        description: `${r.district} has ${r.count} cases involving repeat offenders (${r.pct.toFixed(1)}% of district total), indicating active criminal networks in the area.`,
+        district: r.district,
+        metric: `${r.pct.toFixed(1)}% repeat offenders`,
+        timestamp: new Date().toISOString(),
+      })
+    }
+
+    return {
+      anomalies: anomalies.slice(0, 12),
+      totalAnomalies: anomalies.length,
+      criticalCount: anomalies.filter(a => a.severity === 'critical').length,
+    }
   }, [])
 
   const refreshAnomalies = () => {
-    setLoading(true)
-    fetch('/api/ai/anomalies')
-      .then(r => r.json())
-      .then(d => setData(d))
-      .catch(() => setData({ anomalies: [], totalAnomalies: 0, criticalCount: 0 }))
-      .finally(() => setLoading(false))
+    setRefreshing(true)
+    setTimeout(() => setRefreshing(false), 600)
   }
 
   const severityConfig = {
@@ -464,7 +545,7 @@ function AnomalyPanel() {
           <span className="text-[10px] font-semibold tracking-[0.2em] text-slate-400 uppercase">Anomaly Detection</span>
         </div>
         <div className="flex items-center gap-2">
-          {data && !loading && (
+          {!refreshing && (
             <>
               {data.criticalCount > 0 && (
                 <Badge className="text-[8px] px-1.5 py-0 bg-red-500/15 border-red-500/30 text-red-400 animate-pulse">
@@ -474,20 +555,20 @@ function AnomalyPanel() {
               <span className="text-[9px] font-mono text-slate-500">{data.totalAnomalies} detected</span>
             </>
           )}
-          <Button variant="ghost" size="sm" onClick={refreshAnomalies} disabled={loading}
+          <Button variant="ghost" size="sm" onClick={refreshAnomalies} disabled={refreshing}
             className="h-6 px-2 text-[9px] text-slate-500 hover:text-cyan-400 hover:bg-cyan-500/10">
-            <RefreshCw className={`size-3 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`size-3 ${refreshing ? 'animate-spin' : ''}`} />
           </Button>
         </div>
       </div>
 
       <div className="p-3 max-h-[260px] overflow-y-auto custom-scrollbar space-y-2">
-        {loading ? (
+        {refreshing ? (
           <div className="flex items-center gap-2 py-6 justify-center text-cyan-400/50">
             <div className="w-4 h-4 border border-cyan-500/30 border-t-cyan-400 rounded-full animate-spin" />
             <span className="text-[10px] font-mono">Scanning for anomalies...</span>
           </div>
-        ) : data && data.anomalies.length > 0 ? (
+        ) : data.anomalies.length > 0 ? (
           data.anomalies.map((a) => {
             const cfg = severityConfig[a.severity as keyof typeof severityConfig] || severityConfig.info
             return (
@@ -799,15 +880,19 @@ export default function AIIntelTab() {
   const [response, setResponse] = useState('')
   const [processing, setProcessing] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [risk, setRisk] = useState<RiskSummary | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  // Fetch risk scores
-  useEffect(() => {
-    fetch('/api/ai/risk-scores')
-      .then(r => r.json())
-      .then(d => setRisk(d.summary))
-      .catch(() => {})
+  // Compute risk scores locally from generated cases (recent 30 days)
+  const risk = useMemo<RiskSummary>(() => {
+    const recentCases = GENERATED_CASES.filter(c => c.daysAgo <= 30)
+    let critical = 0, high = 0, medium = 0, low = 0
+    for (const c of recentCases) {
+      if (c.riskScore >= 75) critical++
+      else if (c.riskScore >= 50) high++
+      else if (c.riskScore >= 25) medium++
+      else low++
+    }
+    return { critical, high, medium, low }
   }, [])
 
   const fetchBrief = async (retryCount = 0) => {

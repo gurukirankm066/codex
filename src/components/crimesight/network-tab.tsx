@@ -1,6 +1,15 @@
 'use client'
 
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
+
+function useDebounce<T>(value: T, delay: number): T {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delay)
+    return () => clearTimeout(timer)
+  }, [value, delay])
+  return debounced
+}
 import { motion, AnimatePresence } from 'framer-motion'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -1126,6 +1135,7 @@ function NetworkGraphPanel() {
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<GraphNode[]>([])
   const [showSearchDropdown, setShowSearchDropdown] = useState(false)
+  const debouncedSearchQuery = useDebounce(searchQuery, 300)
   const [visibleTypes, setVisibleTypes] = useState<Set<NodeType>>(new Set(['suspect', 'case']))
   const searchInputRef = useRef<HTMLInputElement>(null)
   const { networkSearchQuery, setNetworkSearchQuery, activeNarrativeArc, clearArcSelection, selectedSuspectName, setSelectedSuspect } = useCrimeSightStore()
@@ -1302,11 +1312,15 @@ function NetworkGraphPanel() {
 
   const dimmed = selectedNode !== null
 
-  // Search
+  // Search — input binding is instant, filtering is debounced
   const handleSearch = useCallback((q: string) => {
     setSearchQuery(q)
-    if (q.length < 2) { setSearchResults([]); setShowSearchDropdown(false); return }
-    const lq = q.toLowerCase()
+  }, [])
+
+  /* eslint-disable react-hooks/set-state-in-effect -- reacting to debounced search to derive dropdown results */
+  useEffect(() => {
+    if (debouncedSearchQuery.length < 2) { setSearchResults([]); setShowSearchDropdown(false); return }
+    const lq = debouncedSearchQuery.toLowerCase()
     const results = nodes.filter(n => {
       const label = n.label.toLowerCase()
       if (label.includes(lq)) return true
@@ -1316,7 +1330,8 @@ function NetworkGraphPanel() {
     }).slice(0, 8)
     setSearchResults(results)
     setShowSearchDropdown(results.length > 0)
-  }, [nodes])
+  }, [debouncedSearchQuery, nodes])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const flyToNode = useCallback((node: GraphNode) => {
     if (!node.x || !node.y) return

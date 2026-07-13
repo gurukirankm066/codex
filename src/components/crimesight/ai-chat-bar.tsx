@@ -3,7 +3,7 @@
 import React from 'react'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
-import { Send, ChevronUp, ChevronDown, Sparkles, X } from 'lucide-react'
+import { Send, ChevronUp, ChevronDown, Sparkles, X, RotateCcw } from 'lucide-react'
 
 /* ═══════════════════════════════════════════════════════════════
    MARKDOWN RENDERING
@@ -143,7 +143,7 @@ export default function AIChatBar() {
         const res = await fetch('/api/ai/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ question: trimmed, history }),
+          body: JSON.stringify({ messages: [...history, { role: 'user', content: trimmed }] }),
         })
 
         if (!res.ok) {
@@ -151,7 +151,7 @@ export default function AIChatBar() {
         }
 
         const data = await res.json()
-        answer = data.answer || FALLBACK_MESSAGE
+        answer = data.reply || FALLBACK_MESSAGE
       } catch {
         answer = FALLBACK_MESSAGE
       }
@@ -254,6 +254,26 @@ export default function AIChatBar() {
                             {msg.role === 'ai' ? renderMarkdown(msg.content) : msg.content}
                           </div>
                         </div>
+                        {msg.role === 'ai' && msg.content === FALLBACK_MESSAGE && (
+                          <button
+                            onClick={() => {
+                              // Find the last user message and resend it
+                              const lastUserIdx = [...chatHistory].reverse().findIndex(m => m.role === 'user')
+                              if (lastUserIdx !== -1) {
+                                const lastUserMsg = chatHistory[chatHistory.length - 1 - lastUserIdx]
+                                // Remove the failed AI message
+                                setChatHistory(prev => prev.filter(m => m.id !== msg.id))
+                                // Resend
+                                setTimeout(() => sendMessage(lastUserMsg.content), 50)
+                              }
+                            }}
+                            disabled={sending}
+                            className="flex items-center gap-1 mt-1.5 ml-1 text-[10px] text-emerald-400/70 hover:text-emerald-400 transition-colors disabled:opacity-40"
+                          >
+                            <RotateCcw className="size-3" />
+                            Retry
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}
